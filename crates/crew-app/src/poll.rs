@@ -194,7 +194,7 @@ impl CrewApp {
         let focused = self.focused;
         for (i, p) in self.panes.iter_mut().enumerate() {
             let mut rang = false;
-            let mut asked: Option<(String, String)> = None;
+            let mut asked: Option<(String, String, bool)> = None;
             let mut new_cwd = None;
             let mut matches: Vec<String> = Vec::new();
             let changed = match &mut p.content {
@@ -372,14 +372,11 @@ impl CrewApp {
             if rang || !matches.is_empty() || asked.is_some() {
                 use crate::notify::NotifyKind;
                 let title = p.title_text();
-                if let Some((head, body)) = asked {
-                    // Either spelling can leave one half empty; what reaches
-                    // the message is whichever half the program filled in.
-                    let text = match (head.trim().is_empty(), body.trim().is_empty()) {
-                        (false, false) => format!("{}: {}", head.trim(), body.trim()),
-                        (true, _) => body.trim().to_string(),
-                        (_, true) => head.trim().to_string(),
-                    };
+                let seen = |a: &(String, String, bool)| {
+                    crate::askednote::wanted(a.2, i == focused, self.win_focus)
+                };
+                if let Some((head, body, _)) = asked.filter(seen) {
+                    let text = crate::askednote::text(&head, &body);
                     notify_events.push((NotifyKind::Requested, title.clone(), text));
                 }
                 if rang {

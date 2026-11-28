@@ -31,6 +31,8 @@ impl TermCore {
     /// then the in-band resize report if the chunk switched 2048 on.
     pub(crate) fn query_replies(&mut self, bytes: &[u8]) -> String {
         let mut out = self.cellq.feed(bytes, self.cell_px);
+        // OSC 99 `p=?` answers (the sniffer already ran on this chunk).
+        out.push_str(&self.osc7.osc99.take_replies());
         if self.scheme.take_inband_ask() {
             out.push_str(&self.inband_report());
         }

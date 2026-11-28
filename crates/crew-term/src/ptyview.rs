@@ -133,7 +133,7 @@ impl PtyTerm {
     /// Take a pending bell (rung since the last check), clearing it.
     /// A notification the program in this pane asked for (OSC 9 / OSC 777),
     /// once.
-    pub fn take_notify(&mut self) -> Option<(String, String)> {
+    pub fn take_notify(&mut self) -> Option<(String, String, bool)> {
         self.core.take_notify()
     }
 

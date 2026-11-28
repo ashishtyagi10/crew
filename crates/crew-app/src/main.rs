@@ -464,6 +464,7 @@ mod todoentry;
 mod todorun;
 mod todoruncmd;
 
+mod askednote;
 mod barpopup;
 #[cfg(test)]
 #[path = "barpopupshot_tests.rs"]

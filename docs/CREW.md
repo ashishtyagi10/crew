@@ -2478,6 +2478,14 @@ Every other notification crew raises is inferred from behaviour; this one was
 requested, so it rides the master `notify` switch alone rather than a
 per-kind toggle.
 
+Kitty's notification protocol, `ESC ] 99 ; i=<id>:d=<0|1>:p=<title|body>:e=<0|1> ; payload ST`,
+is a third spelling of the same request: a title and body sent in chunks
+under one id (`d=0` until the last) land as the very notification the 777 form
+makes. Crew answers the `p=?` query with only what it does (`a=focus`,
+`o=always,unfocused`, `p=title,body,?`, `u=0,1,2`); `o=unfocused` holds
+the notification back while you are looking at that very pane. `report`,
+`close` and the other keys are ignored.
+
 **Progress it reports.** `ESC ] 9 ; 4 ; state ; percent ST` draws a bar along
 the card's **bottom border** — the border rather than a content row for the
 same reason the scroll thumb rides one: a terminal's columns belong to the
