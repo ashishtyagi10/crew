@@ -155,3 +155,22 @@ fn a_command_answered_inline_is_not_a_turn_even_when_an_agent_replied() {
     let f = forked(fork_at(&mut p, 0));
     assert_eq!(f.turns, [("fix it".to_string(), "fixed".to_string())]);
 }
+
+/// A tool-using turn draws a card per call; the broker remembers only the answer, so the
+/// seed must too — tool cards would crowd it out of the thread's clipped 3 KiB.
+#[test]
+fn tool_cards_are_not_part_of_the_seeded_answer() {
+    let (mut p, _) = pane();
+    let n = user(&mut p, "10", "fix it");
+    started(&mut p, 1, n);
+    say(&mut p, "coder", "11", "[tool] fs:read {\"path\":\"a.rs\"}");
+    say(&mut p, "coder", "12", "[tool] sys:edit {\"path\":\"a.rs\"}");
+    say(&mut p, "coder", "13", "fixed it in a.rs");
+    let n = user(&mut p, "20", "next");
+    started(&mut p, 2, n);
+    let f = forked(fork_at(&mut p, 0));
+    assert_eq!(
+        f.turns,
+        [("fix it".to_string(), "fixed it in a.rs".to_string())]
+    );
+}

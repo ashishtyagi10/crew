@@ -64,6 +64,9 @@ pub(crate) fn note(ev: &crate::PluginEvent) {
 /// and are logged like any agent's reply. The file is capped at [`LOG_CAP`]
 /// by folding the oldest half.
 pub(crate) fn append(sender: &str, text: &str) {
+    if super::forkseed::is_fork() {
+        return; // the log belongs to the pane this one was forked from
+    }
     append_at(&base_dir(), sender, text);
 }
 

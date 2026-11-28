@@ -20,12 +20,12 @@
 use crew_plugin::PluginCommand;
 
 use crate::chat::ChatPane;
-use crate::chatcard::is_system_voice;
+use crate::chatcard::{is_system_voice, is_tool_card};
 use crate::chatkeys::ChatAction;
 use crate::chatlayout::Message;
 use crate::chatrewind::shown;
 
-/// Turns sent to the new broker; it keeps only what its thread holds anyway.
+/// Turns sent to the new broker — more than its thread keeps (`thread::TURNS_MAX`), which trims.
 const TURNS: usize = 8;
 /// Chars of one side of a turn on the wire.
 const SIDE: usize = 4000;
@@ -105,7 +105,8 @@ impl ChatPane {
             let replies: Vec<&Message> = msgs[i + 1..]
                 .iter()
                 .take_while(|m| m.sender != "user")
-                .filter(|m| !is_system_voice(&m.sender) && !m.text.trim().is_empty())
+                .filter(|m| !is_system_voice(&m.sender) && !is_tool_card(m)) // the answer, as the broker keeps it
+                .filter(|m| !m.text.trim().is_empty())
                 .collect();
             let answered = match replies.as_slice() {
                 [] => continue,

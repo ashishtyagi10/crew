@@ -9,7 +9,9 @@
 //! through the same [`super::thread::Thread::record`] a finished turn does:
 //! same caps, same clipping, same render in front of the next task.
 //!
-//! A forked broker also leaves the project's log alone. `rotate` renames the
+//! A forked broker also leaves the project's log alone: it appends nothing (the
+//! file is read, pushed and rewritten whole, so two brokers would drop each
+//! other's lines and mix the fork into the original's `/resume`). `rotate` renames the
 //! live log the ORIGINAL pane is still appending to, and the "N messages from
 //! your last session" offer would advertise that pane's conversation inside
 //! the fork. The app marks the fork's broker with [`ENV`].
@@ -20,7 +22,7 @@ use super::thread::{self, SharedThread};
 /// Set by the app on a forked pane's broker. Read once, at start.
 pub(super) const ENV: &str = "CREW_FORK_PANE";
 
-fn is_fork() -> bool {
+pub(super) fn is_fork() -> bool {
     std::env::var_os(ENV).is_some()
 }
 

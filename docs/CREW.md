@@ -3295,8 +3295,9 @@ and a typo gets a **did-you-mean** suggestion):
   this broker, so the two cannot disagree about where the fork starts. The
   fork has no routing label, so a restart does not reopen it and `/model`
   still addresses the original; its broker is started with `CREW_FORK_PANE`
-  set by the app (not a setting), which keeps it from rotating the project's
-  session log under the pane still writing it. A Claude Code CLI session
+  set by the app (not a setting), which keeps it out of the project's session
+  log (it neither rotates nor appends to the file the original pane writes).
+  It starts in the source pane's approval mode. A Claude Code CLI session
   and the on-disk recall are not forked.
 - **skills, no command** — the model chooses which loaded playbooks a task
   follows (at most two, announced as `skill <name> · chose · …`); a task

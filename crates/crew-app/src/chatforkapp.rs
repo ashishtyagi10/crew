@@ -19,6 +19,14 @@ impl CrewApp {
             .get(from)
             .and_then(|p| p.name.clone())
             .unwrap_or_else(|| "agent smith".into());
+        // A fork of a fork is still "· fork", not "· fork · fork".
+        let src = src.trim_end_matches(" \u{b7} fork").to_string();
+        // It starts in the mode its source is in: a fork of an "ask first" pane must not run
+        // on auto (the configured default is what a NEW pane gets).
+        let mode = match self.panes.get(from).map(|p| &p.content) {
+            Some(PaneContent::Chat(c)) => Some(c.approval_mode),
+            _ => None,
+        };
         let before = self.panes.len();
         self.spawn_plugin_pane(
             &Self::crew_broker_cmd(),
@@ -30,6 +38,9 @@ impl CrewApp {
             return; // the spawn said why
         }
         if let Some(PaneContent::Chat(c)) = self.panes.last_mut().map(|p| &mut p.content) {
+            if let Some(mode) = mode {
+                c.start_in(mode);
+            }
             c.adopt_fork(seed, &src);
         }
     }
