@@ -1,16 +1,6 @@
 pub(crate) use crate::configdefault::*;
 use std::path::PathBuf;
 
-/// Whether the window should composite as non-opaque *right now* — the
-/// runtime flag (`NSWindow.isOpaque` on macOS), distinct from the one-time
-/// `.with_transparent(true)` in `handler`. It matters because the title bar
-/// is drawn by the OS: a non-opaque window composites it against whatever is
-/// behind, so leaving this on at full opacity showed the desktop through the
-/// title bar while every pane stayed solid.
-pub fn wants_window_transparency(opacity: f32) -> bool {
-    opacity < 1.0
-}
-
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CrewConfig {
     /// The version that last ran. Compared at startup so a build the user

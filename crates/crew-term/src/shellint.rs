@@ -10,22 +10,33 @@
 //! and arranges the marks to be installed on the first prompt, after
 //! `.zshrc` has run. bash, fish and PowerShell are left alone this round.
 //!
-//! Off with `shell_integration = false` (`set_enabled`) or, per process
-//! tree, `CREW_NO_SHELL_INTEGRATION=1`. `CREW_SHELL_INTEGRATION_DIR` moves
-//! the directory the script is written to.
+//! Off until the app turns it on (`set_enabled`, from `shell_integration` in
+//! the config), so a test or another crate that merely spawns a zsh never
+//! writes under the user's config directory. Off per process tree with
+//! `CREW_NO_SHELL_INTEGRATION`: any non-empty value other than `0` (the same
+//! rule in the script). A shell that already emits OSC 133 (p10k, iTerm2, VS
+//! Code, kitty) is left alone by the script. `CREW_SHELL_INTEGRATION_DIR`
+//! moves the directory the script is written to.
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use portable_pty::CommandBuilder;
 
 /// The script zsh reads as `$ZDOTDIR/.zshenv`.
 const ZSHENV: &str = include_str!("../shell/zshenv");
 
-static ENABLED: AtomicBool = AtomicBool::new(true);
+static ENABLED: AtomicBool = AtomicBool::new(false);
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// The `shell_integration` setting, pushed in by the app when config loads.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
+}
+
+/// `CREW_NO_SHELL_INTEGRATION` says off: non-empty and not `0`.
+fn is_off(v: Option<&OsStr>) -> bool {
+    v.is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 /// Is `program` zsh? By file name, so `/bin/zsh` and `zsh` both are.
@@ -84,9 +95,17 @@ pub(crate) fn ensure(dir: &Path) -> Option<()> {
     std::fs::create_dir_all(dir).ok()?;
     // Beside the target, then renamed: a pane starting at the same moment
     // never reads a half-written script.
-    let tmp = dir.join(format!(".zshenv.{}", std::process::id()));
-    std::fs::write(&tmp, ZSHENV).ok()?;
-    std::fs::rename(&tmp, &file).ok()
+    // Unique per call (pid + counter): two panes starting together do not
+    // share, truncate or remove each other's temp file.
+    let n = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = dir.join(format!(".zshenv.{}.{n}", std::process::id()));
+    let done = std::fs::write(&tmp, ZSHENV)
+        .and_then(|()| std::fs::rename(&tmp, &file))
+        .is_ok();
+    if !done {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done.then_some(())
 }
 
 /// Give `cmd` (about to run `program args`) the integration, when it is zsh.
@@ -96,7 +115,7 @@ pub(crate) fn inject(cmd: &mut CommandBuilder, program: &str, args: &[String]) {
 
 /// [`inject`] with the switch passed in, so tests need not flip the global.
 fn inject_if(on: bool, cmd: &mut CommandBuilder, program: &str, args: &[String]) {
-    let off = std::env::var_os("CREW_NO_SHELL_INTEGRATION").is_some_and(|v| v == "1");
+    let off = is_off(std::env::var_os("CREW_NO_SHELL_INTEGRATION").as_deref());
     if cfg!(windows) || off || !on || !is_zsh(program) {
         return;
     }
@@ -120,3 +139,7 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "shellintzsh_tests.rs"]
 mod zsh_tests;
+
+#[cfg(all(test, unix))]
+#[path = "shellintzsh2_tests.rs"]
+mod zsh2_tests;

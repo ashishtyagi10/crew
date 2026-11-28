@@ -45,8 +45,11 @@ impl CrewConfig {
         );
         crate::shapecues::set(self.shape_cues(crate::shapecues::os_asks()));
         crate::motion::set_level(self.motion_level());
-        // Read at each pane spawn, so it only has to be current by then.
-        crew_term::set_shell_integration(self.shell_integration);
+        // Read at each pane spawn. crew-term starts off and only the running
+        // app turns it on: `cfg!(test)` is false inside crew-term when this
+        // crate's tests apply a config, so the guard lives here, and no test
+        // can make a pane write under the real config directory.
+        crew_term::set_shell_integration(self.shell_integration && !cfg!(test));
     }
 
     /// A display label for the configured selection: the rotation mode name

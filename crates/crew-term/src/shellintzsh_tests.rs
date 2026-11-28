@@ -8,34 +8,53 @@ fn args(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
 }
 
+/// A throwaway HOME, unique per (pid, scenario).
+#[cfg(unix)]
+pub(super) fn home_for(orig: Option<&str>, zshenv: &str, rc_head: &str) -> std::path::PathBuf {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (orig, zshenv, rc_head).hash(&mut h);
+    std::env::temp_dir().join(format!(
+        "crew-si-home-{}-{:x}",
+        std::process::id(),
+        h.finish()
+    ))
+}
+
 /// Real zsh in a real pty, in a throwaway HOME whose rc files stand in for a
 /// user with starship: the user's files must both run, ZDOTDIR must come back,
 /// and crew must RECORD the marks (the model's own, not just their bytes).
 #[cfg(unix)]
-fn run_zsh(orig_zdotdir: Option<&str>) -> Option<(String, Vec<crate::ShellMark>, String)> {
+pub(super) fn run_zsh(
+    orig_zdotdir: Option<&str>,
+    zshenv: &str,
+    rc_head: &str,
+    cmds: &[(&str, &str)],
+) -> Option<(String, Vec<crate::ShellMark>, String)> {
     use crate::{GridSize, PtyTerm, TermModel};
     use std::io::Write;
     if !Path::new("/bin/zsh").exists() {
         return None;
     }
-    let home = std::env::temp_dir().join(format!(
-        "crew-si-home-{}-{}",
-        std::process::id(),
-        orig_zdotdir.is_some()
-    ));
+    let home = home_for(orig_zdotdir, zshenv, rc_head);
     let rc = orig_zdotdir.map_or(home.clone(), |z| home.join(z));
     std::fs::create_dir_all(&rc).unwrap();
-    std::fs::write(rc.join(".zshenv"), "export MARK_ENV=1\n").unwrap();
+    std::fs::write(rc.join(".zshenv"), format!("export MARK_ENV=1\n{zshenv}")).unwrap();
     // A starship stand-in: its own precmd() that runs commands (resetting $?),
     // and a prompt it owns.
     std::fs::write(
         rc.join(".zshrc"),
-        "export MARK_RC=1\nMARK_P=0\nPS1='%# '\nprecmd() { MARK_P=$((MARK_P+1)); true; }\nMARK_F=\"[${precmd_functions[*]}]\"\n",
+        format!("export MARK_RC=1\nMARK_P=0\nPS1='%# '\n{rc_head}precmd() {{ MARK_P=$((MARK_P+1)); true; }}\nMARK_F=\"[${{precmd_functions[*]}}]\"\n"),
     )
     .unwrap();
     let zd = orig_zdotdir.map(|z| home.join(z).to_string_lossy().into_owned());
     let zd = zd.as_deref().unwrap_or("");
-    let env = [("HOME", home.to_str().unwrap()), ("ZDOTDIR", zd)];
+    // Injection is off in tests (the app turns it on): do what `inject` does.
+    let dir = dir().unwrap();
+    ensure(&dir).unwrap();
+    let mut env = vec![("HOME", home.to_str().unwrap().to_string())];
+    env.extend(env_for("/bin/zsh", &args(&["-i"]), Some(zd), &dir));
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let mut term = PtyTerm::spawn_with_env(
         GridSize {
             cols: 100,
@@ -68,28 +87,46 @@ fn run_zsh(orig_zdotdir: Option<&str>) -> Option<(String, Vec<crate::ShellMark>,
         marks.extend(term.take_shell());
         last = text(term);
     };
-    send(
-        &mut term,
-        "echo E=$MARK_ENV R=$MARK_RC Z=${ZDOTDIR-UNSET}\n",
-        "Z=",
-    );
-    send(&mut term, "false\n", "");
-    send(&mut term, "\n", ""); // a bare Enter ran nothing
-    send(&mut term, "echo F=$MARK_F\n", "F=[");
-    send(&mut term, "echo P=$MARK_P\n", "P=");
+    for (line, want) in cmds {
+        send(&mut term, line, want);
+    }
     let out = format!("{:?}", term.command_output());
     let _ = std::fs::remove_dir_all(&home);
     Some((last, marks, out))
 }
 
+/// The five commands the standard run types, with what each waits for.
 #[cfg(unix)]
-fn assert_run(orig: Option<&str>, zdotdir_shown: &str) {
+pub(super) const STD: [(&str, &str); 5] = [
+    ("echo E=$MARK_ENV R=$MARK_RC Z=${ZDOTDIR-UNSET}\n", "Z="),
+    ("false\n", ""),
+    ("\n", ""), // a bare Enter ran nothing
+    ("echo F=$MARK_F\n", "F=["),
+    ("echo P=$MARK_P\n", "P="),
+];
+
+#[cfg(unix)]
+fn assert_run(orig: Option<&str>, zdotdir_shown: &str, zshenv: &str) {
+    let shown = match orig {
+        // The user's own ZDOTDIR, handed back exactly.
+        Some(z) => home_for(orig, zshenv, "")
+            .join(z)
+            .to_string_lossy()
+            .into_owned(),
+        None => zdotdir_shown.to_string(),
+    };
     use crate::ShellMark::*;
-    let Some((screen, marks, out)) = run_zsh(orig) else {
+    let Some((screen, marks, out)) = run_zsh(orig, zshenv, "", &STD) else {
         return;
     };
     assert!(
-        screen.contains(&format!("E=1R=1Z={zdotdir_shown}")),
+        !screen.contains("zsh:")
+            && !screen.contains("not set")
+            && !screen.contains("command not found"),
+        "no error output: {screen}"
+    );
+    assert!(
+        screen.contains(&format!("E=1R=1Z={shown}")),
         "user files ran, ZDOTDIR handed back: {screen}"
     );
     assert!(
@@ -123,13 +160,13 @@ fn assert_run(orig: Option<&str>, zdotdir_shown: &str) {
 #[cfg(unix)]
 #[test]
 fn real_zsh_records_marks_beside_the_users_own_rc() {
-    assert_run(None, "UNSET");
+    assert_run(None, "UNSET", "");
 }
 
 #[cfg(unix)]
 #[test]
 fn real_zsh_gets_a_users_own_zdotdir_back() {
-    assert_run(Some("zd"), "/");
+    assert_run(Some("zd"), "", "");
 }
 
 /// `zsh -c` under our ZDOTDIR (a script, an agent CLI) still gets the user's
