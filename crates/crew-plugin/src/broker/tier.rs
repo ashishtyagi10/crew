@@ -22,6 +22,11 @@ pub enum Tier {
 }
 
 impl Tier {
+    /// Observes only: what a call approved this way may do is bounded by that.
+    pub fn is_read(self) -> bool {
+        self == Tier::Read
+    }
+
     /// Human word, for prompts and the ledger.
     pub fn label(self) -> &'static str {
         match self {
@@ -99,6 +104,27 @@ pub fn tier_of(server: &str, tool: &str) -> Tier {
         // wait on an approval prompt for it.
         "lsp" => Tier::Read,
         _ => Tier::Irreversible,
+    }
+}
+
+/// [`tier_of`] for a tool on a connected MCP server, which asks the host one
+/// thing the names cannot tell: crew's own `list_resources` / `read_resource`
+/// (`mcp::resourcetools`) only look at what a server exposes, so they are
+/// [`Tier::Read`] and never stop for approval, where every other MCP tool
+/// stays [`Tier::Irreversible`]. A server's OWN tool of the same name is not
+/// crew's, and stays unknown (`is_resource_tool` checks the descriptor).
+pub fn tier_in(host: &std::sync::Mutex<crate::mcp::McpHost>, server: &str, tool: &str) -> Tier {
+    let base = tier_of(server, tool);
+    let ours = base == Tier::Irreversible
+        && !matches!(server, "sys" | "lsp")
+        && host
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_resource_tool(server, tool);
+    if ours {
+        Tier::Read
+    } else {
+        base
     }
 }
 

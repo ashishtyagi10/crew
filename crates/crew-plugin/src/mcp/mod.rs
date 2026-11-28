@@ -243,9 +243,9 @@ impl McpHost {
             .collect()
     }
 
-    /// Call `tool` on `server` with JSON `args` (empty = `{}`). A failed call
-    /// drops the connection so the next call reconnects fresh.
-    pub fn call(&mut self, server: &str, tool: &str, args: &str) -> Result<String, String> {
+    /// Call `tool` (JSON `args`, empty = `{}`); `read`: it was approved as crew's own read-only
+    /// resource tool. A failed call drops the connection so the next call reconnects fresh.
+    pub fn call_as(&mut self, server: &str, tool: &str, args: &str, read: bool) -> relist::Out {
         self.sync();
         let args = args.trim();
         let value: serde_json::Value = if args.is_empty() {
@@ -263,7 +263,7 @@ impl McpHost {
             let kind = format!("tool on {server}");
             return Err(crew_hive::tools::near::unknown(&kind, tool, &names, ""));
         }
-        let res = self.client(server)?.call(tool, value);
+        let res = self.call_listed(server, tool, value, read);
         if res.is_err() {
             self.drop_client(server);
             // The chat surface already carries the call's own error; this

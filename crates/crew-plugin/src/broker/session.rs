@@ -425,7 +425,7 @@ impl SessionTools {
     fn tier_for(&self, server: &str, tool: &str) -> super::tier::Tier {
         match self.integration(server) {
             Some(i) => i.tier_of(tool),
-            None => super::tier::tier_of(server, tool),
+            None => super::tier::tier_in(&self.mcp, server, tool),
         }
     }
 
@@ -648,10 +648,9 @@ impl super::toolcall::ToolRunner for SessionTools {
         } else if self.integration(server).is_some() {
             self.call_integration(server, tool, args)
         } else {
-            self.mcp
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .call(server, tool, args)
+            let mcp = self.mcp.lock();
+            mcp.unwrap_or_else(|e| e.into_inner())
+                .call_as(server, tool, args, tier.is_read())
         };
         // Reads are not recorded: they change nothing, and burying the handful of actions that
         // did change something under thousands of file listings makes the ledger unreadable,
