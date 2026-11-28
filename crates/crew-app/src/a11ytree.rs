@@ -58,7 +58,10 @@ fn label(p: &crate::pane::Pane) -> String {
     }
 }
 
-/// What the pane shows, read the way Cmd+C reads it.
+/// What the pane shows, read the way Cmd+C reads it. For a chat pane this builds its cells a
+/// second time (the frame built them once); harmless, because the footer's animated readouts
+/// (`readout::Counter::tick(target, now)`) are time-based: a repeat call reads the same
+/// position, it does not step them.
 fn text_of(p: &crate::pane::Pane) -> String {
     let (cols, rows) = (p.grid.cols, p.grid.rows);
     match &p.content {
