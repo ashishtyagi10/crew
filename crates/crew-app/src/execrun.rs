@@ -73,7 +73,18 @@ pub(crate) fn run(opts: &Opts) -> i32 {
         let ev = match ev {
             Ok(ev) => ev,
             Err(timed_out) => {
-                let _ = child.kill(); // a stuck run is not waited on for its grace period
+                // A kill would skip the broker's `reap_all`, so a `sys:spawn` server or a running
+                // `sys:run` group (own process groups) would outlive it. `/stop` ends the task
+                // and its processes, EOF lets the broker exit; `reap` kills only after its grace.
+                if timed_out {
+                    let stop = PluginCommand::Send {
+                        channel: "crew".into(),
+                        text: "/stop".into(),
+                        seq: 2,
+                    };
+                    let _ = send(&stop);
+                }
+                drop(stdin);
                 reap(&mut child);
                 return fail(match timed_out {
                     true => "timed out (--timeout)".into(),
