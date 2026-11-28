@@ -31,9 +31,9 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Cap on a single payload — a real path or notification is far shorter; this
-/// guards against an unterminated sequence growing the buffer without bound.
-const MAX_PAYLOAD: usize = 4096;
+/// Cap on one payload, against an unterminated sequence growing without bound: room for
+/// kitty's largest OSC 99 chunk (4096 base64 chars) plus its metadata.
+const MAX_PAYLOAD: usize = 4608;
 
 const ESC: u8 = 0x1b;
 const BEL: u8 = 0x07;

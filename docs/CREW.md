@@ -2482,7 +2482,7 @@ Kitty's notification protocol, `ESC ] 99 ; i=<id>:d=<0|1>:p=<title|body>:e=<0|1>
 is a third spelling of the same request: a title and body sent in chunks
 under one id (`d=0` until the last) land as the very notification the 777 form
 makes. Crew answers the `p=?` query with only what it does (`a=focus`,
-`o=always,unfocused`, `p=title,body,?`, `u=0,1,2`); `o=unfocused` holds
+`o=always,unfocused`, `p=title,body,?`); `o=unfocused` holds
 the notification back while you are looking at that very pane. `report`,
 `close` and the other keys are ignored.
 

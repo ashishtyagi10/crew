@@ -52,7 +52,16 @@ fn base64_payload_decodes_and_garbage_is_dropped() {
         Some(("Hello".into(), String::new(), false))
     );
     assert_eq!(one("e=1", "!!not base64"), None);
-    assert_eq!(one("e=1", "/w=="), None, "not UTF-8");
+    assert_eq!(
+        one("e=1", "/w=="),
+        Some(("\u{fffd}".into(), String::new(), false)),
+        "not UTF-8: replaced, as any terminal draws it"
+    );
+    assert_eq!(
+        one("e=1", "SGVsbG8"),
+        Some(("Hello".into(), String::new(), false)),
+        "padding is optional"
+    );
 }
 
 #[test]
@@ -102,12 +111,21 @@ fn many_pending_ids_are_bounded() {
 }
 
 #[test]
-fn close_and_unknown_kinds_are_safe_and_forget_the_id() {
+fn close_drops_its_id_and_other_kinds_touch_nothing() {
     let mut o = Osc99::default();
     o.accept(&seq("i=3:d=0", "half"));
     assert_eq!(o.accept(&seq("i=3:p=close", "")), None);
     assert!(o.pending.is_empty());
     assert_eq!(o.accept(&seq("i=4:p=alive", "")), None);
+    // An icon (or buttons, or an anonymous close) between the title and the body must not
+    // lose the title already sent.
+    o.accept(&seq("i=5:d=0", "Title"));
+    o.accept(&seq("i=5:p=icon:d=0", "aWNvbg=="));
+    o.accept(&seq("p=close", ""));
+    assert_eq!(
+        o.accept(&seq("i=5:p=body", "Body")),
+        Some(("Title".into(), "Body".into(), false))
+    );
     assert_eq!(one("p=title", "  "), None, "blank is not a notification");
 }
 
@@ -126,5 +144,43 @@ fn unfocused_only_is_carried_on_any_chunk_and_reset_per_notification() {
     assert_eq!(
         one("o=invisible", "x"),
         Some(("x".into(), String::new(), false))
+    );
+}
+
+#[test]
+fn base64_chunked_after_encoding_or_inside_a_character_still_decodes() {
+    // "héllo wörld" encoded, then cut at 5 and 11 chars: neither on a 4-char group.
+    let mut o = Osc99::default();
+    let enc = "aMOpbGxvIHfDtnJsZA==";
+    assert_eq!(o.accept(&seq("i=1:e=1:d=0", &enc[..5])), None);
+    assert_eq!(o.accept(&seq("i=1:e=1:d=0", &enc[5..11])), None);
+    assert_eq!(
+        o.accept(&seq("i=1:e=1", &enc[11..])),
+        Some(("h\u{e9}llo w\u{f6}rld".into(), String::new(), false))
+    );
+    // Before encoding: raw "h\xc3" | "\xa9llo" each padded alone — a split character.
+    assert_eq!(o.accept(&seq("i=2:e=1:d=0", "aMM=")), None);
+    assert_eq!(
+        o.accept(&seq("i=2:e=1", "qWxsbw==")),
+        Some(("h\u{e9}llo".into(), String::new(), false))
+    );
+}
+
+#[test]
+fn a_query_without_an_id_answers_without_one_and_control_bytes_never_reach_the_toast() {
+    let mut o = Osc99::default();
+    o.accept(&seq("p=?", ""));
+    assert_eq!(o.take_replies(), format!("\x1b]99;p=?;{CAPS}\x1b\\"));
+    assert!(
+        !CAPS.contains("u="),
+        "urgency is read as nothing, so it is not claimed"
+    );
+    assert_eq!(
+        one("p=title", "a\rb\x08c"),
+        Some(("abc".into(), String::new(), false))
+    );
+    assert_eq!(
+        one("p=body", "line1\nline2"),
+        Some((String::new(), "line1\nline2".into(), false))
     );
 }

@@ -13,11 +13,13 @@
 //!
 //! Supported: `i` (id), `d` (chunking: `d=0` holds the pieces, the next
 //! `d=1` with that id ends it), `p=title|body` (default title), `e=1`
-//! (base64 payload) and the `p=?` query. `p=close`, `alive`, icons, buttons
-//! and every other key are ignored. Advertised: `a=focus` only (a click on
-//! the toast's click focuses the pane, but clicks are not routed back to the
-//! program, so `report` is NOT claimed), `o=always,unfocused` and `u=0,1,2`
-//! (accepted, ignored). Like OSC 9/777 it makes a toast, a LOG line, a pane
+//! (base64, chunked before OR after encoding — the spec says a terminal takes
+//! both — padding optional) and the `p=?` query. `p=close` with an id drops
+//! that id's unfinished pieces; icons, buttons, `alive` and every other kind
+//! or key are ignored and touch nothing. Advertised: `a=focus` only (a click on
+//! the toast focuses the pane, but clicks are not routed back to the
+//! program, so `report` is NOT claimed) and `o=always,unfocused`; `u` and
+//! `o=invisible` are read as nothing (always shown). Like OSC 9/777 it makes a toast, a LOG line, a pane
 //! marker and, with the window unfocused, a Dock bounce; it makes NO OS
 //! banner (`osnotify` banners only finished commands and agent turns).
 
@@ -30,13 +32,23 @@ const MAX_PENDING: usize = 8;
 const MAX_TEXT: usize = 16 * 1024;
 
 /// What `p=?` answers with: only what is implemented.
-const CAPS: &str = "a=focus:o=always,unfocused:p=title,body,?:u=0,1,2";
+const CAPS: &str = "a=focus:o=always,unfocused:p=title,body,?";
+
+/// Base64 that takes padding or none: an after-encoding chunk ends anywhere.
+const B64: base64::engine::GeneralPurpose = base64::engine::GeneralPurpose::new(
+    &base64::alphabet::STANDARD,
+    base64::engine::GeneralPurposeConfig::new()
+        .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
+);
 
 #[derive(Default)]
 struct Pending {
     id: String,
-    title: String,
-    body: String,
+    /// Raw bytes, decoded to text once at the end: a chunk may split a character.
+    title: Vec<u8>,
+    body: Vec<u8>,
+    /// Base64 characters past the last whole 4-char group, owed to the next chunk.
+    carry: [String; 2],
     /// `o=unfocused` seen on any chunk.
     quiet: bool,
 }
@@ -79,27 +91,22 @@ impl Osc99 {
             .collect();
         match kind {
             "?" => {
+                let to = if id.is_empty() {
+                    String::new()
+                } else {
+                    format!("i={id}:")
+                };
                 self.replies
-                    .push_str(&format!("\x1b]99;i={id}:p=?;{CAPS}\x1b\\"));
+                    .push_str(&format!("\x1b]99;{to}p=?;{CAPS}\x1b\\"));
                 None
             }
-            "title" | "body" => {
-                let text = if b64 {
-                    let bytes = base64::engine::general_purpose::STANDARD
-                        .decode(payload.trim())
-                        .ok()?;
-                    String::from_utf8(bytes).ok()?
-                } else {
-                    payload.to_string()
-                };
-                self.add(id, kind == "body", &text, done, quiet)
-            }
-            // `close` and the rest: nothing to dismiss, and nothing pending
-            // may be left to leak into the next notification.
-            _ => {
+            "title" | "body" => self.add(id, kind == "body", payload, b64, done, quiet),
+            // A cancel names what it cancels; without an id it would wipe every anonymous one.
+            "close" if !id.is_empty() => {
                 self.pending.retain(|p| p.id != id);
                 None
             }
+            _ => None, // icons, buttons, `alive`…: not ours, and they touch nothing
         }
     }
 
@@ -107,7 +114,8 @@ impl Osc99 {
         &mut self,
         id: String,
         body: bool,
-        text: &str,
+        payload: &str,
+        b64: bool,
         done: bool,
         quiet: bool,
     ) -> Option<(String, String, bool)> {
@@ -126,23 +134,44 @@ impl Osc99 {
         };
         let slot = &mut self.pending[at];
         slot.quiet |= quiet;
+        let bytes = if b64 {
+            // Whole 4-char groups now; the rest waits for the next chunk (or the end).
+            let carry = &mut slot.carry[usize::from(body)];
+            carry.push_str(payload.trim());
+            let keep = if done {
+                carry.len()
+            } else {
+                carry.len() / 4 * 4
+            };
+            let now: String = carry.drain(..keep).collect();
+            B64.decode(now).unwrap_or_default()
+        } else {
+            payload.as_bytes().to_vec()
+        };
         let half = if body {
             &mut slot.body
         } else {
             &mut slot.title
         };
         let room = MAX_TEXT.saturating_sub(half.len());
-        let cut = (0..=room.min(text.len()))
-            .rev()
-            .find(|&n| text.is_char_boundary(n));
-        half.push_str(&text[..cut.unwrap_or(0)]);
+        half.extend_from_slice(&bytes[..room.min(bytes.len())]);
         if !done {
             return None;
         }
         let p = self.pending.remove(at);
-        (!p.title.trim().is_empty() || !p.body.trim().is_empty())
-            .then_some((p.title, p.body, p.quiet))
+        let (title, body) = (text(&p.title), text(&p.body));
+        (!title.trim().is_empty() || !body.trim().is_empty()).then_some((title, body, p.quiet))
     }
+}
+
+/// The bytes as text for a toast: invalid UTF-8 replaced, and no control
+/// character but a newline (plain text carries no C0, says the spec; a `\r` or
+/// `\x08` would redraw the LOG line it lands in).
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes)
+        .chars()
+        .filter(|c| !c.is_control() || *c == '\n')
+        .collect()
 }
 
 #[cfg(test)]
