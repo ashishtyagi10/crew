@@ -1,6 +1,6 @@
 //! Incremental sniffer for the OSC sequences the parser we use ignores.
 //!
-//! Three of them matter, and none reaches vte/alacritty:
+//! The ones that matter, none of which reaches vte/alacritty (OSC 99 is `osc99`):
 //!
 //! * **OSC 7** — the working-directory report shells emit on each prompt
 //!   (`ESC ] 7 ; file://<host><path> ST`).
@@ -27,14 +27,13 @@
 //! It is one small state machine, so a sequence split across `feed()` chunks
 //! is still recognised, and it stays allocation-free until a real payload
 //! lands.
-/// Only the `cfg(test)` peek helper and its tests deal in borrowed paths.
-#[cfg(test)]
+#[cfg(test)] // borrowed paths: the peek helper and its tests only
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Cap on a single payload — a real path or notification is far shorter; this
-/// guards against an unterminated sequence growing the buffer without bound.
-const MAX_PAYLOAD: usize = 4096;
+/// Cap on one payload, against an unterminated sequence growing without bound: room for
+/// kitty's largest OSC 99 chunk (4096 base64 chars) plus its metadata.
+const MAX_PAYLOAD: usize = 4608;
 
 const ESC: u8 = 0x1b;
 const BEL: u8 = 0x07;
@@ -100,25 +99,25 @@ pub(crate) struct OscScanner {
     num: Vec<u8>,
     /// Payload collected in `Payload`.
     buf: Vec<u8>,
-    /// Which OSC that payload belongs to (7, 9 or 777).
+    /// Which OSC that payload belongs to (7, 9, 99, 133 or 777).
     which: u16,
-    /// A notification a program asked for: `(title, body)`.
-    notify: Option<(String, String)>,
-    /// The latest progress report, `None` once cleared by the program.
+    /// OSC 99 chunk state and query replies (`osc99`).
+    pub(crate) osc99: crate::osc99::Osc99,
+    /// A notification a program asked for: `(title, body, only_unfocused)`.
+    notify: Option<(String, String, bool)>,
+    /// Latest progress report.
     progress: Option<Progress>,
-    /// Semantic marks seen since the last drain, oldest first.
+    /// Semantic marks since the last drain.
     marks: Vec<ShellMark>,
     /// Marks (`A`..`D`) ever seen: `feed` compares it byte by byte to say
-    /// WHERE in a chunk each began (the queue is capped, so its length
-    /// can't). `cut` is which one the latest was.
+    /// WHERE in a chunk each began (the queue is capped). `cut`: the latest.
     seq: u64,
     cut: Option<Cut>,
-    /// Command (`C`, `D`) marks ever seen: whether a command ran since a
-    /// prompt (`modelkitty`).
+    /// Command (`C`, `D`) marks ever seen (`modelkitty`).
     commands: u64,
     /// The latest reported directory.
     cwd: Option<PathBuf>,
-    /// Set when `cwd` changed since the last `take`.
+    /// `cwd` changed since the last `take`.
     dirty: bool,
 }
 
@@ -193,7 +192,7 @@ impl OscScanner {
                     .ok()
                     .and_then(|n| n.parse().ok())
                 {
-                    Some(n @ (7 | 9 | 133 | 777)) => {
+                    Some(n @ (7 | 9 | 99 | 133 | 777)) => {
                         self.which = n;
                         self.buf.clear();
                         self.state = State::Payload;
@@ -238,6 +237,7 @@ impl OscScanner {
             7 => self.finish_cwd(),
             9 => self.finish_osc9(),
             133 => self.finish_osc133(),
+            99 => self.notify = self.osc99.accept(&self.buf).or(self.notify.take()),
             _ => self.finish_osc777(),
         }
         self.buf.clear();
@@ -288,7 +288,7 @@ impl OscScanner {
         match text.strip_prefix("4;") {
             Some(rest) => self.progress = Progress::parse(rest),
             None if !text.trim().is_empty() => {
-                self.notify = Some((String::new(), text.to_string()))
+                self.notify = Some((String::new(), text.to_string(), false))
             }
             None => {}
         }
@@ -305,12 +305,12 @@ impl OscScanner {
         };
         let (title, body) = rest.split_once(';').unwrap_or((rest, ""));
         if !title.trim().is_empty() || !body.trim().is_empty() {
-            self.notify = Some((title.to_string(), body.to_string()));
+            self.notify = Some((title.to_string(), body.to_string(), false));
         }
     }
 
     /// A notification a program asked for, once.
-    pub(crate) fn take_notify(&mut self) -> Option<(String, String)> {
+    pub(crate) fn take_notify(&mut self) -> Option<(String, String, bool)> {
         self.notify.take()
     }
 
@@ -382,7 +382,7 @@ mod osc9_tests {
         let mut s = fed(b"\x1b]9;build finished\x07");
         assert_eq!(
             s.take_notify(),
-            Some((String::new(), "build finished".to_string()))
+            Some((String::new(), "build finished".to_string(), false))
         );
         assert_eq!(s.take_notify(), None, "the same notification fired twice");
     }
@@ -393,13 +393,13 @@ mod osc9_tests {
         let mut s = fed(b"\x1b]777;notify;tests;42 passed\x1b\\");
         assert_eq!(
             s.take_notify(),
-            Some(("tests".to_string(), "42 passed".to_string()))
+            Some(("tests".to_string(), "42 passed".to_string(), false))
         );
         // A title on its own is still worth showing.
         let mut only = fed(b"\x1b]777;notify;done\x07");
         assert_eq!(
             only.take_notify(),
-            Some(("done".to_string(), String::new()))
+            Some(("done".to_string(), String::new(), false))
         );
         // …and something that is not a notify request is not one.
         assert_eq!(fed(b"\x1b]777;other;x\x07").take_notify(), None);

@@ -11,6 +11,7 @@ mod model;
 mod modelinverse;
 mod modes;
 mod osc;
+mod osc99;
 mod oscprogress;
 mod pixelmouse;
 mod pointershape;

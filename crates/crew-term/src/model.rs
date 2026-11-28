@@ -161,7 +161,7 @@ impl TermCore {
 
     /// The directory reported by the program (OSC 7) if it changed since the last
     /// call, else `None`.
-    pub(crate) fn take_notify(&mut self) -> Option<(String, String)> {
+    pub(crate) fn take_notify(&mut self) -> Option<(String, String, bool)> {
         self.osc7.take_notify()
     }
 
