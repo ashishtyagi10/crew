@@ -22,6 +22,7 @@ pub fn respond(cmd: &PluginCommand) -> Vec<PluginEvent> {
         | PluginCommand::Warm {}
         | PluginCommand::Steer { .. }
         | PluginCommand::Rewind { .. }
+        | PluginCommand::Fork { .. }
         | PluginCommand::Mode { .. } => vec![],
     }
 }

@@ -58,7 +58,7 @@ pub(crate) fn card(r: &Rewind, cols: u16) -> Option<Popup> {
         })
         .collect();
     Some(crate::cmdmenu::popup(
-        "rewind to\u{2026}",
+        "rewind to\u{2026} \u{b7} f forks",
         &items,
         sel,
         cols,

@@ -61,6 +61,9 @@ pub(crate) enum ChatAction {
     /// App-side because the jump needs the pane's grid geometry, which the
     /// key handler doesn't have (see `chatfind::jump`).
     FindJump,
+    /// `f` on the rewind list: open a new pane forked at that message
+    /// (`chatfork`). Boxed: it carries a transcript.
+    Fork(Box<crate::chatfork::Fork>),
 }
 
 /// Classify a key press for a chat pane. Only presses act; Escape closes.

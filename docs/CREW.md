@@ -466,7 +466,7 @@ the command palette write each chord the way that machine presses it.
 | Toggle chat markdown preview ↔ raw source | **Ctrl+Shift+M** |
 | Toggle the chat's compact transcript view | **Ctrl+O** (falls through to the terminal when the focused pane isn't a chat) |
 | Reverse-search the chat composer's send history | **Ctrl+R** (again steps to the next older match) |
-| Rewind to a message you sent (files + conversation; reverts your own edits to tracked files too, `undo #N` gets them back) | **Ctrl+B** on an empty, idle composer with nothing queued; ↑/↓ pick, Enter, Esc closes |
+| Rewind to a message you sent (files + conversation; reverts your own edits to tracked files too, `undo #N` gets them back) | **Ctrl+B** on an empty, idle composer with nothing queued; ↑/↓ pick, Enter, Esc closes; **f** forks instead (below) |
 | Find in the chat transcript | **Cmd+F** (or **Ctrl+F**; Enter/Ctrl+F step older, Up newer) |
 | Complete the leading `@agent` name or slash construct | **Tab** |
 | Insert a newline in a terminal | **Shift+Enter** (line feed, not submit) |
@@ -3283,6 +3283,21 @@ and a typo gets a **did-you-mean** suggestion):
   the queued messages first` — they are never dropped), and the list is as long
   as the broker remembers (the last 40 tasks of this broker). The on-disk
   session log is not rewound: it still holds the turns that were.
+  **Fork** (**f** on a highlighted message in that same list — no command)
+  is the other way to try a second approach: it opens a NEW agent smith pane
+  beside this one whose conversation is this pane's up to, not including, that
+  message, with the message's text in its composer ready to edit and send.
+  This pane is untouched and no file is put back — both panes work on the same
+  tree, which the new pane's first line says (`forked from agent smith before
+  “fix the parser…” — same files; this pane's replies start here`). What the
+  new broker remembers is rebuilt from the copied transcript (the turns whose
+  messages started a task, as many as a broker's thread holds), not copied from
+  this broker, so the two cannot disagree about where the fork starts. The
+  fork has no routing label, so a restart does not reopen it and `/model`
+  still addresses the original; its broker is started with `CREW_FORK_PANE`
+  set by the app (not a setting), which keeps it from rotating the project's
+  session log under the pane still writing it. A Claude Code CLI session
+  and the on-disk recall are not forked.
 - **skills, no command** — the model chooses which loaded playbooks a task
   follows (at most two, announced as `skill <name> · chose · …`); a task
   that names one picks it up by itself when the model cannot be asked, and
