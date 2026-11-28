@@ -66,6 +66,9 @@ pub(crate) enum Field {
     /// named one. Beside Gradient: both are the canvas moving on its own.
     Backdrop3d,
     Maximized,
+    /// Inject OSC 133 marks into zsh panes (see `crew_term::shellint`). In
+    /// the Window card: how crew sits with the user's shell, not a look.
+    ShellIntegration,
     /// macOS: Option+<key> sends ESC+<key> to a terminal (see `altmeta`).
     /// In the Window card beside Launch maximized: both are how crew sits
     /// on this machine rather than how it looks.
@@ -97,7 +100,7 @@ pub(crate) enum Field {
 
 /// Every focusable field, for the coverage guards and as `tab_order`'s
 /// backstop — a field the layout does not place still has to be reachable.
-pub(crate) const FIELDS: [Field; 36] = [
+pub(crate) const FIELDS: [Field; 37] = [
     Field::FontFamily,
     Field::FontSize,
     Field::Smooth,
@@ -119,6 +122,7 @@ pub(crate) const FIELDS: [Field; 36] = [
     Field::Gradient,
     Field::Backdrop3d,
     Field::Maximized,
+    Field::ShellIntegration,
     Field::OptionMeta,
     Field::Scrollback,
     Field::ClipboardRead,

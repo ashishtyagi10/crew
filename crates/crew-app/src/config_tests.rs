@@ -121,6 +121,7 @@ fn round_trip() {
         border_marks: false,
         invisibles: true,
         lsp: false,
+        shell_integration: false,
         gradient: "lively".to_string(),
         density: "roomy".to_string(),
         nav_card: "glance".into(),

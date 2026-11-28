@@ -98,6 +98,9 @@ pub struct CrewConfig {
     /// Whether the file viewer marks a language server's diagnostics (`lspon`). On.
     #[serde(default = "default_true")]
     pub lsp: bool,
+    /// zsh panes get OSC 133 marks injected (`crew_term::shellint`). On.
+    #[serde(default = "default_true")]
+    pub shell_integration: bool,
     /// CRT override: `None` follows the theme's `crt` flag; `Some(_)` is `/crt on|off`.
     #[serde(default)]
     pub crt: Option<bool>,
@@ -242,6 +245,7 @@ impl Default for CrewConfig {
             border_marks: true,
             invisibles: false,
             lsp: true,
+            shell_integration: true,
             crt: None,
             glass: default_glass(),
             backdrop_3d: String::new(),

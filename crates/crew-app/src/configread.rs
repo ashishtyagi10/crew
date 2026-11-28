@@ -45,6 +45,8 @@ impl CrewConfig {
         );
         crate::shapecues::set(self.shape_cues(crate::shapecues::os_asks()));
         crate::motion::set_level(self.motion_level());
+        // Read at each pane spawn, so it only has to be current by then.
+        crew_term::set_shell_integration(self.shell_integration);
     }
 
     /// A display label for the configured selection: the rotation mode name

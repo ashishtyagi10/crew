@@ -33,6 +33,7 @@ pub(crate) fn label_of(f: Field) -> &'static str {
         // legend wider than its border is a legend the user reads truncated.
         Field::Maximized => "Launch maximized",
         Field::OptionMeta => "Option key is Meta",
+        Field::ShellIntegration => "zsh shell integration",
         Field::Scrollback => "Scrollback",
         Field::ClipboardRead => "Clipboard read",
         Field::Notify => "Notifications",
@@ -139,6 +140,7 @@ pub(crate) fn value_of(p: &SettingsPane, f: Field) -> (String, bool) {
         ),
         Field::Maximized => (onoff(p.draft.maximized), false),
         Field::OptionMeta => (onoff(p.draft.option_as_meta), false),
+        Field::ShellIntegration => (onoff(p.draft.shell_integration), false),
         Field::Notify => (onoff(p.draft.notify), false),
         Field::NotifyAgentDone => (onoff(p.draft.notify_agent_done), false),
         Field::NotifyBell => (onoff(p.draft.notify_bell), false),

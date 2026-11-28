@@ -61,6 +61,8 @@ impl PtyTerm {
         for (k, v) in env {
             cmd.env(k, v);
         }
+        // Last, so a ZDOTDIR the caller passed is the one handed back.
+        crate::shellint::inject(&mut cmd, command, args);
         let child = pair.slave.spawn_command(cmd)?;
         // Drop the slave end so EOF propagates when the child exits.
         drop(pair.slave);

@@ -2494,6 +2494,27 @@ it. State `1` fills proportionally, `2` and `4` (error and warning) fill in the
 alarm colour, `3` (working, with no number) sweeps a short block back and forth
 rather than parking at an arbitrary percentage, and `0` clears it.
 
+## Shell integration
+
+Copy-last-output, the exit-status marks and the output spans all depend on the
+shell saying where a prompt, a command and its output begin and end (OSC 133).
+Many shells say nothing (starship, for one, emits none), so crew **injects it
+into zsh panes**, the way Ghostty, WezTerm, iTerm2 and Kitty do: the pane's
+`ZDOTDIR` points at a crew-owned `.zshenv` that puts your own `ZDOTDIR` back,
+sources your real `.zshenv`, and installs the marks on the **first prompt**,
+after `.zshrc`, so it chains with oh-my-zsh, starship and powerlevel10k
+instead of being overwritten. Your files are never edited; the script is
+written to `<config dir>/crew/shell-integration/zsh/.zshenv`.
+
+- **zsh only** (the program's name is `zsh`; `zsh -c` is left alone). bash,
+  fish and PowerShell are untouched.
+- **Off:** `shell_integration = false` in `config.toml` (also a checkbox in
+  `/settings`), or `CREW_NO_SHELL_INTEGRATION=1` in the environment. Applies
+  to panes opened afterwards.
+- `CREW_SHELL_INTEGRATION_DIR` moves the directory the script is written to.
+- `CREW_ZSH_ZDOTDIR` is internal: crew sets it to your original `ZDOTDIR`
+  (empty if none) so the script can hand it back. Do not set it yourself.
+
 ## What arrived while you were away
 
 A grid means most panes are producing output while you read one of the others,

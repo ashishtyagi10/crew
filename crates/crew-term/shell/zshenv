@@ -1,0 +1,55 @@
+# crew shell integration for zsh. Written by crew; edits are overwritten.
+# zsh reads this as $ZDOTDIR/.zshenv because crew pointed ZDOTDIR here.
+
+# 1. Hand ZDOTDIR back, so .zprofile/.zshrc/.zlogin come from the user's own
+#    place. CREW_ZSH_ZDOTDIR is the user's original ZDOTDIR, empty if none.
+if [[ -n $CREW_ZSH_ZDOTDIR ]]; then
+  export ZDOTDIR=$CREW_ZSH_ZDOTDIR
+else
+  unset ZDOTDIR
+fi
+unset CREW_ZSH_ZDOTDIR
+
+# 2. The user's own .zshenv, once, at top level (no function: its typeset
+#    and local must behave as they always did). It may set ZDOTDIR itself.
+if [[ -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then
+  builtin source "${ZDOTDIR:-$HOME}/.zshenv"
+fi
+
+# 3. Marks (OSC 133) for interactive shells, installed on the FIRST prompt,
+#    after .zshrc, so starship / oh-my-zsh / p10k are already in place.
+if [[ -o interactive ]] && (( ! $+functions[_crew_si_c] )) \
+   && [[ -z $CREW_NO_SHELL_INTEGRATION ]]; then
+  # D: the command that just ran finished. Only when one ran (preexec set the
+  # flag), so the first prompt and a bare Enter say nothing. First in the
+  # list; zsh hands every hook the command's own $?, even after a plain
+  # precmd() that ran commands (measured, zsh 5.9).
+  _crew_si_d() {
+    local s=$?
+    if (( _crew_si_ran )); then
+      _crew_si_ran=0
+      print -n -- $'\e]133;D;'$s$'\a'
+    fi
+  }
+  # A: a prompt starts. B: the command line starts, glued to the end of PS1.
+  # Last in the list, and re-checked every prompt: starship rewrites PROMPT.
+  _crew_si_ab() {
+    print -n -- $'\e]133;A\a'
+    [[ $PS1 == *'133;B'* ]] || PS1+=$'%{\e]133;B\a%}'
+  }
+  # C: the command's output starts.
+  _crew_si_c() {
+    _crew_si_ran=1
+    print -n -- $'\e]133;C\a'
+  }
+  _crew_si_boot() {
+    add-zsh-hook -d precmd _crew_si_boot
+    unfunction _crew_si_boot
+    typeset -gi _crew_si_ran=0
+    precmd_functions=(_crew_si_d ${precmd_functions:#_crew_si_*} _crew_si_ab)
+    add-zsh-hook preexec _crew_si_c
+    _crew_si_ab
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook precmd _crew_si_boot
+fi

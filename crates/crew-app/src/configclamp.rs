@@ -26,6 +26,7 @@ impl CrewConfig {
             border_marks: self.border_marks,
             invisibles: self.invisibles,
             lsp: self.lsp,
+            shell_integration: self.shell_integration,
             font_family: self.font_family.filter(|n| !n.is_empty()),
             font_random: self.font_random,
             todo_reminders: self.todo_reminders,
