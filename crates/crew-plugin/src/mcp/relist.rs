@@ -13,6 +13,9 @@
 //! have hidden every tool and failed every call until `/reload`.
 use super::{McpHost, McpTool};
 
+#[path = "resourcetools.rs"]
+mod resourcetools;
+
 impl McpHost {
     /// List `server` again when it announced a change (now or before a
     /// dropped connection), and say what changed.
@@ -62,6 +65,7 @@ impl McpHost {
     /// `tools/list` on `server`, cached: the listing alone, which a first
     /// fetch announces as a connect and a relist as a change.
     pub(super) fn fetch_listing(&mut self, server: &str) -> Result<Vec<McpTool>, String> {
+        let has_resources = self.client(server)?.has_resources();
         let list = match self.client(server)?.tools() {
             Ok(list) => list,
             Err(e) => {
@@ -75,7 +79,7 @@ impl McpHost {
                 return Err(e);
             }
         };
-        let tools: Vec<McpTool> = list
+        let mut tools: Vec<McpTool> = list
             .into_iter()
             .map(|(name, description, input_schema)| McpTool {
                 server: server.to_string(),
@@ -84,6 +88,10 @@ impl McpHost {
                 input_schema,
             })
             .collect();
+        if has_resources {
+            let extra = resourcetools::tools(server, &tools);
+            tools.extend(extra);
+        }
         self.cache.insert(server.to_string(), tools.clone());
         Ok(tools)
     }

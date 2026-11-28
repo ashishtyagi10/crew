@@ -56,6 +56,17 @@ fn block(c: &Value) -> Option<String> {
     }
 }
 
+/// A resource's `blob`, described and never pasted: an image the way a
+/// `tools/call` image reads (`[image image/png, 2 KB]`), anything else as
+/// `binary <mime>, <n> bytes \u{2014} not shown`.
+pub(crate) fn blob(mime: &str, data: &str) -> String {
+    if mime.starts_with("image/") {
+        return format!("[image {mime}, {}]", size(data));
+    }
+    let bytes = data.trim_end_matches('=').len() * 3 / 4;
+    format!("binary {mime}, {bytes} bytes \u{2014} not shown")
+}
+
 /// The decoded size of base64 `data`, as people say it.
 fn size(data: &str) -> String {
     let bytes = data.trim_end_matches('=').len() * 3 / 4;

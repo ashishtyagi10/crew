@@ -102,6 +102,27 @@ pub fn tier_of(server: &str, tool: &str) -> Tier {
     }
 }
 
+/// [`tier_of`] for a tool on a connected MCP server, which asks the host one
+/// thing the names cannot tell: crew's own `list_resources` / `read_resource`
+/// (`mcp::resourcetools`) only look at what a server exposes, so they are
+/// [`Tier::Read`] and never stop for approval, where every other MCP tool
+/// stays [`Tier::Irreversible`]. A server's OWN tool of the same name is not
+/// crew's, and stays unknown (`is_resource_tool` checks the descriptor).
+pub fn tier_in(host: &std::sync::Mutex<crate::mcp::McpHost>, server: &str, tool: &str) -> Tier {
+    let base = tier_of(server, tool);
+    let ours = base == Tier::Irreversible
+        && !matches!(server, "sys" | "lsp")
+        && host
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_resource_tool(server, tool);
+    if ours {
+        Tier::Read
+    } else {
+        base
+    }
+}
+
 /// Classify a whole tool descriptor.
 pub fn tier_of_tool(t: &McpTool) -> Tier {
     tier_of(&t.server, &t.name)

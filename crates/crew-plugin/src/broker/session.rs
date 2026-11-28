@@ -425,7 +425,7 @@ impl SessionTools {
     fn tier_for(&self, server: &str, tool: &str) -> super::tier::Tier {
         match self.integration(server) {
             Some(i) => i.tier_of(tool),
-            None => super::tier::tier_of(server, tool),
+            None => super::tier::tier_in(&self.mcp, server, tool),
         }
     }
 

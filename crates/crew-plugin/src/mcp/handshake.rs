@@ -147,9 +147,9 @@ impl McpClient {
             rx,
             next_id: 0,
             tools_changed: false,
+            resources: false,
             held: Default::default(),
-            // Until a probe says otherwise requests go out legacy-style
-            // (no `_meta`), which is what `initialize` itself must look like.
+            // Legacy-style until a probe says otherwise (no `_meta`).
             version: version::LEGACY[0].to_string(),
         })
     }
@@ -164,7 +164,7 @@ impl McpClient {
             return None;
         }
         match self.wait(PROBE_ID, probe_wait()) {
-            Ok(reply) => Some(version::classify(reply.as_ref())),
+            Ok(reply) => Some(self.declared(reply.as_ref())),
             Err(Silence::Timeout) => Some(Probe::Legacy),
             Err(Silence::Closed) => None,
         }
@@ -187,6 +187,7 @@ impl McpClient {
             eprintln!("{line}");
         }
         self.version = version::accept_legacy(answer);
+        self.declare(&r);
         self.notify("notifications/initialized")
     }
 }

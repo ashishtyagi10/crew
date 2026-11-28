@@ -263,7 +263,7 @@ impl McpHost {
             let kind = format!("tool on {server}");
             return Err(crew_hive::tools::near::unknown(&kind, tool, &names, ""));
         }
-        let res = self.client(server)?.call(tool, value);
+        let res = self.call_listed(server, tool, value);
         if res.is_err() {
             self.drop_client(server);
             // The chat surface already carries the call's own error; this
