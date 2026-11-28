@@ -64,6 +64,9 @@ fn bytes(n: u64) -> String {
     }
 }
 
+/// Chars kept of one listed resource's line.
+const LINE_CAP: usize = 300;
+
 fn render_list(l: &Listing) -> String {
     if l.items.is_empty() {
         return "no resources".into();
@@ -80,7 +83,9 @@ fn render_list(l: &Listing) -> String {
             } else {
                 format!(" ({})", meta.join(", "))
             };
-            format!("{} \u{2014} {}{meta}", r.uri, r.name)
+            // The server writes these; one line must not carry a page.
+            let line = format!("{} \u{2014} {}{meta}", r.uri, r.name);
+            crew_hive::clip_middle(&line, LINE_CAP)
         })
         .collect();
     let more = l.items.len().saturating_sub(LISTED);
@@ -118,6 +123,11 @@ fn render_read(contents: &[Value]) -> String {
 }
 
 impl McpHost {
+    /// [`Self::call_as`] for a call approved at any tier but Read.
+    pub fn call(&mut self, server: &str, tool: &str, args: &str) -> Result<String, String> {
+        self.call_as(server, tool, args, false)
+    }
+
     /// Whether `server:tool` is crew's own resource tool on a server that
     /// declared resources — the approval tier reads it, and treats it as a read.
     pub fn is_resource_tool(&self, server: &str, tool: &str) -> bool {
@@ -128,15 +138,24 @@ impl McpHost {
 
     /// Run one listed tool: crew's resource tools here, the server's own
     /// through `tools/call`.
+    ///
+    /// `read`: the call was approved at Read tier because, when it was approved, this name was
+    /// crew's own resource tool. Approval and this routing read the cache at two moments, and a
+    /// relist between them could turn it into the server's own `read_resource` — which must
+    /// never reach `tools/call` on a Read approval, so that case is refused, not sent.
     pub(crate) fn call_listed(
         &mut self,
         server: &str,
         tool: &str,
         args: Value,
+        read: bool,
     ) -> Result<String, String> {
         let ours = self.is_resource_tool(server, tool);
         let c = self.client(server)?;
         match (ours, tool) {
+            (false, _) if read => Err(format!(
+                "{server}:{tool} changed while it was being approved \u{2014} ask again"
+            )),
             (false, _) => c.call(tool, args),
             (true, LIST) => c.list_resources().map(|l| render_list(&l)),
             (true, _) => {

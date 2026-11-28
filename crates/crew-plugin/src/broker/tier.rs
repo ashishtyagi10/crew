@@ -22,6 +22,11 @@ pub enum Tier {
 }
 
 impl Tier {
+    /// Observes only: what a call approved this way may do is bounded by that.
+    pub fn is_read(self) -> bool {
+        self == Tier::Read
+    }
+
     /// Human word, for prompts and the ledger.
     pub fn label(self) -> &'static str {
         match self {

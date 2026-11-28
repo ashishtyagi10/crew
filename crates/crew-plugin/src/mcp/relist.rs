@@ -16,6 +16,9 @@ use super::{McpHost, McpTool};
 #[path = "resourcetools.rs"]
 mod resourcetools;
 
+/// What a call answers: the tool's text, or why it failed.
+pub(crate) type Out = Result<String, String>;
+
 impl McpHost {
     /// List `server` again when it announced a change (now or before a
     /// dropped connection), and say what changed.
