@@ -123,7 +123,7 @@ impl Crew {
     }
 }
 
-impl ApplicationHandler for Crew {
+impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         self.open_asked(event_loop);
         self.resume_restart(event_loop);
@@ -131,8 +131,10 @@ impl ApplicationHandler for Crew {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.pump_ipc(crate::chattime::unix_now_ms());
+        let now = crate::chattime::unix_now_ms();
         for c in self.canvases.iter_mut() {
             c.tick(event_loop);
+            crate::a11y::tick(c, now);
         }
         self.open_asked(event_loop);
         self.close_asked(event_loop);
@@ -140,7 +142,12 @@ impl ApplicationHandler for Crew {
         self.share_config();
     }
 
+    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: crate::a11y::UserEvent) {
+        crate::a11y::on_user_event(event);
+    }
+
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        crate::a11y::forward(id, &event); // the one place AccessKit sees events
         let Some(i) = self.at(id) else { return };
         self.canvases[i].route(event_loop, id, event);
         self.close_asked(event_loop);

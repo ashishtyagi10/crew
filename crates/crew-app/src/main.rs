@@ -7,6 +7,8 @@
 //! — see that module for what the choice costs.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod a11y;
+mod a11ytree;
 mod accentink;
 mod activitylog;
 #[cfg(test)]

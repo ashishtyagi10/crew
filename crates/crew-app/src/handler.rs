@@ -1,10 +1,8 @@
 //! winit `ApplicationHandler` wiring: window creation on resume, and thin
 //! delegation of the per-tick poll (`poll.rs`) and window events (`events.rs`).
-use std::sync::Arc;
-
 use winit::dpi::LogicalSize;
 use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event_loop::ActiveEventLoop;
 use winit::window::{Window, WindowId};
 
 use crate::app::CrewApp;
@@ -42,7 +40,7 @@ impl CrewApp {
             let attrs = WindowAttributesExtWayland::with_name(attrs, "crew", "crew");
             WindowAttributesExtX11::with_name(attrs, "crew", "crew")
         };
-        let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
+        let window = crate::a11y::open(event_loop, attrs);
         // Being transparency-CAPABLE (above) and being transparent are two
         // different things, and only the second is changeable after creation.
         // Drop straight back to opaque unless the setting actually asks for
@@ -205,7 +203,7 @@ impl CrewApp {
 }
 
 pub fn run() -> anyhow::Result<()> {
-    let event_loop = EventLoop::new()?;
+    let event_loop = crate::a11y::event_loop()?;
     // Keep the app-menu entry (Crew.app / .desktop / Start-menu) fresh after
     // updates. Off-thread: registration does file I/O and must never touch
     // the winit thread. CREW_NO_APP_INSTALL=1 opts out (checked inside).

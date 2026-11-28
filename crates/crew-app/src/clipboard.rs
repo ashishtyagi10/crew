@@ -7,7 +7,7 @@ use crew_term::{RenderCell, TermModel};
 
 /// Reconstruct the visible terminal screen as text: each row trimmed of trailing
 /// spaces, with trailing blank rows dropped.
-fn screen_text(cells: &[RenderCell], cols: u16, rows: u16) -> String {
+pub(crate) fn screen_text(cells: &[RenderCell], cols: u16, rows: u16) -> String {
     let grid = crate::copytext::rows(cells.iter().map(|c| (c.row, c.col, c.c, c.marks)));
     let mut lines: Vec<String> = Vec::new();
     for r in 0..rows {
@@ -51,7 +51,7 @@ fn paste_into_chat(c: &mut crate::chat::ChatPane, text: &str) {
 
 /// A pane's drawn cells as text, trailing blanks trimmed — the same reading
 /// `screen_text` gives a terminal grid, for the panes crew draws itself.
-fn rendered_text(cells: &[crew_render::CellView], cols: u16, rows: u16) -> String {
+pub(crate) fn rendered_text(cells: &[crew_render::CellView], cols: u16, rows: u16) -> String {
     let grid = crate::copytext::rows(cells.iter().map(|c| (c.row, c.col, c.c, c.marks)));
     (0..rows)
         .map(|r| grid.get(&r).cloned().unwrap_or_default())

@@ -56,6 +56,10 @@ pulldown-cmark = { version = "0.13", default-features = false }
 
 # Crew dependencies
 winit = "=0.30.13"
+# Screen-reader tree (VoiceOver / Narrator / Orca); see crew-app `a11y`.
+accesskit = "0.25"
+# tokio (already ours) for the Linux D-Bus side, so no second async runtime.
+accesskit_winit = { version = "0.34.2", default-features = false, features = ["accesskit_unix", "tokio", "rwh_06"] }
 wgpu = "=30.0.1"
 # The 3D backdrop (`crew-render` stage3d): three.js on crew's own device.
 threers = { version = "=0.0.10", default-features = false }

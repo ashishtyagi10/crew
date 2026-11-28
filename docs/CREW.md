@@ -4957,6 +4957,16 @@ belongs there once. Typing an old name is not a mistake and is not corrected:
 the input bar still paints it as a real command (`cmddefs::answered`), which
 is the difference between retiring a command and folding one.
 
+## Accessibility
+
+Crew exposes a first, read-only accessibility tree through AccessKit, so
+VoiceOver (macOS), Narrator (Windows) and Orca (Linux) can read it. The tree
+is window, then one node per pane (named as the nav's PANES card names it),
+then, under the focused pane, that pane's visible text. Focus follows the
+focused pane. It is built only while assistive tech is attached, and at most
+a few times a second; there is no cost otherwise. Actions (clicking or typing
+through the screen reader) are not wired yet.
+
 ## Themes
 
 **`light` and `dark` are print; every other theme is glass** (since
