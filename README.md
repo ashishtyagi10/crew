@@ -564,6 +564,12 @@ it.
   status beside the command (`╶ cargo build ✗101`), and raises a `failed` card
   rather than a quiet `done` when it happens. A shell that says nothing keeps
   exactly the blocks it had; "no answer" is never drawn as success.
+- **Shell integration for zsh, injected.** Those marks need the shell to emit
+  OSC 133, which starship and a plain `.zshrc` do not. Crew sets a zsh pane up
+  itself (a crew-owned `ZDOTDIR` that hands yours back and installs the marks
+  after your `.zshrc`, so it chains with oh-my-zsh, starship and p10k; your
+  dotfiles are untouched). zsh only. Off with `shell_integration = false` or
+  `CREW_NO_SHELL_INTEGRATION=1`. See `docs/CREW.md`.
 - **Progress a program reports** (OSC 9;4), filling the bottom border — or
   sweeping when it is working without a number.
 - **Where you are** in a scrollback, a document or a transcript: a proportional

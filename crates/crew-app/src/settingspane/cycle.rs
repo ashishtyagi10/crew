@@ -16,6 +16,7 @@ pub(crate) fn cycle_value(p: &mut SettingsPane, back: bool) {
         Field::Ligatures => d.font_ligatures = !d.font_ligatures,
         Field::Maximized => d.maximized = !d.maximized,
         Field::OptionMeta => d.option_as_meta = !d.option_as_meta,
+        Field::ShellIntegration => d.shell_integration = !d.shell_integration,
         Field::Notify => d.notify = !d.notify,
         Field::NotifyAgentDone => d.notify_agent_done = !d.notify_agent_done,
         Field::NotifyBell => d.notify_bell = !d.notify_bell,

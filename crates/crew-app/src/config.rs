@@ -1,16 +1,6 @@
 pub(crate) use crate::configdefault::*;
 use std::path::PathBuf;
 
-/// Whether the window should composite as non-opaque *right now* — the
-/// runtime flag (`NSWindow.isOpaque` on macOS), distinct from the one-time
-/// `.with_transparent(true)` in `handler`. It matters because the title bar
-/// is drawn by the OS: a non-opaque window composites it against whatever is
-/// behind, so leaving this on at full opacity showed the desktop through the
-/// title bar while every pane stayed solid.
-pub fn wants_window_transparency(opacity: f32) -> bool {
-    opacity < 1.0
-}
-
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CrewConfig {
     /// The version that last ran. Compared at startup so a build the user
@@ -98,6 +88,9 @@ pub struct CrewConfig {
     /// Whether the file viewer marks a language server's diagnostics (`lspon`). On.
     #[serde(default = "default_true")]
     pub lsp: bool,
+    /// zsh panes get OSC 133 marks injected (`crew_term::shellint`). On.
+    #[serde(default = "default_true")]
+    pub shell_integration: bool,
     /// CRT override: `None` follows the theme's `crt` flag; `Some(_)` is `/crt on|off`.
     #[serde(default)]
     pub crt: Option<bool>,
@@ -242,6 +235,7 @@ impl Default for CrewConfig {
             border_marks: true,
             invisibles: false,
             lsp: true,
+            shell_integration: true,
             crt: None,
             glass: default_glass(),
             backdrop_3d: String::new(),

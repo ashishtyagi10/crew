@@ -19,6 +19,7 @@ mod pty;
 mod ptyident;
 mod ptylocale;
 mod schemenotify;
+mod shellint;
 mod sixel;
 #[cfg(test)]
 mod testtheme;
@@ -32,5 +33,6 @@ pub use modes::InputModes;
 pub use osc::{Progress, ShellMark};
 pub use pty::PtyTerm;
 pub use schemenotify::scheme_report;
+pub use shellint::set_enabled as set_shell_integration;
 pub use sixel::{decode as decode_sixel, size as sixel_size};
 pub use wipescan::ImageWipe;

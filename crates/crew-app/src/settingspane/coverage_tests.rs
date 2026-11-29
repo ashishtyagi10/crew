@@ -33,6 +33,7 @@ fn edits(f: Field) -> &'static str {
         Field::Backdrop3d => "backdrop_3d",
         Field::Maximized => "maximized",
         Field::OptionMeta => "option_as_meta",
+        Field::ShellIntegration => "shell_integration",
         Field::Notify => "notify",
         Field::NotifyAgentDone => "notify_agent_done",
         Field::NotifyBell => "notify_bell",

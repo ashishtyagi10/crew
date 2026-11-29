@@ -125,3 +125,39 @@ pub(crate) fn default_scrollback() -> usize {
 }
 pub(crate) const SCROLLBACK_MIN: usize = 100;
 pub(crate) const SCROLLBACK_MAX: usize = 100_000;
+
+/// Whether the window should composite as non-opaque *right now* — the
+/// runtime flag (`NSWindow.isOpaque` on macOS), distinct from the one-time
+/// `.with_transparent(true)` in `handler`. It matters because the title bar
+/// is drawn by the OS: a non-opaque window composites it against whatever is
+/// behind, so leaving this on at full opacity showed the desktop through the
+/// title bar while every pane stayed solid.
+pub fn wants_window_transparency(opacity: f32) -> bool {
+    opacity < 1.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wants_window_transparency;
+
+    #[test]
+    fn a_fully_opaque_window_does_not_ask_to_be_transparent() {
+        // THE TITLE-BAR BUG. `handler.rs` requests `.with_transparent(true)` at
+        // creation so the Opacity % setting can take effect without a restart —
+        // but on macOS that sets `NSWindow.isOpaque = false` for good, and the
+        // OS-drawn title bar composites against whatever is behind the window.
+        // Crew's own frame is opaque at 1.0, so the panes looked right while the
+        // title bar showed the desktop through it: the title bar is not part of
+        // the frame crew draws, so "nothing crew draws leaves alpha below 1"
+        // never covered it.
+        assert!(!wants_window_transparency(1.0));
+    }
+
+    #[test]
+    fn any_opacity_below_one_asks_to_be_transparent() {
+        // The other direction matters just as much: gating this on the setting is
+        // only correct if translucency still works when it is actually wanted.
+        assert!(wants_window_transparency(0.99));
+        assert!(wants_window_transparency(0.25));
+    }
+}

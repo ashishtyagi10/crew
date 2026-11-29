@@ -70,6 +70,7 @@ fn control(buf: &mut Buffer, p: &SettingsPane, f: Field, r: Rect, focused: bool)
         Field::Ligatures => check(buf, d.font_ligatures),
         Field::Maximized => check(buf, d.maximized),
         Field::OptionMeta => check(buf, d.option_as_meta),
+        Field::ShellIntegration => check(buf, d.shell_integration),
         Field::Notify => check(buf, d.notify),
         Field::NotifyAgentDone => check(buf, d.notify_agent_done),
         Field::NotifyBell => check(buf, d.notify_bell),
