@@ -4125,7 +4125,13 @@ hot-reload: skills and manifests are re-read from disk on every use, and
   `<server>:list_resources` (every page up to 20, 100 lines shown, then `N
   more`) and `<server>:read_resource {"uri": …}` (text clipped to 6,000
   characters, a binary blob described, never pasted); they never ask for
-  approval. When servers are configured, every relay prompt advertises the tools
+  approval. A server that declares `prompts` has them typed as
+  `/<server>:<prompt> a b` (words fill the declared arguments in order) or
+  `key=value …`; a missing required argument is a one-line usage error with no
+  server call, the returned messages' text (clipped to 6,000 characters) runs
+  as the task like a skill's body, `/help` lists them once the server is
+  connected, and a skill or `.claude/commands` file of the same name wins.
+  When servers are configured, every relay prompt advertises the tools
   and an agent calls one by ending its reply with
   `` `@tool <server>:<tool> {"arg": …}` `` — the broker runs the tool, logs
   the call and result as visible hops, feeds the result back to the same

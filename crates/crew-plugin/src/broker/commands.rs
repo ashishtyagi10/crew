@@ -18,6 +18,10 @@ pub(crate) fn is_quick(text: &str) -> bool {
     let line = text.trim().trim_start_matches('/');
     let mut parts = line.split_whitespace();
     let cmd = parts.next().unwrap_or("");
+    // `/server:prompt` calls an MCP server: a task, never inline.
+    if cmd.contains(':') {
+        return false;
+    }
     // `/model <n>` and `/model <provider>` may start a device sign-in — a
     // minutes-long poll that must run as a background task, never inline on
     // the stdin loop. `/model <agent> <model>` (two words) only pins.
@@ -37,18 +41,15 @@ pub(crate) fn is_quick(text: &str) -> bool {
 /// The `/help` text lives in its own file (see `helptext`).
 #[path = "helptext.rs"]
 mod helptext;
+#[path = "promptcmd.rs"]
+mod promptcmd;
 pub(crate) use helptext::HELP;
 
 /// The one-line summary `/help` gives for `name` (no leading slash), if it has
 /// one: the text after the em dash on the first `HELP` line naming it.
 ///
-/// Exposed so a host's palette shows the broker's own words rather than a
-/// fourth hand-written copy of them. Membership of the construct lists is
-/// pinned in every direction by tests; their DESCRIPTIONS were not, and drifted
-/// — the palette told users `/goal` "set the crew's shared goal" while the
-/// broker looped until a judge ruled it met. Neither the palette's sentence nor
-/// any other list was wrong about which commands exist; it was wrong about what
-/// one of them does, which no membership test can catch.
+/// Exposed so a host's palette shows the broker's own words, not a hand-written copy
+/// that drifts (it once said `/goal` "set the crew's shared goal" while it looped).
 pub fn construct_summary(name: &str) -> Option<&'static str> {
     HELP.lines().find_map(|line| {
         let line = line.trim_start();
@@ -118,14 +119,12 @@ fn closest_construct(typo: &str) -> Option<&'static str> {
         .copied()
 }
 
-/// Handle a `/command` line; emits reply events through `emit`. `_tick_emit`
-/// stays in the signature for symmetry with the intent router's dispatch —
-/// no surviving construct dials an agent mid-hop any more (the last that did,
-/// `/goal` and `/approve`, retired behind the router).
+/// Handle a `/command` line; emits reply events through `emit`. `tick_emit` serves
+/// `/server:prompt`, which routes its text like a typed message.
 pub(crate) fn handle(
     session: &mut Session,
     text: &str,
-    _tick_emit: &std::sync::Arc<dyn Fn(PluginEvent) + Send + Sync>,
+    tick_emit: &std::sync::Arc<dyn Fn(PluginEvent) + Send + Sync>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
     let line = text.trim().trim_start_matches('/');
@@ -137,7 +136,7 @@ pub(crate) fn handle(
         return emit(msg("agent smith", *hint));
     }
     match cmd {
-        "help" => emit(msg("agent smith", HELP)),
+        "help" => emit(msg("agent smith", promptcmd::help(session))),
         "model" => super::modelcmd::model_cmd(session, rest, emit),
         "logout" => super::logincmd::logout_cmd(session, rest, emit),
         "diff" => super::diff::diff_cmd(emit),
@@ -146,6 +145,9 @@ pub(crate) fn handle(
             super::doctor::render(&super::doctor::gather(session)),
         )),
         "reload" => reload_cmd(session, emit),
+        other if promptcmd::is_prompt(other) => {
+            promptcmd::run(session, other, rest, tick_emit, emit)
+        }
         other => emit(msg(
             "agent smith",
             match closest_construct(other) {
@@ -173,9 +175,7 @@ fn reload_cmd(
         .map(|p| p.name().to_string())
         .collect();
     let servers = session.lock_mcp().reload();
-    // Integrations are read fresh for every task, so this is a REPORT rather than a reload —
-    // and reporting them is the point: dropping a manifest in and seeing nothing acknowledge it
-    // is indistinguishable from a manifest that failed to parse.
+    // Integrations are read fresh per task: this only REPORTS them, so a manifest dropped in is acknowledged.
     let integrations: Vec<String> = super::integration::load()
         .iter()
         .map(|i| {

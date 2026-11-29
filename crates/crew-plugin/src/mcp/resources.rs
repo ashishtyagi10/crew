@@ -27,12 +27,20 @@ pub struct Listing {
     pub cut: bool,
 }
 
-/// True when `result.capabilities.resources` is present: the server's own
-/// say-so, so a server without it never gets resource tools (no noise).
-fn declares(result: &Value) -> bool {
+/// What a server declared in `capabilities` that crew acts on beyond tools.
+/// One struct, so a third kind needs no new field on the client.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Caps {
+    pub resources: bool,
+    pub prompts: bool,
+}
+
+/// True when `result.capabilities.<kind>` is present: the server's own
+/// say-so, so a server without it never gets resource tools or prompt calls.
+fn declares(result: &Value, kind: &str) -> bool {
     result
         .get("capabilities")
-        .and_then(|c| c.get("resources"))
+        .and_then(|c| c.get(kind))
         .is_some_and(|r| !r.is_null())
 }
 
@@ -47,14 +55,17 @@ impl McpClient {
         version::classify(reply)
     }
 
-    /// Record whether the handshake result declared `resources`.
+    /// Record whether the handshake result declared `resources` / `prompts`.
     pub(super) fn declare(&mut self, result: &Value) {
-        self.resources = declares(result);
+        self.caps = Caps {
+            resources: declares(result, "resources"),
+            prompts: declares(result, "prompts"),
+        };
     }
 
     /// Did the server declare `capabilities.resources`?
     pub fn has_resources(&self) -> bool {
-        self.resources
+        self.caps.resources
     }
 
     /// `resources/list`, every page up to the same [`PAGES`] bound `tools/list`

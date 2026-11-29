@@ -13,6 +13,8 @@
 //! have hidden every tool and failed every call until `/reload`.
 use super::{McpHost, McpTool};
 
+#[path = "promptrun.rs"]
+pub(crate) mod promptrun;
 #[path = "resourcetools.rs"]
 mod resourcetools;
 

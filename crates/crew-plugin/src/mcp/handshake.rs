@@ -147,7 +147,7 @@ impl McpClient {
             rx,
             next_id: 0,
             tools_changed: false,
-            resources: false,
+            caps: Default::default(),
             held: Default::default(),
             // Legacy-style until a probe says otherwise (no `_meta`).
             version: version::LEGACY[0].to_string(),

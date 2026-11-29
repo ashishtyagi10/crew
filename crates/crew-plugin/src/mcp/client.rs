@@ -16,6 +16,8 @@ mod handshake;
 use handshake::Silence;
 #[path = "notice.rs"]
 mod notice;
+#[path = "prompts.rs"]
+pub mod prompts;
 #[path = "resources.rs"]
 pub mod resources;
 #[path = "version.rs"]
@@ -45,8 +47,8 @@ pub struct McpClient {
     /// The server said its tools changed since they were last listed
     /// (`notice.rs`).
     tools_changed: bool,
-    /// The server declared `capabilities.resources` (`resources.rs`).
-    resources: bool,
+    /// What the server declared besides tools (`resources.rs`).
+    caps: resources::Caps,
     /// Messages read off the pipe to look for that notice, in arrival
     /// order; a wait reads them before the pipe.
     held: std::collections::VecDeque<Value>,
