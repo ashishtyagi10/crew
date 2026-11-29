@@ -30,6 +30,7 @@ fn tools_lists_the_sys_surface() {
             "todo",
             "list_dir",
             "explore",
+            "decide",
             "spawn",
             "logs",
             "kill"

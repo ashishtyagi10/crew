@@ -68,6 +68,7 @@ impl Broker {
             let agent = shared.as_ref();
             let peers = self.registry.roster_excluding(&env.to);
             let tail = compact.tail(&mut transcript);
+            let tail = super::decide::with_block(self.decisions.as_deref(), tail);
             let tools = match agent.reads_files() {
                 true => ownhands::for_own_hands(&tools),
                 false => tools.clone(),
@@ -96,13 +97,10 @@ impl Broker {
             let Some((reply, mut usage)) = dialed else {
                 return stats;
             };
-            // If the agent forgot its control line and a hand-off is possible,
-            // re-ask it once to add one (bounded to a single repair per thread)
-            // — but only mid-chain. An agent answering the USER with no
-            // directive has answered: routing already reads bare prose as
-            // done, and the re-ask cost a second full call, typing the same
-            // answer out twice, to add one word nobody reads. Nor after a
-            // stop: a reply the stop cut short has no directive to add.
+            // A forgotten control line is re-asked once per thread, mid-chain
+            // only: an answer to the USER with no directive is already read as
+            // done (a re-ask cost a second full call for one word nobody
+            // reads), and a stopped reply has none to add.
             let answering_user = env.from == "user";
             let open = !answering_user && !peers.is_empty() && !self.cancelled();
             let reply = if !repaired && open && !has_directive(&reply) {
@@ -112,6 +110,7 @@ impl Broker {
             } else {
                 reply
             };
+            usage.decided = super::decide::rows(self.decisions.as_deref());
             if self.token_budget > 0 && stats.approx_tokens > self.token_budget {
                 sink(note(
                     &env,
@@ -126,9 +125,7 @@ impl Broker {
             match parse_routing(&reply) {
                 Routing::Relay { to: next, body } => {
                     let body = super::unsure::strip(body); // asked of `@done` only
-                                                           // A hand-off to nobody on the roster — an agent alone on a
-                                                           // routed reply, or a name remembered from another turn — is
-                                                           // the answer, not an error card.
+                                                           // A hand-off to nobody on the roster is the answer, not an error.
                     if next.eq_ignore_ascii_case(&env.to) || self.registry.get(&next).is_none() {
                         sink(self.done(&env, body, usage)); // self-hand-off → finish
                         return stats;

@@ -3793,7 +3793,14 @@ at most 12 items and one in progress, shown back above every round's tool
 results, and an answer that ends with steps undone says which; the pane draws
 it, and Claude Code's TodoWrite, as the plan rows over the code line while the
 turn runs — `✓` done, `●` the step it is on, `○` the rest, `2/5` at the edge,
-at most five rows with the rest counted), **`sys:git`**
+at most five rows with the rest counted), **`sys:decide`**
+(`{"text": …}` pins one decision or constraint, one line of at most 160
+characters, in the session's note; `{"drop": N}` retires number N; at most 12, a
+13th dropping the oldest and the reply saying which; the note rides every hop's
+prompt verbatim after compaction has run, so a summary cannot paraphrase it away,
+is written to `.crew/decisions-live.md` and restored when you ask to pick up where you left off, is read by a
+forked pane at start, and shows as one `◆ decided:` row; a read-tier tool, no
+approval), **`sys:git`**
 (below), and the two that reach off this machine —
 **`sys:fetch`** and **`sys:search`**.
 

@@ -59,6 +59,9 @@ impl Told {
         if !u.unsure.is_empty() {
             rows.push(u.unsure.clone());
         }
+        if !u.decided.is_empty() {
+            rows.push(u.decided.clone());
+        }
         if super::sunsetsaid::first_in_session(&u.retiring) {
             rows.push(u.retiring.clone());
         }

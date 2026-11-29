@@ -39,14 +39,15 @@ pub(super) fn base_dir() -> PathBuf {
 }
 
 /// Broker startup: the previous run's live log becomes the resumable
-/// last-session file (a crash still leaves it resumable), and a fresh live
-/// log begins.
+/// last-session file (a crash still leaves it resumable); a fresh log begins.
 pub(crate) fn rotate_at(base: &Path) {
     let (lv, la) = (live(base), last(base));
-    if lv.exists() {
+    let moved = lv.exists();
+    if moved {
         let _ = std::fs::rename(&lv, &la);
     }
     let _ = std::fs::remove_file(&lv);
+    super::decide::log::rotate(base, moved);
 }
 
 /// Log one event on its way to the pane, if it is a line of conversation —
@@ -116,11 +117,8 @@ pub(crate) fn tail_at(base: &Path) -> Option<String> {
 /// How much of a previous session is sitting here, as a sentence — or `None`
 /// when there is nothing to resume.
 ///
-/// The log has been rotating into a resumable file since long before this and
-/// said so nowhere: a user opening a pane in yesterday's project had their
-/// conversation held for them and no way to find out. Same shape as the
-/// checkpoint note in v0.6.77 — a capability nobody knows about is a
-/// capability nobody has.
+/// The log rotated into a resumable file for ages and said so nowhere: a
+/// capability nobody knows about is a capability nobody has.
 ///
 /// It ANNOUNCES rather than resumes. Folding yesterday's conversation into
 /// today's first task spends context nobody asked for, and yesterday's task is
@@ -148,10 +146,20 @@ pub(crate) fn resume_cmd(
     session: &super::session::Session,
     emit: &mut dyn FnMut(crate::PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
-    let m = match tail() {
+    resume_at(session, &base_dir(), emit)
+}
+
+/// [`resume_cmd`] over the project at `base`, the seam its test needs.
+pub(super) fn resume_at(
+    session: &super::session::Session,
+    base: &Path,
+    emit: &mut dyn FnMut(crate::PluginEvent) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let m = match tail_at(base) {
         Some(prev) => {
             let n = prev.len();
             *session.resume.lock().unwrap_or_else(|e| e.into_inner()) = Some(prev);
+            super::decide::log::restore_last(&session.decisions, base);
             format!(
                 "restored {n} chars of the previous session — the next \
                  task carries it as context"

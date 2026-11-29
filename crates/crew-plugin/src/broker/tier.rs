@@ -61,6 +61,8 @@ pub fn sys_tier(tool: &str) -> Option<Tier> {
         // The task's own checklist: it lives in crew for the length of the
         // task and touches nothing outside it (`crew_hive::tools::todo`).
         "todo" => Tier::Read,
+        // The task's own decisions note (`decide`): it is crew's state alone.
+        "decide" => Tier::Read,
         // A GET changes nothing out there, and the private-network guard
         // (`sysfetch::is_private`) is what keeps "nothing" true on a machine
         // that sits inside a network of things that answer anyone.

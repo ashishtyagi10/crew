@@ -19,6 +19,8 @@ pub struct Broker {
     /// When set, transcript overflow is summarized instead of dropped
     /// (see [`crate::broker::compact`]); `None` keeps the fixed-tail clipping.
     pub(super) summarizer: Option<crate::broker::compact::Summarize>,
+    /// The decisions note that rides every hop's prompt (`decide`).
+    pub(super) decisions: Option<std::sync::Arc<crate::broker::decide::Decisions>>,
     /// Tool rounds one hop may take ([`MAX_TOOL_ROUNDS`] unless raised).
     pub(crate) tool_rounds: u32,
 }
@@ -33,6 +35,7 @@ impl Broker {
             cancel: None,
             tools: None,
             summarizer: None,
+            decisions: None,
             tool_rounds: crate::broker::toolcall::MAX_TOOL_ROUNDS,
         }
     }
@@ -46,6 +49,15 @@ impl Broker {
     /// Attach a transcript summarizer (`None` = keep clipping).
     pub(crate) fn with_summarizer(mut self, s: Option<crate::broker::compact::Summarize>) -> Self {
         self.summarizer = s;
+        self
+    }
+
+    /// Carry `d` in every hop's prompt, outside compaction.
+    pub(crate) fn with_decisions(
+        mut self,
+        d: std::sync::Arc<crate::broker::decide::Decisions>,
+    ) -> Self {
+        self.decisions = Some(d);
         self
     }
 

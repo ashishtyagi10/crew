@@ -45,16 +45,15 @@ pub(crate) struct Session {
     /// first write (`lspwarm`) — fresh in every task's snapshot.
     pub warm: Arc<super::lspwarm::WarmOnWrite>,
     /// The files this task has read or written whole, so a whole-file write
-    /// over one it never looked at is refused (`readset`) — fresh in every
-    /// task's snapshot, like `warm`, and shared by every surface built from it.
+    /// over one it never looked at is refused (`readset`); fresh per task.
     pub reads: Arc<super::readset::ReadSet>,
-    /// The checklist this task keeps with `sys:todo` (`crew_hive::tools::todo`)
-    /// — fresh in every task's snapshot, like `reads`, and shared by every
-    /// surface built from it, so each hop of a relay sees the same list.
+    /// The checklist this task keeps with `sys:todo` (`crew_hive::tools::todo`):
+    /// fresh per task, shared by every surface built from it (each hop sees it).
     pub todo: Arc<crew_hive::tools::todo::Checklist>,
-    /// The background processes this task started (`sys:spawn`) — fresh in
-    /// every task's snapshot; the task's end kills them (`stdio::send`).
+    /// The background processes this task started (`sys:spawn`); fresh per task.
     pub bg: Arc<super::sysbgtools::SysBg>,
+    /// The decisions note (`sys:decide`): kept for the session, not the task.
+    pub decisions: Arc<super::decide::Decisions>,
     /// The plan `/plan` drafted, awaiting `/approve` or `/reject` — shared so
     /// a worker-thread draft reaches the inline `/reject`.
     pub plan: super::plan::SharedPlan,
@@ -135,6 +134,7 @@ impl Default for Session {
             reads: super::readset::ReadSet::new(),
             todo: crew_hive::tools::todo::Checklist::new(),
             bg: Default::default(),
+            decisions: super::decide::Decisions::live(),
             lsp,
             plan: Arc::new(Mutex::new(None)),
             commit: Arc::new(Mutex::new(None)),
@@ -143,10 +143,8 @@ impl Default for Session {
             undo: Arc::new(Mutex::new(None)),
             resume: Arc::new(Mutex::new(None)),
             thread: Arc::new(Mutex::new(super::thread::Thread::default())),
-            // Default is the OFF-DISK graph: `Session::default()` is what
-            // every test builds, and a default that opened the log would have
-            // each of them replaying (and, once a turn is recorded, writing)
-            // the crate's own `.crew/`. The broker opens the real one.
+            // Off-disk by default: every test builds this, and one that opened
+            // the log would replay and write the crate's own `.crew/`.
             recall: Arc::new(Mutex::new(super::recall::Recall::default())),
             last_tree: Arc::new(Mutex::new(None)),
             rewind: Default::default(),
@@ -183,6 +181,7 @@ impl Session {
             reads: super::readset::ReadSet::new(),
             todo: crew_hive::tools::todo::Checklist::new(),
             bg: Default::default(),
+            decisions: Arc::clone(&self.decisions),
             plan: Arc::clone(&self.plan),
             commit: Arc::clone(&self.commit),
             pr: Arc::clone(&self.pr),
@@ -215,23 +214,22 @@ impl Session {
     }
 
     /// A relay broker over `reg` with the env knobs, this session's cancel
-    /// flag, the transcript summarizer (overflow is compacted, not dropped —
-    /// keyless/mock keep the clipping), and — when `sys` tools or MCP servers
-    /// are on — its tools; every construct builds its broker here.
+    /// flag, the transcript summarizer (keyless/mock keep the clipping), the
+    /// decisions note and, when `sys` or MCP tools are on, its tools.
     pub fn broker(&self, reg: Registry) -> Broker {
         let b = Broker::new(reg, max_hops(), call_timeout())
             .with_budget(token_budget())
             .with_cancel_flag(Arc::clone(&self.cancel))
-            .with_summarizer(self.summarizer());
+            .with_summarizer(self.summarizer())
+            .with_decisions(Arc::clone(&self.decisions));
         match self.tools() {
             Some(t) => b.with_tools(t),
             None => b,
         }
     }
 
-    /// The transcript summarizer, when one may run, with what each summary
-    /// rules out remembered in this session's graph (`correction`): a
-    /// compaction is where a long turn writes down what did not work.
+    /// The transcript summarizer, when one may run; what each summary rules
+    /// out is remembered in this session's graph (`correction`).
     fn summarizer(&self) -> Option<super::compact::Summarize> {
         let call = super::compact::live_summarizer()?;
         Some(super::correction::remembering(
@@ -241,13 +239,10 @@ impl Session {
     }
 
     /// This session's tool surface, or `None` when there is nothing to call.
-    /// Built fresh per use, not cached: `systools::enabled()` and the MCP
-    /// host change under the session's feet (`mcp.json` hot-reloads), and a
-    /// cached `None` would be a surface that never appears until the pane is
-    /// reopened. The GATE persists (a session field), not this wrapper. The
-    /// relay reaches it through [`Self::broker`]; the swarm attaches the same
-    /// value to its factory — both engines call the same tools through the
-    /// same gate into the same ledger.
+    /// Built fresh per use, not cached: `systools::enabled()` and the MCP host
+    /// change under the session's feet (`mcp.json` hot-reloads). The GATE
+    /// persists (a session field), not this wrapper. The relay reaches it
+    /// through [`Self::broker`], the swarm through its factory.
     pub fn tools(&self) -> Option<Arc<dyn crew_hive::tools::Tools>> {
         self.tools_with_sys(super::systools::enabled())
     }
@@ -266,6 +261,7 @@ impl Session {
             reads: Arc::clone(&self.reads),
             todo: Arc::clone(&self.todo),
             bg: Arc::clone(&self.bg),
+            decisions: Arc::clone(&self.decisions),
             cancel: Arc::clone(&self.cancel),
             ..SessionTools::new(
                 Arc::clone(&self.mcp),
@@ -335,11 +331,13 @@ struct SessionTools {
     todo: Arc<crew_hive::tools::todo::Checklist>,
     /// The task's background processes (`sys:spawn`), like `todo`.
     bg: Arc<super::sysbgtools::SysBg>,
+    /// The decisions note (`sys:decide`), the session's.
+    decisions: Arc<super::decide::Decisions>,
     /// Asked about every write that succeeded, so an edit that broke the
     /// build says so in its own result (see `editdiag`): the session's
     /// language servers, or a fake under test.
     diag: super::editdiag::Shared,
-    /// The task's `/stop` flag — an approval it is waiting on gives up the moment it is set.
+    /// The task's `/stop` flag: a waiting approval gives up when it is set.
     cancel: Arc<AtomicBool>,
     /// The user's tool hooks (`hooks`), read afresh on every call. `None` with `CREW_HOOKS=0`,
     /// and under test, where no suite may run what the developer's own `hooks.json` says.
@@ -378,6 +376,7 @@ impl SessionTools {
             reads: super::readset::ReadSet::new(),
             todo: crew_hive::tools::todo::Checklist::new(),
             bg: Default::default(),
+            decisions: Default::default(),
             cancel: Arc::new(AtomicBool::new(false)),
             hooks: (!cfg!(test)).then(hooks::Source::live).flatten(),
             explored: Default::default(),
@@ -508,14 +507,13 @@ impl super::toolcall::ToolRunner for SessionTools {
     /// the language server publishes them on its own clock, a check can finish while the
     /// first pass is still under way, and asking again is how an agent waits for the rest.
     ///
-    /// Nor the checklist: it is classified a read because it touches nothing outside the task,
-    /// but a second `sys:todo` is a new list, and two in one reply must land in the order sent.
-    /// Nor `sys:logs`/`sys:kill`: a process's output changes between two asks, which is the point.
+    /// Nor the checklist or the decisions note (reads that touch only the task: a repeat is a
+    /// new write, in the order sent), nor `sys:logs`/`sys:kill`: output changes between asks.
     fn repeatable(&self, server: &str, tool: &str) -> bool {
         self.tier_for(server, tool) == super::tier::Tier::Read
             && !matches!(
                 (server, tool),
-                ("lsp", "diagnostics") | ("sys", "todo" | "logs" | "kill")
+                ("lsp", "diagnostics") | ("sys", "todo" | "logs" | "kill" | "decide")
             )
     }
 
@@ -627,6 +625,8 @@ impl super::toolcall::ToolRunner for SessionTools {
         } else if server == "sys" && tool == "todo" && self.sys {
             // Kept here rather than in `systools`: the list is the task's, and this surface is.
             self.todo.write(args)
+        } else if server == "sys" && tool == "decide" && self.sys {
+            super::decide::tool::call(&self.decisions, args)
         } else if server == "sys" && self.sys && super::sysbgtools::NAMES.contains(&tool) {
             // The task's own processes, so the surface that owns them answers.
             super::sysbgtools::call(&self.bg, tool, args, &self.cancel)

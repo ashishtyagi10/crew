@@ -5,10 +5,9 @@
 //! agent-agnostic — an adapter turns an envelope body into a clean reply string
 //! (never raw CLI chatter); nothing in the routing engine cares how it was made.
 //!
-//! Every message in flight is an [`Envelope`]. The [`engine::Broker`] drives
-//! the relay: it calls the addressed agent, parses the reply for a routing
-//! directive (`TO <peer>:` / `DONE`), logs every hop, and stops at the hop
-//! limit so a thread can never loop forever.
+//! Every message in flight is an [`Envelope`]. The [`engine::Broker`] drives the
+//! relay: it calls the addressed agent, parses the reply for a routing directive
+//! (`TO <peer>:` / `DONE`), logs every hop, and stops at the hop limit.
 mod adapter;
 mod advise;
 mod agents;
@@ -34,6 +33,7 @@ mod compact;
 mod constructs;
 mod correction;
 mod danger;
+mod decide;
 mod diff;
 mod directs;
 mod discover;
