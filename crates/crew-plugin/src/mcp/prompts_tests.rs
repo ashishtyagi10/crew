@@ -60,7 +60,7 @@ fn a_cursor_that_never_ends_stops_at_the_page_bound() {
     for id in 2..30 {
         lines.push(ok(
             id,
-            json!({"prompts": [prompt(id as usize)], "nextCursor": "again"}),
+            json!({"prompts": [prompt(id as usize)], "nextCursor": format!("c{id}")}),
         ));
     }
     let mut c = McpClient::connect(&canned("loop", &lines)).unwrap();

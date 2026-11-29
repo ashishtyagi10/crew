@@ -48,23 +48,26 @@ impl McpHost {
     }
 
     /// Every prompt of every server that is ALREADY connected and declared
-    /// prompts, as `(server, prompt)`. It never connects: `/help` must not
-    /// wait on a server nobody has used this session; a turn's tool listing
-    /// connects each one, so by the first message they are here.
+    /// prompts, as `(server, prompt)`, from the listing each connection kept.
+    /// It never connects and never calls a server: `/help` runs on the
+    /// broker's stdin loop. A server's first listing happens when its tools
+    /// are listed ([`Self::warm_prompts`]) and again on every prompt command.
     pub fn prompts(&mut self) -> Vec<(String, Prompt)> {
         self.sync();
-        let names: Vec<String> = self.clients.keys().cloned().collect();
         let mut out = Vec::new();
-        for s in names {
-            let Some(c) = self.clients.get_mut(&s).filter(|c| c.has_prompts()) else {
-                continue;
-            };
-            match c.list_prompts() {
-                Ok(list) => out.extend(list.into_iter().map(|p| (s.clone(), p))),
-                Err(_) => self.drop_client(&s),
-            }
+        for (s, c) in self.clients.iter_mut().filter(|(_, c)| c.has_prompts()) {
+            let listed = c.cached_prompts().unwrap_or_default();
+            out.extend(listed.iter().map(|p| (s.clone(), p.clone())));
         }
         out
+    }
+
+    /// List `server`'s prompts once, right after it connected, so `/help` has
+    /// them. A failure is not the tool listing's: `/help` just shows none.
+    pub(super) fn warm_prompts(&mut self, server: &str) {
+        if let Some(c) = self.clients.get_mut(server).filter(|c| c.has_prompts()) {
+            let _ = c.list_prompts();
+        }
     }
 
     /// `/help` rows for [`Self::prompts`]: `(command, line)`, the line being
@@ -94,6 +97,8 @@ impl McpHost {
         Some(self.prompt_text(&server, name, cmd, rest))
     }
 
+    /// The MCP lock is held for the `prompts/list` and `prompts/get` calls,
+    /// the same as for tool calls.
     fn prompt_text(
         &mut self,
         server: &str,
@@ -128,3 +133,7 @@ mod tests;
 #[cfg(test)]
 #[path = "promptjoin_tests.rs"]
 mod join_tests;
+
+#[cfg(test)]
+#[path = "promptcache_tests.rs"]
+mod cache_tests;

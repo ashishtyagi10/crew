@@ -15,7 +15,7 @@ fn ok(id: u64, result: Value) -> Value {
 }
 
 /// `tools`: the host will list tools first (reply id 2), shifting the prompt replies.
-fn host(tag: &str, tools: bool) -> (McpHost, std::path::PathBuf) {
+pub(super) fn host(tag: &str, tools: bool) -> (McpHost, std::path::PathBuf) {
     let dir = std::env::temp_dir();
     let (replies, log) = (
         dir.join(format!("crew-pc-{tag}-{}.jsonl", std::process::id())),
@@ -63,13 +63,13 @@ fn skill(name: &str, body: &str) -> Skill {
     crate::broker::skills::parse(&format!("---\nname: {name}\n---\n{body}"), "x", "project")
 }
 
-fn session_with(h: McpHost) -> Session {
+pub(super) fn session_with(h: McpHost) -> Session {
     let mut s = Session::new();
     s.mcp = Arc::new(Mutex::new(h));
     s
 }
 
-fn reply(s: &mut Session, line: &str) -> String {
+pub(super) fn reply(s: &mut Session, line: &str) -> String {
     let mut out = Vec::new();
     handle(s, line, &crate::broker::tick::noop_tick_emit(), &mut |ev| {
         if let PluginEvent::Message { text, .. } = ev {

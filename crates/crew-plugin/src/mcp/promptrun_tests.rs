@@ -9,23 +9,23 @@ use serde_json::{json, Value};
 use super::*;
 use crate::mcp::ServerConfig;
 
-fn ok(id: u64, result: Value) -> Value {
+pub(super) fn ok(id: u64, result: Value) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "result": result})
 }
 
-fn listing() -> Value {
+pub(super) fn listing() -> Value {
     json!({"prompts": [{"name": "review", "description": "Review a file.\nMore.",
         "arguments": [{"name": "file", "required": true}, {"name": "style"}]},
         {"name": "ping"}]})
 }
 
-fn text(t: &str) -> Value {
+pub(super) fn text(t: &str) -> Value {
     json!({"role": "user", "content": {"type": "text", "text": t}})
 }
 
 /// A server for `docs`: `lines` are the replies by id (2 = first request after
 /// the handshake); what crew sends lands in the returned log path.
-fn server(tag: &str, caps: Value, rest: Vec<Value>) -> (McpHost, PathBuf) {
+pub(super) fn server(tag: &str, caps: Value, rest: Vec<Value>) -> (McpHost, PathBuf) {
     let pid = std::process::id();
     let dir = std::env::temp_dir();
     let (replies, log) = (
@@ -58,7 +58,7 @@ fn server(tag: &str, caps: Value, rest: Vec<Value>) -> (McpHost, PathBuf) {
 }
 
 /// Requests sent with `method`, waiting for the log to hold `n`.
-fn sent(log: &PathBuf, method: &str, n: usize) -> Vec<Value> {
+pub(super) fn sent(log: &PathBuf, method: &str, n: usize) -> Vec<Value> {
     for _ in 0..60 {
         let all: Vec<Value> = std::fs::read_to_string(log)
             .unwrap_or_default()

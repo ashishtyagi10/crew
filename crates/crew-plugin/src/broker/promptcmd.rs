@@ -91,3 +91,7 @@ pub(crate) fn help(session: &Session) -> String {
 #[cfg(test)]
 #[path = "promptcmd_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "promptcmd_help_tests.rs"]
+mod help_tests;

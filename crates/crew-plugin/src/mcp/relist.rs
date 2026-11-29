@@ -84,6 +84,7 @@ impl McpHost {
                 return Err(e);
             }
         };
+        self.warm_prompts(server);
         let mut tools: Vec<McpTool> = list
             .into_iter()
             .map(|(name, description, input_schema)| McpTool {

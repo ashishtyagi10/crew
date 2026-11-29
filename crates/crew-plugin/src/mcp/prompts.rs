@@ -7,9 +7,11 @@
 //! server never sees a `prompts/*` request. What the person types and how the
 //! reply runs is `promptrun.rs`.
 //!
-//! Nothing is cached here: a listing is one local round trip, and a cache
-//! would be the one thing `notifications/prompts/list_changed` could make
-//! stale. Asking every time makes that notice moot, with nothing to refresh.
+//! The last listing is kept on the connection ([`McpClient::cached_prompts`]),
+//! so `/help` reads it and never calls the server: it runs on the broker's
+//! stdin loop. Listing refreshes it (a prompt command, a server's first
+//! listing), `notifications/prompts/list_changed` clears it, and a dropped
+//! connection takes it along.
 use serde_json::{json, Map, Value};
 
 use super::{McpClient, PAGES};
@@ -31,11 +33,25 @@ pub struct Prompt {
     pub args: Vec<PromptArg>,
 }
 
+/// `s` without control chars (ESC, a lone `\r`, ...) that would repaint a
+/// terminal row; `\n` stays so a description keeps its first line.
+fn clean(s: &str) -> String {
+    s.chars()
+        .filter(|c| *c == '\n' || !c.is_control())
+        .collect()
+}
+
 fn parse(v: &Value) -> Option<Prompt> {
-    let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
+    let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(clean);
+    // A name is typed after `/server:`; one with a space or control char could
+    // never be typed, and would be drawn as something else in `/help`.
+    let name = v
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|n| !n.is_empty() && !n.chars().any(|c| c.is_whitespace() || c.is_control()))?;
     let args = v.get("arguments").and_then(Value::as_array);
     Some(Prompt {
-        name: s(v, "name")?,
+        name: name.to_string(),
         description: s(v, "description")
             .or_else(|| s(v, "title"))
             .unwrap_or_default(),
@@ -44,7 +60,7 @@ fn parse(v: &Value) -> Option<Prompt> {
             .flatten()
             .filter_map(|a| {
                 Some(PromptArg {
-                    name: s(a, "name")?,
+                    name: s(a, "name").filter(|n| !n.is_empty())?,
                     description: s(a, "description").unwrap_or_default(),
                     required: a.get("required").and_then(Value::as_bool) == Some(true),
                 })
@@ -60,25 +76,40 @@ impl McpClient {
     }
 
     /// `prompts/list`, every page up to the [`PAGES`] bound `tools/list` has,
-    /// so a cursor that never ends cannot hold the call; what was read by then
-    /// is returned.
+    /// so a cursor that never ends cannot hold the call (nor can one that
+    /// repeats); what was read by then is returned, one per name, and kept
+    /// for [`Self::cached_prompts`].
     pub fn list_prompts(&mut self) -> Result<Vec<Prompt>, String> {
-        let mut out = Vec::new();
+        let mut out: Vec<Prompt> = Vec::new();
         let mut cursor: Option<String> = None;
         for _ in 0..PAGES {
-            let params = cursor.map_or(json!({}), |c| json!({"cursor": c}));
+            let params = cursor.clone().map_or(json!({}), |c| json!({"cursor": c}));
             let r = self.request("prompts/list", params)?;
             let page = r.get("prompts").and_then(Value::as_array);
-            out.extend(page.into_iter().flatten().filter_map(parse));
-            cursor = r
+            for p in page.into_iter().flatten().filter_map(parse) {
+                if !out.iter().any(|o| o.name == p.name) {
+                    out.push(p);
+                }
+            }
+            let next = r
                 .get("nextCursor")
                 .and_then(Value::as_str)
                 .map(str::to_string);
-            if cursor.is_none() {
+            // No cursor, or the one just used again: a server that loops.
+            if next.is_none() || next == cursor {
                 break;
             }
+            cursor = next;
         }
+        self.caps.listed = Some(out.clone());
         Ok(out)
+    }
+
+    /// The prompts last listed, or `None` when none were or the server said
+    /// they changed. Never calls the server.
+    pub fn cached_prompts(&mut self) -> Option<&[Prompt]> {
+        self.hear_pending();
+        self.caps.listed.as_deref()
     }
 
     /// `prompts/get` → the `messages` as the server sent them. MCP prompt
@@ -99,3 +130,7 @@ impl McpClient {
 #[cfg(test)]
 #[path = "prompts_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "promptsafe_tests.rs"]
+mod safe_tests;

@@ -11,8 +11,9 @@ use serde_json::{Map, Value};
 use crate::mcp::client::prompts::PromptArg;
 
 /// Words of `rest`, split on whitespace; `"…"` keeps spaces inside one word
-/// (and may start after `=`: `topic="two words"`). The quotes are dropped.
-fn words(rest: &str) -> Vec<String> {
+/// (and may start after `=`: `topic="two words"`). The quotes are dropped. A
+/// quote never closed is an error, not the rest of the line as one word.
+fn words(rest: &str) -> Result<Vec<String>, &'static str> {
     let (mut out, mut cur, mut quoted, mut live) = (Vec::new(), String::new(), false, false);
     for c in rest.chars() {
         match c {
@@ -32,10 +33,15 @@ fn words(rest: &str) -> Vec<String> {
             }
         }
     }
-    if live {
-        out.push(cur);
+    match quoted {
+        true => Err("unclosed quote"),
+        false => {
+            if live {
+                out.push(cur);
+            }
+            Ok(out)
+        }
     }
-    out
 }
 
 /// `/docs:review <file> [style]`: required arguments in `<>`, optional in `[]`.
@@ -56,7 +62,8 @@ pub(super) fn usage(cmd: &str, declared: &[PromptArg]) -> String {
 /// declares; any other `=` word (a URL with a query, `a=b` in a sentence) is
 /// text. Words left over once the unnamed arguments are filled join the LAST
 /// of them, so `/docs:explain why is the sky blue` needs no quotes for a
-/// one-argument prompt. A prompt that declares nothing takes nothing.
+/// one-argument prompt. A prompt that declares nothing takes nothing. An empty
+/// value (`file=`, `""`) does not fill a REQUIRED argument.
 pub(super) fn map(
     cmd: &str,
     declared: &[PromptArg],
@@ -64,7 +71,8 @@ pub(super) fn map(
 ) -> Result<Map<String, Value>, String> {
     let mut out = Map::new();
     let mut loose: Vec<String> = Vec::new();
-    for w in words(rest) {
+    let typed = words(rest).map_err(|e| format!("usage: {} \u{2014} {e}", usage(cmd, declared)))?;
+    for w in typed {
         match w.split_once('=') {
             Some((k, v)) if declared.iter().any(|a| a.name == k) => {
                 out.insert(k.to_string(), Value::String(v.to_string()));
@@ -99,7 +107,14 @@ pub(super) fn map(
     }
     let missing: Vec<&str> = declared
         .iter()
-        .filter(|a| a.required && !out.contains_key(&a.name))
+        .filter(|a| {
+            a.required
+                && out
+                    .get(&a.name)
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .is_empty()
+        })
         .map(|a| a.name.as_str())
         .collect();
     match missing.is_empty() {
@@ -115,3 +130,7 @@ pub(super) fn map(
 #[cfg(test)]
 #[path = "promptargs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "promptedge_tests.rs"]
+mod edge_tests;

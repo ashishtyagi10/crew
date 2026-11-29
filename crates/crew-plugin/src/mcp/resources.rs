@@ -29,10 +29,12 @@ pub struct Listing {
 
 /// What a server declared in `capabilities` that crew acts on beyond tools.
 /// One struct, so a third kind needs no new field on the client.
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone)]
 pub struct Caps {
     pub resources: bool,
     pub prompts: bool,
+    /// The last `prompts/list` (`prompts.rs`); `/help` reads it, never asks.
+    pub listed: Option<Vec<super::prompts::Prompt>>,
 }
 
 /// True when `result.capabilities.<kind>` is present: the server's own
@@ -57,10 +59,8 @@ impl McpClient {
 
     /// Record whether the handshake result declared `resources` / `prompts`.
     pub(super) fn declare(&mut self, result: &Value) {
-        self.caps = Caps {
-            resources: declares(result, "resources"),
-            prompts: declares(result, "prompts"),
-        };
+        self.caps.resources = declares(result, "resources");
+        self.caps.prompts = declares(result, "prompts");
     }
 
     /// Did the server declare `capabilities.resources`?
