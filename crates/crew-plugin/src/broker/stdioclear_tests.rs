@@ -13,3 +13,12 @@ fn a_fresh_start_drops_a_waiting_correction() {
     assert_eq!(r.proposed(), None);
     assert!(r.ruled().is_empty(), "dropped, not kept");
 }
+
+#[test]
+fn a_fresh_start_drops_the_decisions_note() {
+    let session = Session::new();
+    session.decisions.add("use parking_lot").unwrap();
+    fresh_start(&session);
+    assert!(session.decisions.block().is_empty());
+    assert!(session.decisions.take_rows().is_empty());
+}

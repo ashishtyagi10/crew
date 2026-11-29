@@ -10,8 +10,11 @@
 //! agent is told which one went so it can re-file it if it still matters.
 use std::sync::{Arc, Mutex, MutexGuard};
 
+#[path = "decideblock.rs"]
+mod block;
 #[path = "decidelog.rs"]
 pub(super) mod log;
+pub(crate) use block::{rows, with_block};
 #[path = "decidetool.rs"]
 pub(crate) mod tool;
 
@@ -130,7 +133,7 @@ impl Decisions {
                 .items
                 .iter()
                 .enumerate()
-                .fold(String::from("Decisions (kept verbatim):"), |a, (i, d)| {
+                .fold(String::from(block::HEADER), |a, (i, d)| {
                     format!("{a}\n{}. {d}", i + 1)
                 }),
         }
@@ -151,6 +154,15 @@ impl Decisions {
         save(&g);
     }
 
+    /// `/clear`: a fresh conversation holds no decisions. Empties the note and
+    /// its unshown rows, then saves, so the file is empty for a fork or a resume.
+    pub(crate) fn clear(&self) {
+        let mut g = self.lock();
+        g.items.clear();
+        g.rows.clear();
+        save(&g);
+    }
+
     #[cfg(test)]
     pub(crate) fn items(&self) -> Vec<String> {
         self.lock().items.clone()
@@ -167,25 +179,12 @@ fn save(g: &Inner) {
     }
 }
 
-/// The rows `d` owes the pane, for the hop's `Usage`; none without a note.
-pub(crate) fn rows(d: Option<&Decisions>) -> String {
-    d.map(Decisions::take_rows).unwrap_or_default()
-}
-
-/// `tail` with the note ahead of it: the compact block (`Compactor::tail`)
-/// is model-written and clipped, so the note is joined AFTER it has run and
-/// can never be folded into it.
-pub(crate) fn with_block(d: Option<&Decisions>, tail: String) -> String {
-    match d.map(Decisions::block).filter(|b| !b.is_empty()) {
-        Some(b) if tail.is_empty() => b,
-        Some(b) => format!("{b}\n\n{tail}"),
-        None => tail,
-    }
-}
-
 #[cfg(test)]
 #[path = "decideprompt_tests.rs"]
 mod prompt_tests;
+#[cfg(test)]
+#[path = "decidestale_tests.rs"]
+mod stale_tests;
 #[cfg(test)]
 #[path = "decide_tests.rs"]
 mod tests;

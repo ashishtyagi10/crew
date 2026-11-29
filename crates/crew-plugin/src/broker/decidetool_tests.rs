@@ -78,7 +78,10 @@ fn filing_and_retiring_go_through_the_session_surface() {
     let next = pane.snapshot_with_cancel(Arc::new(AtomicBool::new(false)));
     assert_eq!(
         next.decisions.block(),
-        "Decisions (kept verbatim):\n1. the API returns cents\n2. money is integer cents"
+        format!(
+            "{}\n1. the API returns cents\n2. money is integer cents",
+            super::super::block::HEADER
+        )
     );
 }
 

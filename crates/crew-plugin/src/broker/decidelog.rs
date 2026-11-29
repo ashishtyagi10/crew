@@ -19,12 +19,19 @@ fn read(path: &Path) -> Vec<String> {
 }
 
 /// Best-effort, like the session log: losing the file must never fail a call.
+/// Written to a temp file beside it and renamed over it, so a fork reading
+/// the live note never sees a half-written one.
 pub(crate) fn save_live(base: &Path, items: &[String]) {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let path = live(base);
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+    let Some(dir) = path.parent() else { return };
+    let _ = std::fs::create_dir_all(dir);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!("decisions-live.{}.{n}.tmp", std::process::id()));
+    match std::fs::write(&tmp, items.join("\n")) {
+        Ok(()) if std::fs::rename(&tmp, &path).is_ok() => {}
+        _ => drop(std::fs::remove_file(&tmp)),
     }
-    let _ = std::fs::write(path, items.join("\n"));
 }
 
 /// What a running broker in this project holds now (a fork starts from it).
@@ -32,15 +39,19 @@ pub(crate) fn load_live(base: &Path) -> Vec<String> {
     read(&live(base))
 }
 
-/// Broker start, when the session log rotated (`moved`): the previous run's
-/// note becomes the resumable one, or goes if that run filed none. Always in
-/// step with `last-session.md`, so a resume never pairs one run's conversation
-/// with an older run's decisions.
+/// Broker start; `moved` is whether the session log rotated. A live note
+/// always becomes the resumable one: it holds what the pane pinned and the
+/// next `save_live` would overwrite it, so it is never left to be lost, even
+/// when that run filed no session log. The one thing that costs is pairing: in
+/// that case `decisions-last.md` is newer than `last-session.md`. A run whose
+/// conversation rotated but which filed no note drops the old note, so a
+/// resume never pairs one run's conversation with an older run's decisions.
+/// Neither file moved and no note: both stay as they were.
 pub(crate) fn rotate(base: &Path, moved: bool) {
-    match (moved, live(base).exists()) {
-        (false, _) => {}
-        (true, true) => drop(std::fs::rename(live(base), last(base))),
-        (true, false) => drop(std::fs::remove_file(last(base))),
+    match (live(base).exists(), moved) {
+        (true, _) => drop(std::fs::rename(live(base), last(base))),
+        (false, true) => drop(std::fs::remove_file(last(base))),
+        (false, false) => {}
     }
 }
 

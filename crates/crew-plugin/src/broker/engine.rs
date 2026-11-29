@@ -39,6 +39,7 @@ impl Broker {
         let mut stats = RunStats::default();
         let mut last_body: Option<String> = None;
         let mut repaired = false; // at most one protocol-repair re-ask per thread
+        super::decide::rows(self.decisions.as_deref()); // rows a past task left unshown
         let mut env = Envelope::new(from, to, thread_id, body);
         loop {
             if self.cancelled() {
@@ -95,6 +96,7 @@ impl Broker {
                 false => self.dial(agent, &prompt, &mut stats, &env, &stream, sink),
             };
             let Some((reply, mut usage)) = dialed else {
+                super::decide::rows(self.decisions.as_deref()); // none under a later reply
                 return stats;
             };
             // A forgotten control line is re-asked once per thread, mid-chain

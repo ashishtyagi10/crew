@@ -794,7 +794,7 @@ three or more of them, sent whole each time, shown back to it above every
 round's tool results so shortening never drops it, and the steps left undone
 named at the end of its answer, the way Claude Code's TodoWrite does; the
 pane draws it, and Claude Code's own list, as the plan over the code line),
-`sys:decide` (one line, up to 160 characters, the agent pins when you state a constraint or it settles a choice later steps must respect: at most 12, the oldest dropping at the 13th, each retired with `{"drop": N}`; the note rides every later hop's prompt verbatim, outside compaction's summary, is kept in `.crew/` so a resumed session gets it back, and the pane shows `◆ decided: …`; it asks nothing, the way Cline's memory bank does),
+`sys:decide` (one line, up to 160 characters, the agent pins when you state a constraint or it settles a choice later steps must respect: at most 12, the oldest dropping at the 13th, each retired with `{"drop": N}`; the note rides every later hop's prompt verbatim, outside compaction's summary, lasts across tasks in a pane (`/clear` drops it; panes in one project share the file), is kept in `.crew/` so a resumed session gets it back, and the pane shows `◆ decided: …`; it asks nothing, the way Cline's memory bank does),
 `sys:git` (status, diff, log, show and blame, run without a shell and with
 any argument that writes a file or runs a program refused, so it needs no
 approval and works in read-only mode),

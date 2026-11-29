@@ -3797,10 +3797,11 @@ at most five rows with the rest counted), **`sys:decide`**
 (`{"text": …}` pins one decision or constraint, one line of at most 160
 characters, in the session's note; `{"drop": N}` retires number N; at most 12, a
 13th dropping the oldest and the reply saying which; the note rides every hop's
-prompt verbatim after compaction has run, so a summary cannot paraphrase it away,
-is written to `.crew/decisions-live.md` and restored when you ask to pick up where you left off, is read by a
-forked pane at start, and shows as one `◆ decided:` row; a read-tier tool, no
-approval), **`sys:git`**
+prompt verbatim after compaction has run, so a summary cannot paraphrase it
+away; it lasts across tasks in a pane, `/clear` drops it, and panes in one
+project share the file; it is written to `.crew/decisions-live.md` and restored
+when you ask to pick up where you left off, is read by a forked pane at start,
+and shows as one `◆ decided:` row; a read-tier tool, no approval), **`sys:git`**
 (below), and the two that reach off this machine —
 **`sys:fetch`** and **`sys:search`**.
 

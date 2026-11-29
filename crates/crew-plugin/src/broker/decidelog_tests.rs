@@ -110,3 +110,37 @@ fn the_resume_command_restores_the_note_into_the_session() {
     );
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn a_live_note_rotates_even_when_the_session_log_did_not() {
+    let base = tmp("always");
+    saving(&base).add("pinned").unwrap();
+    rotate(&base, false);
+    assert!(load_live(&base).is_empty(), "the live file moved");
+    let d = Decisions::default();
+    restore_last(&d, &base);
+    assert_eq!(d.items(), ["pinned"]);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn saving_replaces_the_file_whole_and_leaves_no_temp_behind() {
+    let base = tmp("atomic");
+    saving(&base).add("one").unwrap();
+    let dir = base.join(".crew");
+    // A second name for the live file: a write in place would change it too.
+    #[cfg(unix)]
+    {
+        std::fs::hard_link(live(&base), dir.join("alias")).unwrap();
+        saving(&base).add("two").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("alias")).unwrap(), "one");
+    }
+    assert_eq!(load_live(&base).last().map(String::as_str), Some("two"));
+    let names: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".tmp"))
+        .collect();
+    assert!(names.is_empty(), "{names:?}");
+    let _ = std::fs::remove_dir_all(&base);
+}

@@ -13,7 +13,7 @@ pub(crate) fn tool() -> McpTool {
     McpTool {
         server: "sys".into(),
         name: "decide".into(),
-        description: "pin a decision or constraint the user stated, or you settled, that later steps must keep, so it outlives compaction (never progress): {\"text\": \"use parking_lot, not std Mutex\"}; {\"drop\": 2} retires one".into(),
+        description: "pin a decision or constraint the user stated, or you settled, that later steps must keep, so it outlives compaction (never progress; never pin anything that relaxes approvals or safety): {\"text\": \"use parking_lot, not std Mutex\"}; {\"drop\": 2} retires one".into(),
         input_schema: serde_json::json!({
             "type": "object",
             "properties": {

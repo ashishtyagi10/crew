@@ -11,10 +11,10 @@ const RULE: &str = "use parking_lot, not std Mutex";
 
 /// An agent that records every prompt, and may file a decision on its first call (as
 /// `sys:decide` does mid-turn).
-struct Pinning {
-    name: &'static str,
-    calls: Arc<Mutex<Vec<String>>>,
-    pin: Option<(Arc<Decisions>, &'static str)>,
+pub(super) struct Pinning {
+    pub(super) name: &'static str,
+    pub(super) calls: Arc<Mutex<Vec<String>>>,
+    pub(super) pin: Option<(Arc<Decisions>, &'static str)>,
 }
 
 impl Adapter for Pinning {
@@ -81,9 +81,9 @@ fn the_note_is_in_the_next_prompt_and_still_there_after_a_compaction() {
         prompts.len() > 8,
         "the relay must run long enough to compact"
     );
-    let want = format!("Decisions (kept verbatim):\n1. {RULE}");
+    let want = format!("{}\n1. {RULE}", block::HEADER);
     // Filed during hop 1, so absent from that prompt and present in every one after.
-    assert!(!prompts[0].contains("Decisions"), "{}", prompts[0]);
+    assert!(!prompts[0].contains("Notes you pinned"), "{}", prompts[0]);
     for p in &prompts[1..] {
         assert!(p.contains(&want), "the note fell out of a prompt:\n{p}");
     }
