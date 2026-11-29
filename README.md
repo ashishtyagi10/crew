@@ -1176,6 +1176,12 @@ On the glass themes crew paints no wallpaper of its own: your desktop is the
 background, seen through the glass. Config key: `theme = "glass"` (or any rotation or palette
 name). See [docs/CREW.md](docs/CREW.md#themes).
 
+## Accessibility
+
+Crew has a first, read-only accessibility tree (AccessKit) for VoiceOver,
+Narrator and Orca: the window, a node per pane, and the focused pane's visible
+text. It is built only while a screen reader is attached.
+
 ## Architecture
 
 Crew is a Cargo workspace with seven crates:

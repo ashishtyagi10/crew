@@ -43,6 +43,14 @@ impl Crew {
             event_loop.exit();
             return;
         }
+        for w in self
+            .canvases
+            .iter()
+            .filter(|c| c.closing)
+            .filter_map(|c| c.window.as_ref())
+        {
+            crate::a11y::detach(w.id()); // the adapter goes before its window
+        }
         self.canvases.retain(|c| !c.closing);
         self.active = self.active.min(self.canvases.len() - 1);
     }

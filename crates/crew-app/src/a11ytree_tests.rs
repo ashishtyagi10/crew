@@ -1,0 +1,128 @@
+use accesskit::{Role, TreeId};
+
+use super::{pane_node, text_node, update, Snapshot, ROOT};
+use crate::app::CrewApp;
+use crate::farpane::FarPane;
+use crate::pane::{Pane, PaneContent};
+use crew_term::GridSize;
+
+fn far_pane(name: &str) -> Pane {
+    Pane {
+        glide: crate::glide::Glide::default(),
+        content: PaneContent::Far(FarPane::new(std::env::temp_dir())),
+        grid: GridSize { cols: 80, rows: 24 },
+        rect: crate::spawn::PLACEHOLDER_RECT,
+        label: None,
+        name: Some(name.to_string()),
+        dir: None,
+        activity: false,
+        bell: false,
+        hidden: false,
+        attention: None,
+        born_ms: crate::anim::now_ms(),
+        zoom: Some(false),
+        tab: 0,
+    }
+}
+
+fn app(names: &[&str], focused: usize) -> CrewApp {
+    let mut app = CrewApp::default();
+    for n in names {
+        app.panes.push(far_pane(n));
+    }
+    app.focused = focused;
+    app
+}
+
+fn node(u: &accesskit::TreeUpdate, id: accesskit::NodeId) -> &accesskit::Node {
+    &u.nodes.iter().find(|(i, _)| *i == id).expect("node").1
+}
+
+#[test]
+fn a_node_per_pane_named_as_the_nav_card_names_it() {
+    let _g = crate::appearanceguard::theme_test_guard();
+    let app = app(&["alpha", "beta", "gamma"], 1);
+    let u = update(&Snapshot::of(&app));
+    assert_eq!(u.tree_id, TreeId::ROOT);
+    let root = node(&u, ROOT);
+    assert_eq!(root.role(), Role::Window);
+    assert_eq!(root.label(), Some("Crew"));
+    assert_eq!(root.children().len(), 3);
+    for (i, p) in app.panes.iter().enumerate() {
+        let n = node(&u, pane_node(i));
+        let card = crate::panestate::name_of(p);
+        assert!(n.label().is_some_and(|l| l.starts_with(&card)), "{i}");
+        assert!(card.contains(["alpha", "beta", "gamma"][i]));
+    }
+}
+
+#[test]
+fn the_focused_panes_text_is_what_it_draws() {
+    let _g = crate::appearanceguard::theme_test_guard();
+    let app = app(&["one", "two"], 1);
+    let u = update(&Snapshot::of(&app));
+    assert_eq!(u.focus, pane_node(1));
+    let text = node(&u, text_node(1)).value().expect("value").to_string();
+    let drawn = app.panes[1]
+        .cells(true)
+        .iter()
+        .filter(|c| c.c != ' ')
+        .count();
+    assert!(drawn > 0, "the fixture draws something");
+    assert_eq!(text.chars().filter(|c| !c.is_whitespace()).count(), drawn);
+    // Only the focused pane carries a text node.
+    assert!(!u.nodes.iter().any(|(i, _)| *i == text_node(0)));
+    assert_eq!(node(&u, pane_node(1)).children(), &[text_node(1)]);
+}
+
+#[test]
+fn no_panes_focus_the_window() {
+    let u = update(&Snapshot::of(&CrewApp::default()));
+    assert_eq!(u.focus, ROOT);
+    assert_eq!(u.nodes.len(), 1);
+}
+
+#[test]
+fn focus_moving_changes_the_snapshot_and_nothing_else_does() {
+    let _g = crate::appearanceguard::theme_test_guard();
+    let mut a = app(&["a", "b"], 0);
+    let first = Snapshot::of(&a);
+    assert_eq!(first, Snapshot::of(&a));
+    a.focused = 1;
+    assert_ne!(first, Snapshot::of(&a));
+}
+
+#[test]
+fn a_shells_text_is_its_screen() {
+    use crate::pane::{PaneContent, TermPane};
+    use crew_term::TermModel;
+    let _g = crate::appearanceguard::theme_test_guard();
+    let grid = GridSize { cols: 40, rows: 8 };
+    let mut pty =
+        crew_term::PtyTerm::spawn_in(grid, "/bin/cat", &[], Some(&std::env::temp_dir())).unwrap();
+    let input = pty.writer();
+    pty.feed(b"\x1b[2J\x1b[Hhello screen\r\nsecond line");
+    let mut p = far_pane("sh");
+    p.grid = grid;
+    p.content = PaneContent::Terminal(Box::new(TermPane {
+        pty,
+        input,
+        cmd: None,
+        cmd_since: None,
+        tail: Default::default(),
+        read_at: 0,
+        spans: Default::default(),
+        trail: Default::default(),
+        find: None,
+        images: Default::default(),
+    }));
+    let mut a = CrewApp::default();
+    a.panes.push(p);
+    let s = Snapshot::of(&a);
+    assert_eq!(s.text, "hello screen\nsecond line");
+    let u = update(&s);
+    assert_eq!(
+        node(&u, text_node(0)).value(),
+        Some("hello screen\nsecond line")
+    );
+}
