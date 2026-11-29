@@ -804,7 +804,7 @@ dependencies = [
 
 [[package]]
 name = "crew-app"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "anyhow",
  "arboard",
@@ -852,7 +852,7 @@ dependencies = [
 
 [[package]]
 name = "crew-hive"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "anyhow",
  "base64",
@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "crew-lsp"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "crew-hive",
  "dirs",
@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "crew-plugin"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "anyhow",
  "crew-hive",
@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "crew-render"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "anyhow",
  "crew-theme",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "crew-term"
-version = "0.30.31"
+version = "0.30.32"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
@@ -923,7 +923,7 @@ dependencies = [
 
 [[package]]
 name = "crew-theme"
-version = "0.30.31"
+version = "0.30.32"
 
 [[package]]
 name = "crossbeam-deque"

@@ -8,6 +8,45 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.32
+
+**Find in scrollback, rewind, a spend cap and headless crew exec.**
+
+Terminal:
+- Cmd+F (Alt+F off a Mac) on a terminal pane opens a find bar: matches in the scrollback are tinted as you type, a count shows where you are (`3/17`), and Enter / Shift+Enter step through them.
+- Cmd+Shift+C (Alt+' off a Mac) copies the last finished command's output as plain text, or the command you jumped to with Cmd+Opt+Up/Down. Wrapped lines are joined; where it can't be sure of the text, it says so instead of copying the wrong thing.
+- A middle click pastes the selection, as on X11: select in one pane, middle-click in another.
+- Pictures drawn in Sixel (img2sixel, chafa, lsix, yazi) now show in panes.
+- Programs can change the mouse pointer over their own buttons, push and pop the pane title, read the mouse in pixels, and use the fuller kitty keyboard protocol (key releases, alternate keys, every key as an escape code).
+- Kitty-style desktop notifications from a program now show as a toast like the others, and clicking one focuses its pane.
+- When a long command or agent turn ends while crew is in the background, macOS and Linux show a system banner naming the program. The `notify_os` setting turns it off.
+
+Agent smith:
+- When a command fails, Cmd+; (Alt+; off a Mac) or a click on its red mark opens agent smith with the command and its output typed in, ready for you to send. `??` sends the failed command's own output, with secrets taken out of the command line.
+- Ctrl+B on an empty composer lists the messages you sent; pick one to put the files and the conversation back to just before it. It first names the files it will overwrite, and `undo #N` gets them back.
+- An edit that asks first now shows its diff as numbered hunks. Enter keeps all, Esc none, or type `1 3` or `-2` to keep only some.
+- Say "open a PR" and smith drafts a pull request from the branch's commits; it is opened only when you apply it.
+- When an answer rests on a guess or something not checked, smith shows it on its own quiet `? unsure:` row under the answer.
+- A turn's receipt now shows where its time went — thinking, reading, editing or running — and names the phase that took the most.
+
+Agents:
+- A task now has a spend cap (`task_budget_usd`, $10 by default, 0 turns it off, also in the Settings USAGE card). At the cap it pauses and asks in the pane; yes raises the cap by the same amount, no ends the task. A swarm's agents share one cap.
+- Pictures reach the model: a pasted screenshot or an image the agent reads is sent as an image, not as a file path. Models that only read text get a short note instead.
+- Agents can hand an open-ended search to a read-only helper that returns only a short summary with its sources, keeping the main conversation small.
+- Agents can start a dev server or watcher in the background, read its output and stop it; everything a task started is stopped when the task ends.
+- Agents can look up a symbol by name through the language server.
+- MCP servers that offer resources now let the agent list and read them.
+
+Headless:
+- `crew exec "<prompt>"` runs one agent task from a shell: the answer goes to stdout, progress to stderr, and the exit code says whether it worked. Approvals are refused unless you pass `--yes`; `--timeout SECS` stops the run and what it started.
+
+Look:
+- Programmer ligatures such as `=>` and `!=` can now be turned off with the `font_ligatures` setting (also in Settings). With them on, a ligature under the caret stays joined instead of flickering apart as the caret blinks.
+- In the nav, a new pane's card grows in instead of appearing at once. With motion off it stays still.
+
+Inbox:
+- The mouse wheel over the reply box scrolls a long reply so you can read it back; typing brings the caret back into view.
+
 ## 0.30.31
 
 **Prompt hooks, moving pane cards and a steadier caret.**
