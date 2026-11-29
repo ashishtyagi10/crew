@@ -92,6 +92,9 @@ fn focus_moving_changes_the_snapshot_and_nothing_else_does() {
     assert_ne!(first, Snapshot::of(&a));
 }
 
+// A pty running `/bin/cat`: Windows has no such program (the app-level
+// pane tests are unix-only for the same reason).
+#[cfg(unix)]
 #[test]
 fn a_shells_text_is_its_screen() {
     use crate::pane::{PaneContent, TermPane};
