@@ -61,7 +61,7 @@ pub(crate) fn run_task_on(
     let task_owned =
         super::sessionlog::fold_resume(session, &super::memory::with_memory(&body, task));
     super::sessionlog::append("user", task);
-    let (planner, factory, budget, model, replan) = backend_at(session.tools(), tier);
+    let (planner, factory, budget, model, replan) = backend_at(swarmconf::tools_of(session), tier);
     // The lead's closing call and the judge run on routing's gates: keyless
     // and mock runs get neither, and the pane sees exactly what it saw before.
     let synth = swarmanswer::live();

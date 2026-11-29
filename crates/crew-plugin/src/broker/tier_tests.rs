@@ -19,11 +19,11 @@ fn every_built_in_tool_is_classified() {
     );
     assert_eq!(
         systools::tools().len(),
-        17,
-        "the sys surface is seventeen tools: five that act on this machine, `grep` and \
+        18,
+        "the sys surface is eighteen tools: five that act on this machine, `grep` and \
          `glob` to find code in it, `outline` to see a file's shape, `git` to read \
          its history, `fetch` and `search` for the world outside it, `find_tools` \
-         to reach the rest, `todo` for the task's own checklist, `explore` to hand a search to a read-only agent, and `spawn`, `logs` and `kill` for background processes"
+         to reach the rest, `todo` for the task's own checklist, `explore` to hand a search to a read-only agent, `decide` for the task's decisions note, and `spawn`, `logs` and `kill` for background processes"
     );
 }
 

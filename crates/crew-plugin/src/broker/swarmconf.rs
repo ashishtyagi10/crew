@@ -13,9 +13,19 @@ use crew_hive::{
 use super::{STUB_FANOUT, WORK_MAX_TOKENS};
 use crate::protocol::PluginEvent;
 
+#[path = "swarmhold.rs"]
+mod swarmhold;
 #[path = "swarmtier.rs"]
 pub(crate) mod swarmtier;
 
+/// The session's tools for the swarm, less `sys:decide` (only the relay reads it).
+pub(super) fn tools_of(session: &super::Session) -> Option<Arc<dyn crew_hive::Tools>> {
+    tools_with_sys(session, crate::broker::systools::enabled())
+}
+
+fn tools_with_sys(session: &super::Session, sys: bool) -> Option<Arc<dyn crew_hive::Tools>> {
+    session.tools_with_sys(sys).map(swarmhold::withhold)
+}
 /// Pick planner/factory/budget/replanner from provider discovery: real LLM
 /// planning on a discovered provider, serving at [`swarmtier::swarm_tier`]
 /// (Standard, unlike the one-shot asks); deterministic stubs when keyless. The
@@ -25,11 +35,10 @@ pub(crate) mod swarmtier;
 /// keep pure cascade-cancel on failure, exactly as before.
 ///
 /// `tools` is the session's surface (see [`Session::tools`]), attached to the
-/// REAL-PROVIDER arm only. The stub factory has no model to decide with, and
-/// the mock arm must stay byte-deterministic for the GUI harness — a mock
-/// reply that happened to end in `@tool` would otherwise start executing shell
-/// commands during a screenshot test. `None` here leaves the swarm exactly as
-/// it was before tools existed.
+/// REAL-PROVIDER arm only: the stub factory has no model to decide with, and
+/// the mock arm must stay byte-deterministic for the GUI harness (a mock reply
+/// ending in `@tool` would run shell commands in a screenshot test). `None`
+/// leaves the swarm as it was before tools existed.
 pub(super) type Backend = (
     Arc<dyn Planner>,
     Arc<dyn AgentFactory>,

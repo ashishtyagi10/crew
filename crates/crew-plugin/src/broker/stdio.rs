@@ -260,16 +260,16 @@ fn banner_for(reg: &Registry, provider: bool) -> String {
     nameplate_art()
 }
 
-/// What `/clear` forgets besides the running tasks: the thread, anything
-/// typed into a run, a pending plan or pull request, and a correction waiting
-/// for "keep" — a fresh conversation must not answer a question the old one
-/// asked (a stale PR draft would push to the remote).
+/// What `/clear` forgets besides the running tasks: the thread, typed-in steers,
+/// a pending plan or PR, a correction waiting for "keep", the decisions note:
+/// a fresh conversation must not answer the old one's question.
 fn fresh_start(session: &Session) {
     super::thread::forget(&session.thread);
     super::steer::clear();
     *session.plan.lock().unwrap_or_else(|e| e.into_inner()) = None;
     super::gitpr::drop_pr(session);
     super::recall::lock(&session.recall).drop_proposed();
+    session.decisions.clear();
 }
 
 /// Route one Send. `/stop [#N]` and quick constructs
