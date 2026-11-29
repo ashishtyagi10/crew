@@ -426,6 +426,7 @@ fn typing_clears_a_terminal_selection() {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid: GridSize { cols: 40, rows: 10 },

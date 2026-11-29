@@ -110,6 +110,7 @@ impl CrewApp {
                 button: MouseButton::Left,
                 ..
             } => {
+                self.copy_mode_press();
                 // Cmd+click (Ctrl+click off mac) opens a URL / file / dir in a
                 // terminal pane, or a markdown link in a chat pane.
                 if open_modifier(self.mods.state()) && self.cmd_click_at_cursor() {
@@ -222,6 +223,7 @@ impl CrewApp {
                 button: b @ (MouseButton::Right | MouseButton::Middle),
                 ..
             } => {
+                self.copy_mode_press();
                 // Right-click pastes into the surface under the cursor, and a
                 // middle click the focused pane's selection (`middlepaste`), unless the
                 // program there asked for the mouse.
@@ -251,6 +253,7 @@ impl CrewApp {
                 if let Some(note) = self.pending_note.take() {
                     self.set_status(note);
                 }
+                self.copy_mode_check();
                 let scenes = self.build_frame();
                 // CRT state, per frame so it tracks live theme changes. Flicker
                 // rides the busy-anim redraws (~15 fps); idle → static tube.

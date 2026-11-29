@@ -38,10 +38,10 @@ impl CrewApp {
             }
         }
 
-        // The terminal find bar, while open, owns every key that is not a
+        // Copy mode and the terminal find bar, while open, own every key that is not a
         // crew chord — before the scroll keys, which a full-screen program
         // would otherwise receive as its own.
-        if self.term_find_key(event, mstate) {
+        if self.copy_mode_key(event, mstate) || self.term_find_key(event, mstate) {
             return;
         }
 

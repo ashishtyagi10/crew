@@ -59,7 +59,7 @@ impl CrewApp {
             }
         }
         let m = t.pty.input_modes();
-        if !reports_click(&m, mods.shift_key()) {
+        if crate::copyguard::mouse_is_local(t) || !reports_click(&m, mods.shift_key()) {
             return false;
         }
         let code = code | mod_bits(mods.alt_key(), mods.control_key());
@@ -141,6 +141,9 @@ impl CrewApp {
         let Some(PaneContent::Terminal(t)) = self.panes.get_mut(i).map(|p| &mut p.content) else {
             return false;
         };
+        if crate::copyguard::mouse_is_local(t) {
+            return false;
+        }
         let m = t.pty.input_modes();
         let bits = mod_bits(mods.alt_key(), mods.control_key());
         let Some(code) = motion_code(&m, held.map(|h| h.code), bits) else {

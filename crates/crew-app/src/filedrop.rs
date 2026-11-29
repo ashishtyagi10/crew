@@ -12,7 +12,6 @@
 //! `POINTL`) — so `self.cursor` here is stale from before the drag began,
 //! and `pane_at_cursor` would silently misdeliver to whatever pane the
 //! mouse last rested on.
-use std::io::Write;
 use std::path::Path;
 
 use crate::app::CrewApp;
@@ -88,12 +87,10 @@ impl CrewApp {
                 let quoted = shell_quoted(path);
                 // The paste write path (`clipboard::insert_paste`): bracketed
                 // when the running program asked for it, straight bytes else.
-                let bytes = crate::session::wrap_paste(&quoted, t.pty.bracketed_paste());
-                t.pty.scroll_to_bottom();
-                if let Err(e) = t.input.write_all(&bytes).and_then(|_| t.input.flush()) {
-                    eprintln!("drop write error: {e}");
+                match crate::termwrite::paste_into(t, &quoted) {
+                    true => format!("dropped file \u{2192} {}", quoted.trim_end()),
+                    false => "copy mode \u{2014} Esc leaves it, then drop again".into(),
                 }
-                format!("dropped file \u{2192} {}", quoted.trim_end())
             }
             // On the reply box being written: one of its files.
             PaneContent::Inbox(p) if p.compose.is_some() => p.attach(path),

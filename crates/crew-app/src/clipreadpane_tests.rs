@@ -52,6 +52,7 @@ pub(super) fn running(script: &str, sink: Option<&Sink>) -> Pane {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid,

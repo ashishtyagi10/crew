@@ -272,8 +272,15 @@ mod composershot_tests;
 pub mod config;
 mod configdefault;
 mod confirm;
+mod copyact;
+mod copyguard;
+mod copymode;
+mod copymodedraw;
+mod copymodekeys;
+mod copymotion;
 mod copyout;
 mod copytext;
+mod copywords;
 mod costbars;
 mod crashlog;
 #[cfg(test)]
@@ -480,6 +487,9 @@ mod barpopupshot_tests;
 #[path = "cardchartshot_tests.rs"]
 mod cardchartshot_tests;
 mod cardchrome;
+#[cfg(all(test, unix))]
+#[path = "copymodeshot_tests.rs"]
+mod copymodeshot_tests;
 #[cfg(test)]
 #[path = "cornershot_tests.rs"]
 mod cornershot_tests;

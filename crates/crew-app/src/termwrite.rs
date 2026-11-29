@@ -5,6 +5,21 @@ use std::io::Write;
 use crate::app::CrewApp;
 use crate::pane::PaneContent;
 
+/// A paste or a dropped path into a terminal pane: bracketed when the program
+/// asked for it, snapped to the live bottom. Copy mode reads, so while it is
+/// on nothing is written and the view stays; false then.
+pub(crate) fn paste_into(t: &mut crate::pane::TermPane, text: &str) -> bool {
+    if t.copy.is_some() {
+        return false;
+    }
+    let bytes = crate::session::wrap_paste(text, t.pty.bracketed_paste());
+    t.pty.scroll_to_bottom();
+    if let Err(e) = t.input.write_all(&bytes).and_then(|_| t.input.flush()) {
+        eprintln!("paste write error: {e}");
+    }
+    true
+}
+
 impl CrewApp {
     /// Write `bytes` to terminal panes: the focused one, or — when `all` — every
     /// terminal pane. Each write snaps to the bottom. Returns how many terminals
@@ -21,6 +36,11 @@ impl CrewApp {
                 continue;
             }
             if let PaneContent::Terminal(t) = &mut pane.content {
+                // Copy mode reads; a paste or a composed character must not
+                // reach the program through it, or snap the view away.
+                if t.copy.is_some() {
+                    continue;
+                }
                 t.pty.scroll_to_bottom();
                 // Typing invalidates any mouse selection — drop the stale
                 // highlight so it doesn't linger painted over fresh output.

@@ -48,6 +48,10 @@ pub(crate) const BINDINGS: &[(&str, &str)] = &[
         "Cmd+Shift+C",
         "Copy a command's output: the last, or the one you jumped to (needs OSC 133)",
     ),
+    (
+        "Cmd+Shift+X",
+        "Copy mode on a terminal: hjkl w b e 0 ^ $ g G move, v V Ctrl+v select, y copies, Esc leaves",
+    ),
     ("Cmd+G / Cmd+Z", "Toggle the nav / zoom the focused pane, or put it on the grid"),
     ("Cmd+S", "Save the settings form (to type into every terminal, use /broadcast)"),
     (

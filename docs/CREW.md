@@ -451,6 +451,7 @@ the command palette write each chord the way that machine presses it.
 | Open agent smith | **Cmd+O** (same as `/smith`) |
 | A command failed: open agent smith with its command and output typed in (never sent) — or click the red mark on the pane's left border | **Cmd+;** (Alt+; on Windows and Linux) |
 | Copy a command's output — the last one, or the one Cmd+Opt+↑/↓ jumped to; needs shell integration (OSC 133) | **Cmd+Shift+C** (Alt+' on Windows and Linux) |
+| Copy mode on a terminal — a keyboard caret in the grid: h/j/k/l and the arrows, w/b/e words, 0/^/$ in the line, g/G top and bottom of the scrollback, Ctrl+U/Ctrl+D half a page, H/M/L screen top, middle and bottom; v selects characters, V lines, Ctrl+V a block; y copies and leaves, Esc or q leaves without copying. Every key is the mode's, none reaches the program; the pane's last row says `COPY` | **Cmd+Shift+X** (Alt+\ on Windows and Linux; on a layout where `\` needs AltGr, such as German, Alt+\ won't fire) |
 | Accept the ghost text, or fill the highlighted palette row | **Tab** / **→** (in the input bar) |
 | Toggle the nav | **Cmd+G** |
 | Go to file — `/view`, its picker matching every file under the folder, the files viewed last first | **Cmd+P** |

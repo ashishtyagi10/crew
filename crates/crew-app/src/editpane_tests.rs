@@ -70,6 +70,7 @@ fn a_spawn_that_pushes_no_pane_does_not_adopt_an_unrelated_panes_born_ms() {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid: FALLBACK_SIZE,

@@ -72,9 +72,10 @@ const ALT: &[(&str, &str)] = &[
     ("-", "-"),
     ("0", "0"),
     // The Mac's three-key chords, given a letter of their own.
-    ("u", "T"), // Cmd+Shift+T: reopen the closed pane
-    ("x", "E"), // Cmd+Shift+E: the Explorer takes the keys
-    ("m", "M"), // Cmd+Shift+M: send the pane to another tab
+    ("u", "T"),  // Cmd+Shift+T: reopen the closed pane
+    ("x", "E"),  // Cmd+Shift+E: the Explorer takes the keys
+    ("m", "M"),  // Cmd+Shift+M: send the pane to another tab
+    ("\\", "X"), // Cmd+Shift+X: copy mode (`copymode`)
 ];
 
 /// The Mac's spelling → this platform's, for every chord whose Windows key is
@@ -85,6 +86,7 @@ pub(crate) const REMAPS: &[(&str, &str)] = &[
     ("Cmd+Shift+E", "Alt+X"),
     ("Cmd+Shift+M", "Alt+M"),
     ("Cmd+Shift+C", "Alt+'"),
+    ("Cmd+Shift+X", "Alt+\\"),
     ("Cmd+M", "F11"),
     ("Cmd+{ / Cmd+}", "Ctrl+PgUp / Ctrl+PgDn"),
     ("Cmd+Opt+1 \u{2026} 9", "Ctrl+1 \u{2026} 9"),

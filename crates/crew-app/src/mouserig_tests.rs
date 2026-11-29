@@ -31,6 +31,7 @@ pub(crate) fn recording_pane(log: &Path) -> Pane {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid,

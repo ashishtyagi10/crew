@@ -38,6 +38,7 @@ fn app_with(text: &str) -> (CrewApp, Arc<Mutex<Vec<u8>>>) {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid,

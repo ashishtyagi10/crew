@@ -280,7 +280,7 @@ mod modelcolor;
 mod modelevict;
 #[path = "modelfind.rs"]
 mod modelfind;
-pub use modelfind::{FindSpan, FIND_CAP};
+pub use modelfind::{CopySel, FindSpan, COPY_SPACER, FIND_CAP};
 #[path = "modelimage.rs"]
 mod modelimage;
 pub use modelimage::PlacedImage;

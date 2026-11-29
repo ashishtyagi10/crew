@@ -1,5 +1,4 @@
 //! Clipboard copy/paste for the focused surface (input bar, chat, or terminal).
-use std::io::Write;
 
 use crate::app::CrewApp;
 use crate::pane::PaneContent;
@@ -117,11 +116,7 @@ impl CrewApp {
         if let Some(pane) = self.panes.get_mut(self.focused) {
             match &mut pane.content {
                 PaneContent::Terminal(t) => {
-                    let bytes = crate::session::wrap_paste(text, t.pty.bracketed_paste());
-                    t.pty.scroll_to_bottom();
-                    if let Err(e) = t.input.write_all(&bytes).and_then(|_| t.input.flush()) {
-                        eprintln!("paste write error: {e}");
-                    }
+                    crate::termwrite::paste_into(t, text);
                 }
                 PaneContent::Chat(c) => paste_into_chat(c, text),
                 PaneContent::Todo(t) => t.paste(text),

@@ -335,8 +335,7 @@ fn live_pty_claude_style_dialog_autofocuses() {
         content: PaneContent::Terminal(Box::new(TermPane {
             pty,
             input,
-            // The gate needs a running foreground command; naming it is
-            // procnames' job (tested elsewhere), pinned open here.
+            // The gate needs a running command; procnames names it elsewhere.
             cmd: Some("sh".into()),
             cmd_since: None,
             tail: Default::default(),
@@ -344,6 +343,7 @@ fn live_pty_claude_style_dialog_autofocuses() {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid,
