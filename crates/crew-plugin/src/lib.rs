@@ -30,6 +30,7 @@ pub mod html {
 pub mod review {
     pub use crate::broker::reviewfindings::{finding, is_verdict, SEVERITIES};
 }
+mod approvalmode;
 mod echo;
 mod host;
 pub mod lsp;

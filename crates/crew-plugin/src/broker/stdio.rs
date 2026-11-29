@@ -58,8 +58,7 @@ pub fn run_broker_stdio() -> anyhow::Result<()> {
     // didn't inherit (GUI / stale-terminal launches). Single-threaded here.
     super::shellenv::hydrate();
     // The previous run's conversation becomes resumable (/resume).
-    super::sessionlog::rotate();
-    let stdin = std::io::stdin();
+    super::forkseed::rotate();
     let out: Out = Arc::new(Mutex::new(std::io::stdout()));
     let mut session = Session::new();
     // The one place the recall graph is opened from disk: a live broker, in
@@ -119,7 +118,7 @@ pub fn run_broker_stdio() -> anyhow::Result<()> {
         });
     }
     let mut tasks = super::tasks::Tasks::new();
-    for line in stdin.lock().lines() {
+    for line in std::io::stdin().lock().lines() {
         let line = line?;
         let Ok(cmd) = serde_json::from_str::<PluginCommand>(&line) else {
             continue;
@@ -141,6 +140,7 @@ pub fn run_broker_stdio() -> anyhow::Result<()> {
             }
             // The pane's Shift+Tab: the gate reads it at the next tool call.
             PluginCommand::Mode { approval } => super::approval::set_mode(approval),
+            PluginCommand::Fork { turns } => super::forkseed::seed(&session.thread, turns),
             // Ctrl+B in the pane: ask what going back costs, or go (`rewind`).
             PluginCommand::Rewind {
                 task,
@@ -190,7 +190,7 @@ fn hello(out: &Out, session: &Session) -> anyhow::Result<()> {
     }
     // …and, if yesterday's conversation is still here, that it is. Held back
     // until after the banner so the pane's own identity reads first.
-    super::sessionlog::resume_offer().map_or(Ok(()), |note| emit(out, &msg("agent smith", note)))
+    super::forkseed::resume_offer().map_or(Ok(()), |note| emit(out, &msg("agent smith", note)))
 }
 
 /// Smith's dialog pool: the tagline under the nameplate, one line per pane.

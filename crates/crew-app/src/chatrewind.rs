@@ -54,6 +54,7 @@ impl ChatPane {
                 ChatInput::Up => self.rewind.sel = Some(sel.saturating_sub(1)),
                 ChatInput::Down => self.rewind.sel = Some((sel + 1).min(n.saturating_sub(1))),
                 ChatInput::Enter => self.rewind_pick(sel),
+                ChatInput::Char('f') => return Some(self.fork_pick(sel)),
                 ChatInput::Close => self.rewind.sel = None,
                 _ => {}
             }
@@ -116,3 +117,7 @@ mod keys_tests;
 #[cfg(test)]
 #[path = "chatrewindsend_tests.rs"]
 mod send_tests;
+
+#[cfg(test)]
+#[path = "chatfork_tests.rs"]
+mod fork_tests;

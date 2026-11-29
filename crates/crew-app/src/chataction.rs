@@ -13,6 +13,7 @@ impl CrewApp {
                 self.close_pane(focused);
             }
             ChatAction::Help => self.open_help(),
+            ChatAction::Fork(seed) => self.fork_chat_pane(*seed, focused),
             ChatAction::DefaultMode(mode) => {
                 self.config.approval_default = Some(mode);
                 self.config.save();

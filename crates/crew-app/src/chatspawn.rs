@@ -8,7 +8,7 @@ use crew_plugin::{Plugin, PluginCommand};
 impl CrewApp {
     /// Spawn a new chat pane backed by the plugin at `cmd`.
     pub fn spawn_chat_pane(&mut self, cmd: &str) {
-        self.spawn_plugin_pane(cmd, &[], None, None);
+        self.spawn_plugin_pane(cmd, &[], (None, None), &[]);
     }
 
     /// Spawn the `/smith` (alias `/crew`) pane: a chat pane backed by the
@@ -42,8 +42,8 @@ impl CrewApp {
         self.spawn_plugin_pane(
             &cmd,
             &["--broker-plugin".to_string()],
-            Some("agent smith".to_string()),
-            Some("crew".to_string()),
+            (Some("agent smith".to_string()), Some("crew".to_string())),
+            &[],
         );
     }
 
@@ -87,12 +87,12 @@ impl CrewApp {
     /// the pane's title-bar label when present; `label` is the routing
     /// identity (host actions, session restore). On failure a status flash
     /// tells the user, rather than silently opening nothing.
-    fn spawn_plugin_pane(
+    pub(crate) fn spawn_plugin_pane(
         &mut self,
         cmd: &str,
         args: &[String],
-        name: Option<String>,
-        label: Option<String>,
+        (name, label): (Option<String>, Option<String>),
+        extra_env: &[(String, String)],
     ) {
         let grid = self
             .renderer
@@ -116,6 +116,7 @@ impl CrewApp {
         // a settings change applies to panes opened after it.
         let mut env = crate::spawn::hydrated_env();
         env.extend(self.config.broker_env());
+        env.extend(extra_env.iter().cloned());
         match Plugin::spawn_with(cmd, args, Some(&self.cwd), &env) {
             Ok(mut plugin) => {
                 if let Err(e) = plugin.send(&PluginCommand::Hello { v: 1 }) {

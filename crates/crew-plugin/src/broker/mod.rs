@@ -54,6 +54,7 @@ mod elect;
 mod engine;
 mod fan;
 mod fellback;
+mod forkseed;
 mod gitmsg;
 mod gitpr;
 mod gitprapply;
@@ -205,11 +206,9 @@ pub use discover::{
     direct_by_name, no_provider_advice, no_provider_forms, pick_provider as active_provider,
     DirectProvider, ProviderKind as Provider, DIRECT,
 };
-pub use engine::Broker;
-pub use hop::{Hop, HopKind, RunStats};
-pub use skills::{list as skills_list, Skill};
-pub use {registry::Registry, route::parse_routing, route::Routing};
-pub use {stdio::run_broker_stdio, toolcall::ToolRunner};
+pub use {engine::Broker, hop::Hop, hop::HopKind, hop::RunStats};
+pub use {registry::Registry, route::parse_routing, route::Routing, stdio::run_broker_stdio};
+pub use {skills::list as skills_list, skills::Skill, toolcall::ToolRunner};
 
 /// Serialises tests that set `CREW_BROKER_MOCK_REPLY` / `CREW_PROJECT_DIR`
 /// (process-wide env): each guard holds the same global lock and removes the

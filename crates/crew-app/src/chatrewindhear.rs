@@ -84,11 +84,7 @@ impl ChatPane {
         let Some(m) = self.rewind.want.take() else {
             return;
         };
-        let at = self
-            .messages
-            .iter()
-            .rposition(|x| x.sender == "user" && x.ts == m.ts);
-        if let Some(i) = at.filter(|&i| i > 0 || self.folded == 0) {
+        if let Some(i) = self.cut_index(&m.ts) {
             self.messages.truncate(i);
         }
         let kept: std::collections::HashSet<&str> =

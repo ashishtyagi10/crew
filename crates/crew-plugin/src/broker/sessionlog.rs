@@ -32,7 +32,7 @@ fn last(base: &Path) -> PathBuf {
 /// any in-process test that reached them (not just the ones written against
 /// `specialists`) wrote a real `./.crew/session-live.md` into the crate's own
 /// working tree.
-fn base_dir() -> PathBuf {
+pub(super) fn base_dir() -> PathBuf {
     std::env::var("CREW_PROJECT_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("."))
@@ -41,10 +41,6 @@ fn base_dir() -> PathBuf {
 /// Broker startup: the previous run's live log becomes the resumable
 /// last-session file (a crash still leaves it resumable), and a fresh live
 /// log begins.
-pub(crate) fn rotate() {
-    rotate_at(&base_dir());
-}
-
 pub(crate) fn rotate_at(base: &Path) {
     let (lv, la) = (live(base), last(base));
     if lv.exists() {
@@ -68,6 +64,9 @@ pub(crate) fn note(ev: &crate::PluginEvent) {
 /// and are logged like any agent's reply. The file is capped at [`LOG_CAP`]
 /// by folding the oldest half.
 pub(crate) fn append(sender: &str, text: &str) {
+    if super::forkseed::is_fork() {
+        return; // the log belongs to the pane this one was forked from
+    }
     append_at(&base_dir(), sender, text);
 }
 
@@ -126,10 +125,6 @@ pub(crate) fn tail_at(base: &Path) -> Option<String> {
 /// It ANNOUNCES rather than resumes. Folding yesterday's conversation into
 /// today's first task spends context nobody asked for, and yesterday's task is
 /// as often unrelated as not; that call stays the user's.
-pub(crate) fn resume_offer() -> Option<String> {
-    resume_offer_at(&base_dir())
-}
-
 pub(crate) fn resume_offer_at(base: &Path) -> Option<String> {
     let lines = tail_at(base)?
         .lines()

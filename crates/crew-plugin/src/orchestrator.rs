@@ -34,6 +34,7 @@ pub fn plan(cmd: &PluginCommand) -> Vec<PluginEvent> {
         | PluginCommand::Warm {}
         | PluginCommand::Steer { .. }
         | PluginCommand::Rewind { .. }
+        | PluginCommand::Fork { .. }
         | PluginCommand::Mode { .. } => vec![],
     }
 }

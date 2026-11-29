@@ -86,6 +86,8 @@ mod chatflash;
 mod chatflow;
 mod chatfold;
 mod chatfont;
+mod chatfork;
+mod chatforkapp;
 mod chatghost;
 mod chatglide;
 mod chathdr;

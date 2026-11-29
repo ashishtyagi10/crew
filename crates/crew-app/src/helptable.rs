@@ -151,7 +151,7 @@ pub(crate) const CHAT_BINDINGS: &[(&str, &str)] = &[
     ("Ctrl+R", "Reverse-search prompts you've sent"),
     (
         "Ctrl+B",
-        "Rewind files and conversation to just before a message you sent",
+        "Rewind files and conversation to just before a message you sent (f: fork a new pane there)",
     ),
     ("Cmd+F / Ctrl+F", "Find in the transcript, jump per match"),
     ("Ctrl+Shift+M", "Markdown preview \u{2194} raw source"),
