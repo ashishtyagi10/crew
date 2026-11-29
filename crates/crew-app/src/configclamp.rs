@@ -22,6 +22,7 @@ impl CrewConfig {
             font_size: self.font_size.clamp(12.0, 32.0),
             nav_width: self.nav_width.clamp(160.0, 320.0),
             show_nav: self.show_nav,
+            confirm_close: self.confirm_close,
             nav_collapsed: self.nav_collapsed,
             border_marks: self.border_marks,
             invisibles: self.invisibles,

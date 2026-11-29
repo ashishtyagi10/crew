@@ -14,6 +14,9 @@ pub struct CrewConfig {
     pub nav_width: f32,
     #[serde(default = "default_show_nav")]
     pub show_nav: bool,
+    /// Closing a pane that is running something asks twice (`closeguard`).
+    #[serde(default = "default_true")]
+    pub confirm_close: bool,
     /// The nav is a RAIL: panes and the chevron, nothing else. On by default
     /// — the dashboard is worth its width while you read it and not while you
     /// work, so the nav opens when you ask it to and not before.
@@ -34,20 +37,18 @@ pub struct CrewConfig {
     /// Whether the window should launch maximized.
     #[serde(default)]
     pub maximized: bool,
-    /// Last working directory (absolute), restored on the next launch.
+    /// Last working directory, restored on launch.
     #[serde(default)]
     pub last_dir: Option<String>,
-    /// Last window size in logical pixels, restored on the next launch.
+    /// Last window size (logical px), restored on launch.
     #[serde(default)]
     pub win_w: Option<f32>,
     #[serde(default)]
     pub win_h: Option<f32>,
-    /// Master switch for the notification system (pane events flashed on the
-    /// input bar + logged in the sidebar). When off, no events are surfaced.
+    /// Master switch for notifications (input-bar flash + sidebar log).
     #[serde(default = "default_true")]
     pub notify: bool,
-    /// Notify when a foreground command in a pane finishes (returns to the shell
-    /// prompt) after running at least `notify_min_secs`.
+    /// Notify when a foreground command ends after `notify_min_secs`.
     #[serde(default = "default_true")]
     pub notify_agent_done: bool,
     /// Notify when a program rings the terminal bell.
@@ -56,8 +57,7 @@ pub struct CrewConfig {
     /// Notify when a pane's process exits.
     #[serde(default = "default_true")]
     pub notify_exit: bool,
-    /// Minimum foreground-command runtime (seconds) before a "finished"
-    /// notification fires — suppresses quick commands like `ls`/`cd`.
+    /// Seconds a command must run before "finished" fires (skips `ls`).
     #[serde(default = "default_notify_min_secs")]
     pub notify_min_secs: u64,
     /// Also post an OS banner when a command or agent turn finishes while the
@@ -194,8 +194,7 @@ pub struct CrewConfig {
     /// macOS: Option+<key> sends ESC+<key> to a terminal (`altmeta`).
     #[serde(default)]
     pub option_as_meta: bool,
-    /// Lines a terminal pane keeps above its screen; applied at spawn and
-    /// live to open panes (`scrollback`). 100–100 000.
+    /// Lines a terminal keeps above its screen (`scrollback`), 100–100 000.
     #[serde(default = "default_scrollback")]
     pub scrollback: usize,
     /// Whether a terminal program may READ the clipboard with OSC 52:
@@ -212,6 +211,7 @@ impl Default for CrewConfig {
             font_size: default_font_size(),
             nav_width: default_nav_width(),
             show_nav: default_show_nav(),
+            confirm_close: true,
             nav_collapsed: default_nav_collapsed(),
             font_family: None,
             font_random: false,

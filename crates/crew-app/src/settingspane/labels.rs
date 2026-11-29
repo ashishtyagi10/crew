@@ -16,6 +16,7 @@ pub(crate) fn label_of(f: Field) -> &'static str {
         Field::Ligatures => "Font ligatures",
         Field::NavWidth => "Nav width",
         Field::ShowNav => "Show nav",
+        Field::ConfirmClose => "Confirm close",
         Field::Theme => "Theme",
         Field::Accent => "Accent (#hex)",
         Field::BorderMarks => "Card border marks",
@@ -93,6 +94,7 @@ pub(crate) fn value_of(p: &SettingsPane, f: Field) -> (String, bool) {
         ),
         Field::NavWidth => (p.nav_buf.clone(), true),
         Field::ShowNav => (onoff(p.draft.show_nav), false),
+        Field::ConfirmClose => (onoff(p.draft.confirm_close), false),
         Field::Theme => (
             format!("\u{2039} {} \u{203a}", p.draft.theme_label()),
             false,

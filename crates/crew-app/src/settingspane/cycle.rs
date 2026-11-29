@@ -10,6 +10,7 @@ pub(crate) fn cycle_value(p: &mut SettingsPane, back: bool) {
     let d = &mut p.draft;
     match field {
         Field::ShowNav => d.show_nav = !d.show_nav,
+        Field::ConfirmClose => d.confirm_close = !d.confirm_close,
         Field::BorderMarks => d.border_marks = !d.border_marks,
         Field::Invisibles => d.invisibles = !d.invisibles,
         Field::Lsp => d.lsp = !d.lsp,

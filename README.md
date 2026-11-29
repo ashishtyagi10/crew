@@ -317,6 +317,7 @@ the command palette write each chord the way that machine presses it.
 | Clear focused pane scrollback | **Cmd+K** (or `/clear`) |
 | Scroll any pane | **Shift+PageUp** / **Shift+PageDown** (Shift+Home/End for top/bottom), or mouse wheel — in a full-screen app (vim/less/agent TUI) the wheel is forwarded to the program |
 | Quit | **Cmd+Q** (press twice to confirm when panes are open) |
+| Close pane | **Cmd+W** or the card ×; a pane running a program or an agent turn asks for a second press within 2 s (`confirm_close` in `/settings`) |
 
 
 ### Windows and Linux keys

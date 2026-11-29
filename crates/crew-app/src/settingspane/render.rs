@@ -64,6 +64,7 @@ fn control(buf: &mut Buffer, p: &SettingsPane, f: Field, r: Rect, focused: bool)
     let check = |buf: &mut Buffer, on| form::checkbox(buf, r, label_of(f), on, focused);
     match f {
         Field::ShowNav => check(buf, d.show_nav),
+        Field::ConfirmClose => check(buf, d.confirm_close),
         Field::BorderMarks => check(buf, d.border_marks),
         Field::Invisibles => check(buf, d.invisibles),
         Field::Lsp => check(buf, d.lsp),

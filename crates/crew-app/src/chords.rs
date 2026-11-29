@@ -112,7 +112,7 @@ impl CrewApp {
             // Cmd+Shift+C: the last (or jumped-to) command's output, copied.
             "C" => self.copy_command_output(),
             "X" => self.copy_mode_toggle(),
-            "w" => return self.close_pane(self.focused),
+            "w" => return self.request_close(self.focused),
             // Cmd+F: find-in-conversation on a focused chat pane (no-op
             // elsewhere, so the chord stays free for other pane kinds later).
             // Opening closes the other composer modals — one at a time, the

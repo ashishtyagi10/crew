@@ -33,9 +33,7 @@ pub struct CrewApp {
     pub(crate) geo_override: Option<(f32, f32, f32, f32, f32)>,
     pub(crate) window: Option<Arc<Window>>,
     pub(crate) renderer: Option<Renderer>,
-    /// Documents opened into windows of their own ([`crate::docwin`]). Not
-    /// panes: a document window holds no grid, so none of the app's
-    /// pane-shaped state applies to it.
+    /// Documents opened into windows of their own ([`crate::docwin`]); not panes.
     pub(crate) docs: Vec<crate::docwin::DocWindow>,
     /// The inbox's thread in a window of its own (`w`, see `inboxwin`).
     pub(crate) mail: Option<crate::inbox::mailwin::MailWindow>,
@@ -243,11 +241,12 @@ pub struct CrewApp {
     /// Notification system: throttles + records pane events (command finished,
     /// bell, output pattern match, pane exit) surfaced via the LOG + input bar.
     pub(crate) notifier: crate::notify::Notifier,
-    /// Transient toast cards at the top-right of the canvas — the loud surface
-    /// for notify events and errors (the input-bar flash is the quiet one).
+    /// Transient top-right toast cards: the loud surface (the input bar is the quiet one).
     pub(crate) toasts: crate::toast::Toasts,
     /// When quit was last pressed with panes open, for the confirm-to-quit window.
     pub(crate) quit_armed: Option<Instant>,
+    /// The busy pane (`born_ms`) a close was asked of, and when ([`crate::closeguard`]).
+    pub(crate) close_armed: Option<(u64, Instant)>,
     /// Whether a restorable pane (shell / Far / crew chat / file viewer)
     /// ever existed this session — gates the quit snapshot so a pane-less
     /// run can't wipe a saved `/restore` session.
