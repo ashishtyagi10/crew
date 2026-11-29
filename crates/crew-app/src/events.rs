@@ -111,8 +111,7 @@ impl CrewApp {
                 ..
             } => {
                 self.copy_mode_press();
-                // Cmd+click (Ctrl+click off mac) opens a URL / file / dir in a
-                // terminal pane, or a markdown link in a chat pane.
+                // Cmd+click (Ctrl+click off mac) opens a URL/file/dir or md link.
                 if open_modifier(self.mods.state()) && self.cmd_click_at_cursor() {
                     self.redraw();
                     return;
@@ -224,9 +223,8 @@ impl CrewApp {
                 ..
             } => {
                 self.copy_mode_press();
-                // Right-click pastes into the surface under the cursor, and a
-                // middle click the focused pane's selection (`middlepaste`), unless the
-                // program there asked for the mouse.
+                // Right-click pastes under the cursor, middle the selection
+                // (`middlepaste`), unless the program asked for the mouse.
                 if !self.report_press(b) {
                     self.middle_or_right_paste(b == MouseButton::Middle);
                 }
@@ -255,8 +253,7 @@ impl CrewApp {
                 }
                 self.copy_mode_check();
                 let scenes = self.build_frame();
-                // CRT state, per frame so it tracks live theme changes. Flicker
-                // rides the busy-anim redraws (~15 fps); idle → static tube.
+                // CRT state per frame (tracks theme); flicker rides busy redraws.
                 let crt = self.effective_crt();
                 let busy = self.panes.iter().any(crate::paneview::pane_animating);
                 let crt_active = crt.is_some() && busy;

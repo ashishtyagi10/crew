@@ -29,11 +29,9 @@ pub struct TermPane {
     /// The blocked-on-a-human detector: tail stability plus the last
     /// prompt-match verdict, stepped ~1×/s by [`crate::blocked::observe`].
     pub tail: crate::blocked::TailWatch,
-    /// How many lines this pane's buffer held when you last read it — the
-    /// boundary [`crate::unread`] draws, and what the card's `N new` counts
-    /// from. Follows the tail while the pane is focused at its live bottom
-    /// (watching is reading), and is stamped whenever you type into it
-    /// (answering is reading) or scroll back down to the bottom.
+    /// Lines this buffer held when you last read it — [`crate::unread`]'s
+    /// boundary and the card's `N new` base. Follows the tail while focused
+    /// at the live bottom, stamped when you type or scroll back down.
     pub read_at: usize,
     /// Each command's output span ([`crate::cmdspan`]), for `/out`.
     pub spans: crate::cmdspan::Spans,
