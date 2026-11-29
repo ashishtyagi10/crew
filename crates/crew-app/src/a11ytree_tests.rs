@@ -117,6 +117,7 @@ fn a_shells_text_is_its_screen() {
         spans: Default::default(),
         trail: Default::default(),
         find: None,
+        copy: None,
         images: Default::default(),
     }));
     let mut a = CrewApp::default();

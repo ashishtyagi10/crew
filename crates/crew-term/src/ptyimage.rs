@@ -43,3 +43,31 @@ impl PtyTerm {
         self.core.command_output()
     }
 }
+
+/// Copy mode's reads and its selection (see `copyterm`), here for the cap.
+impl PtyTerm {
+    /// The grid's width in columns.
+    pub fn copy_cols(&self) -> u16 {
+        self.core.copy_cols()
+    }
+
+    /// The first and last grid lines the buffer holds.
+    pub fn copy_span(&self) -> (i32, i32) {
+        self.core.copy_span()
+    }
+
+    /// Grid line `line` as one char per column; empty outside the buffer.
+    pub fn copy_line(&self, line: i32) -> Vec<char> {
+        self.core.copy_line(line)
+    }
+
+    /// The program's cursor as a grid line and column.
+    pub fn copy_cursor(&self) -> (i32, u16) {
+        self.core.copy_cursor()
+    }
+
+    /// Select between two grid points, inclusive, in the shape `kind` says.
+    pub fn copy_select(&mut self, kind: crate::CopySel, from: (i32, u16), to: (i32, u16)) {
+        self.core.copy_select(kind, from, to);
+    }
+}

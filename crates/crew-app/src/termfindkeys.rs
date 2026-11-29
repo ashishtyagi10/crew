@@ -14,7 +14,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 /// Keys that are never the query's: Ctrl+Tab walks panes, and Shift+PageUp /
 /// PageDown / Home / End scroll the buffer being searched.
-fn passes_through(key: &Key, mods: ModifiersState) -> bool {
+pub(crate) fn passes_through(key: &Key, mods: ModifiersState) -> bool {
     match key {
         Key::Named(NamedKey::Tab) => mods.control_key(),
         Key::Named(NamedKey::PageUp | NamedKey::PageDown | NamedKey::Home | NamedKey::End) => {
@@ -46,6 +46,9 @@ impl CrewApp {
         let PaneContent::Terminal(t) = &mut pane.content else {
             return false;
         };
+        if t.copy.take().is_some() {
+            crate::copymode::CopyMode::leave(&mut t.pty);
+        }
         t.find.get_or_insert_with(TermFind::default);
         self.input.focused = false;
         true
@@ -157,7 +160,10 @@ impl CrewApp {
     /// Cmd+V: into the find query while the bar is open, else the pane.
     pub(crate) fn paste_or_find(&mut self) {
         if self.find_term().is_none() {
-            return self.paste();
+            return match self.copy_mode_on() {
+                true => self.set_status("copy mode \u{2014} Esc leaves it, then paste"),
+                false => self.paste(),
+            };
         }
         let text = crate::clipboard::system_text().unwrap_or_default();
         self.term_find_text(&text.replace(['\n', '\r'], ""));

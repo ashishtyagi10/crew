@@ -26,26 +26,24 @@ pub struct TermPane {
     pub cmd: Option<String>,
     /// When `cmd` started — gates "command finished" on a minimum runtime.
     pub cmd_since: Option<std::time::Instant>,
-    /// The blocked-on-a-human detector for this pane: rendered-tail stability
-    /// plus the last prompt-match verdict, stepped ~1×/s by
-    /// [`crate::blocked::observe`] (see `blocked.rs`).
+    /// The blocked-on-a-human detector: tail stability plus the last
+    /// prompt-match verdict, stepped ~1×/s by [`crate::blocked::observe`].
     pub tail: crate::blocked::TailWatch,
-    /// How many lines this pane's buffer held when you last read it — the
-    /// boundary [`crate::unread`] draws, and what the card's `N new` counts
-    /// from. Follows the tail while the pane is focused at its live bottom
-    /// (watching is reading), and is stamped whenever you type into it
-    /// (answering is reading) or scroll back down to the bottom.
+    /// Lines this buffer held when you last read it — [`crate::unread`]'s
+    /// boundary and the card's `N new` base. Follows the tail while focused
+    /// at the live bottom, stamped when you type or scroll back down.
     pub read_at: usize,
-    /// Each command's output span in the buffer ([`crate::cmdspan`]), for `/out`.
+    /// Each command's output span ([`crate::cmdspan`]), for `/out`.
     pub spans: crate::cmdspan::Spans,
     /// Pictures this pane's program asked to show ([`crate::termimg`]).
     pub(crate) images: crate::termimg::TermImages,
-    /// The fading streak the caret drags behind it ([`crate::cursortrail`]).
-    /// Fed only while this pane is focused, so an unfocused program moving its
-    /// cursor never asks crew for a frame.
+    /// The caret's fading streak ([`crate::cursortrail`]), fed only while
+    /// focused, so an unfocused program moving its cursor costs no frame.
     pub(crate) trail: crate::cursortrail::Trail,
     /// The Cmd+F find bar, while open ([`crate::termfind`]).
     pub(crate) find: Option<crate::termfind::TermFind>,
+    /// Copy mode (vi keys, a caret, `y`), while on ([`crate::copymode`]).
+    pub(crate) copy: Option<crate::copymode::CopyMode>,
 }
 
 /// Discriminated union of pane kinds. A handful of instances exist at once
@@ -263,6 +261,7 @@ pub fn spawn_pane(
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid,

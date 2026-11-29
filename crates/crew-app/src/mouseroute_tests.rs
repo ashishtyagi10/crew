@@ -87,3 +87,18 @@ fn a_press_on_the_find_bar_row_is_swallowed() {
     assert!(app.drag.is_none(), "no selection starts under it");
     let _ = std::fs::remove_file(&log);
 }
+
+#[test]
+fn copy_mode_keeps_clicks_and_moves_from_the_program() {
+    let (mut app, log) = app_on_cell("copymode", b"\x1b[?1003h\x1b[?1006h");
+    // Controls: before copy mode both are the program's.
+    app.cursor.0 += CELL.0;
+    assert!(app.report_motion());
+    assert!(app.report_press(MouseButton::Left));
+    assert!(app.report_release(MouseButton::Left));
+    let _ = std::fs::remove_file(&log);
+    app.copy_mode_toggle();
+    app.cursor.0 += CELL.0;
+    assert!(!app.report_motion(), "no hover report in copy mode");
+    assert!(!app.report_press(MouseButton::Left), "no click either");
+}

@@ -111,6 +111,7 @@ impl CrewApp {
             ";" => self.fix_focused_with_smith(),
             // Cmd+Shift+C: the last (or jumped-to) command's output, copied.
             "C" => self.copy_command_output(),
+            "X" => self.copy_mode_toggle(),
             "w" => return self.close_pane(self.focused),
             // Cmd+F: find-in-conversation on a focused chat pane (no-op
             // elsewhere, so the chord stays free for other pane kinds later).

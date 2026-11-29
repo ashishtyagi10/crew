@@ -27,7 +27,8 @@ mod wipescan;
 pub use graphicscmd::ImageCmd;
 pub use markpos::{CommandOutput, OutputErr};
 pub use model::{
-    ClipboardAsk, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell, TermModel, FIND_CAP,
+    ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell, TermModel,
+    COPY_SPACER, FIND_CAP,
 };
 pub use modes::InputModes;
 pub use osc::{Progress, ShellMark};

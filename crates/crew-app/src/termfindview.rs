@@ -27,6 +27,9 @@ pub(crate) fn wash_pane(
         return;
     };
     let (cols, rows) = (p.grid.cols, p.grid.rows);
+    if let Some(m) = &t.copy {
+        return crate::copymodedraw::paint(cells, m, &t.pty, cols, rows);
+    }
     match &t.find {
         Some(f) => paint(cells, f, t.pty.display_offset(), cols, rows),
         None => match last_find {

@@ -16,6 +16,9 @@ pub(crate) fn forward_wheel(
     let PaneContent::Terminal(t) = &pane.content else {
         return false;
     };
+    if crate::copyguard::mouse_is_local(t) {
+        return false;
+    }
     let m = t.pty.input_modes();
     let bytes = match at.1 {
         Some(px) if m.mouse && m.pixel_mouse => crate::altscroll::wheel_bytes_px(lines, px, mods),

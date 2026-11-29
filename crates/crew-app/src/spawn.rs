@@ -142,6 +142,7 @@ impl CrewApp {
                         spans: Default::default(),
                         trail: Default::default(),
                         find: None,
+                        copy: None,
                         images: Default::default(),
                     })),
                     grid,

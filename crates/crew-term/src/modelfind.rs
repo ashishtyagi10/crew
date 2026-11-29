@@ -12,6 +12,10 @@ use super::*;
 use alacritty_terminal::index::Direction;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
 
+#[path = "copyterm.rs"]
+mod copyterm;
+pub use copyterm::{CopySel, COPY_SPACER};
+
 /// How many matches a search keeps: a query of one letter over a full
 /// scrollback has hundreds of thousands, and nobody steps through them.
 pub const FIND_CAP: usize = 5000;

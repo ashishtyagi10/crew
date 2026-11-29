@@ -179,6 +179,7 @@ fn editor_pane(born_ms: u64, cmd: Option<&str>) -> Pane {
             spans: Default::default(),
             trail: Default::default(),
             find: None,
+            copy: None,
             images: Default::default(),
         })),
         grid: FALLBACK_SIZE,
