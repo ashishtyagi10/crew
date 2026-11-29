@@ -37,7 +37,7 @@ fn enter_on_a_marked_draft_adds_the_item_and_asks_to_run_it() {
     );
     assert_eq!(items[0].project.as_deref(), Some("crew"));
     assert!(
-        matches!(action, Some(TodoAction::Run(id)) if id == items[0].id),
+        matches!(action, Some(TodoAction::Queue(id)) if id == items[0].id),
         "and handed to the app to run"
     );
     assert!(p.input.is_empty(), "the composer is clear for the next one");
@@ -47,9 +47,38 @@ fn enter_on_a_marked_draft_adds_the_item_and_asks_to_run_it() {
 fn enter_on_a_plain_draft_only_adds() {
     let _g = store::test_guard(vec![]);
     let mut p = TodoPane::new();
-    p.paste("buy milk @home");
+    p.paste("buy milk");
     assert!(apply(&mut p, TodoInput::Enter, 60, 20).is_none());
     assert_eq!(store::snapshot().len(), 1);
+}
+
+#[test]
+fn a_new_project_row_queues_itself_but_an_edit_of_it_does_not() {
+    let _g = store::test_guard(vec![]);
+    let mut p = TodoPane::new();
+    p.paste("buy milk @home");
+    let id = match apply(&mut p, TodoInput::Enter, 60, 20) {
+        Some(TodoAction::Queue(id)) => id,
+        _ => panic!("a new @project row queues"),
+    };
+    assert_eq!(store::snapshot()[0].id, id);
+    p.edit_at(0);
+    p.paste(" now");
+    assert!(apply(&mut p, TodoInput::Enter, 60, 20).is_none());
+}
+
+#[test]
+fn rows_already_in_the_store_never_queue() {
+    // The backlog is never scanned: only the Enter that mints a row decides.
+    let _g = store::test_guard(vec![crate::todopane::item::TodoItem {
+        id: 1,
+        title: "old".into(),
+        project: Some("crew".into()),
+        ..Default::default()
+    }]);
+    let mut p = TodoPane::new();
+    p.paste("buy milk");
+    assert!(apply(&mut p, TodoInput::Enter, 60, 20).is_none());
 }
 
 #[test]

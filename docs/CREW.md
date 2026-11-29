@@ -2344,6 +2344,19 @@ longer aim at.
   todo whose issue is closed is settled and not asked about again; deleting
   a todo leaves its issue alone. Only open todos are filed, and a project
   that is not a GitHub checkout keeps its todos to crew.
+  **Auto-run.** A NEW todo typed into the todo pane's composer with an
+  `@project` is queued for a run, as if it ended in `&`. It waits for its
+  issue number (up to 20 s, or not at all when `/todo issues off`), then an
+  agent starts in the project's directory with the title and a paragraph
+  naming issue #N and asking for a pull request whose description says
+  `Fixes #N`, so merging it closes the issue. `r` sends the same prompt. One
+  run per project at a time: the next waits until the live one is idle. It
+  never asks: a project with no known directory is logged with how to bind
+  it (`/todo project <name> <dir>`, then `r`) and not retried. Old rows,
+  Reminders imports and `crew todo add` never run by themselves, and the
+  pane you are typing in keeps the keyboard. **`/todo auto off`** stops it
+  (kept in `todoauto.toml`, beside `ghissues.toml`; a trailing `&` still
+  runs) and `/todo auto on` starts it again.
   **From other panes.** `crew todo` reads and writes the same list from any
   shell, so Claude Code, Codex or smith (through `sys:run`) in another pane
   can pick up a todo and tick it off: `crew todo` / `crew todo list [--all]

@@ -4,10 +4,11 @@
 //! Its sibling [`super::mutate`] holds what happens to ONE item.
 //!
 //! Split out of [`super`] for the line cap.
+use super::autoadd::Add;
 use super::item::TodoItem;
 
 use super::parse;
-use super::TodoPane;
+use super::{TodoAction, TodoPane};
 
 impl TodoPane {
     /// Flip the done-history view (`H` on the list, Esc inside, `/todo
@@ -43,9 +44,10 @@ impl TodoPane {
     /// editing, replaces) an item — the highlighted date fragment stripped
     /// into the due, the first `@token` into the project and the first
     /// `#token` into the assignee. Returns the item's id when the draft
-    /// ended with the run mark (`&`, see [`super::runmark`]) — the one
-    /// thing the pane cannot do itself is hand it to an agent.
-    pub(crate) fn submit(&mut self) -> Option<u64> {
+    /// ended with the run mark (`&`, see [`super::runmark`]) or is a new
+    /// `@project` row ([`super::autoadd`]) — the one thing the pane cannot
+    /// do itself is hand it to an agent.
+    pub(crate) fn submit(&mut self) -> Option<super::TodoAction> {
         let (draft, run) = super::runmark::strip(&self.input);
         let trimmed = draft.trim();
         if trimmed.is_empty() {
@@ -85,6 +87,8 @@ impl TodoPane {
         // What was typed is kept, as a todo of its own.
         let gone = |id: u64| !super::store::snapshot().iter().any(|it| it.id == id);
         self.editing = self.editing.filter(|&id| !gone(id));
+        let is_new = self.editing.is_none();
+        let has_project = project.is_some();
         let id = match self.editing {
             Some(id) => super::store::mutate(|items| {
                 if let Some(it) = items.iter_mut().find(|it| it.id == id) {
@@ -123,7 +127,11 @@ impl TodoPane {
         };
         self.reset_input();
         self.refresh();
-        run.then_some(id)
+        match super::autoadd::decide(is_new, has_project, run, crate::todoauto::is_off()) {
+            Add::Run => Some(TodoAction::Run(id)),
+            Add::Queue => Some(TodoAction::Queue(id)),
+            Add::Nothing => None,
+        }
     }
 
     /// `[`/`]` on the list: cycle the `@project` filter through the known

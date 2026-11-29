@@ -3,13 +3,14 @@
 //! The list knew what a task was and where it belonged (`@project`) and
 //! could not DO it; the rest of crew could run a line in a shell and drive
 //! `claude`, `codex` and `opencode` as agents, and the two never met. This
-//! is the meeting: the item's words are the task, verbatim; the project is
-//! resolved to a directory ([`crate::todopane::projectdir`]) or the run
-//! stops and says why; the agent is chosen by a ladder that prints its
-//! reason ([`crate::todopane::agentpick`]); the pane opens IN that
-//! directory with the task as the agent's opening prompt, under the same
-//! persistent wrapper `/run` uses, so the agent's exit leaves a prompt
-//! there. The item records the hand-off; nothing marks it done but you.
+//! is the meeting: the item's words are the task (plus its issue, see
+//! [`crate::todopane::runprompt`]); the project is resolved to a directory
+//! ([`crate::todopane::projectdir`]) or the run stops and says why; the
+//! agent is chosen by a ladder that prints its reason
+//! ([`crate::todopane::agentpick`]); the pane opens IN that directory with
+//! the task as the opening prompt, under the persistent wrapper `/run` uses.
+//! A closed GitHub issue ticks the item done ([`crate::ghissues`]); else only
+//! you do. `r`, `&` and the auto-run ([`crate::todoautorun`]) arrive here.
 use std::path::{Path, PathBuf};
 
 use crate::app::CrewApp;
@@ -51,6 +52,12 @@ impl CrewApp {
 
     /// Hand item `id` to an agent in its project's directory.
     pub(crate) fn run_todo(&mut self, id: u64) {
+        self.run_todo_as(id, false);
+    }
+
+    /// As [`Self::run_todo`]; `auto` is a run nobody asked for in words, so
+    /// an unknown directory is said and dropped rather than asked about.
+    pub(crate) fn run_todo_as(&mut self, id: u64, auto: bool) {
         let Some(it) = store::snapshot().into_iter().find(|it| it.id == id) else {
             return;
         };
@@ -65,9 +72,13 @@ impl CrewApp {
         let dirs = self.pane_dirs();
         let dir = projectdir::resolve(&project, &projectdir::bound(), &dirs).filter(|d| d.is_dir());
         let Some(dir) = dir else {
-            // The bind that answers the ask picks this run back up.
-            self.todo_pending_run = Some(id);
-            self.ask_where(&project);
+            if auto {
+                self.auto_run_needs_dir(&project);
+            } else {
+                // The bind that answers the ask picks this run back up.
+                self.todo_pending_run = Some(id);
+                self.ask_where(&project);
+            }
             return;
         };
         projectdir::bind(&project, &dir);
@@ -93,9 +104,10 @@ impl CrewApp {
             }
         };
         let label = format!("@{project} \u{b7} {}", agent.name());
-        let opened = match agent.invocation(&it.title) {
+        let task = crate::todopane::runprompt::prompt(&it.title, it.issue.as_ref());
+        let opened = match agent.invocation(&task) {
             Some((bin, args)) => self.run_cli_in(bin, &args, &label, &dir),
-            None => self.run_in_smith(&it.title, &dir),
+            None => self.run_in_smith(&task, &dir),
         };
         if !opened {
             return;

@@ -176,6 +176,8 @@ pub struct CrewApp {
     /// The todo whose run stopped to ask where its project is (the bar
     /// filled with `/todo project <name> `): the bind that answers runs it.
     pub(crate) todo_pending_run: Option<u64>,
+    /// New `@project` todos waiting to run: (id, queued at ms). In memory only.
+    pub(crate) todo_auto: Vec<(u64, u64)>,
     /// Last OS window title set, to avoid redundant `set_title` calls.
     pub(crate) win_title: String,
     /// Mirror input to every terminal pane (tmux-style synchronized input).
