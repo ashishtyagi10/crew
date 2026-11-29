@@ -461,10 +461,13 @@ mod shotfont_tests;
 mod termfind;
 mod termfindkeys;
 mod termfindview;
+mod todoauto;
+mod todoautorun;
 mod todocli;
 mod todoentry;
 mod todorun;
 mod todoruncmd;
+mod todorunsmith;
 
 mod askednote;
 mod barpopup;

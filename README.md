@@ -500,7 +500,10 @@ and a `crew` list in Apple Reminders in step both ways: add or tick a todo on
 your phone and it is added or done here, and the other way round. A todo tagged
 `@project`, where the project is a GitHub checkout, is filed as an issue in that
 repo through `gh`, and the two stay in step: tick one and the other closes
-(`/todo issues off` stops it). Agents in other panes reach the same list with
+(`/todo issues off` stops it). A new `@project` todo typed in the todo pane runs
+itself too: once its issue is filed, an agent starts in the project's directory
+and is asked to open a pull request saying `Fixes #N` (one run per project at
+a time; `/todo auto off` stops it; a trailing `&` on a new `@project` row also waits up to 20 s for the issue, so the agent gets `Fixes #N`). Agents in other panes reach the same list with
 `crew todo` (`list`, `add`, `done`, `undone`).
 
 ## The left nav

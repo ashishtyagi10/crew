@@ -5,14 +5,12 @@
 //! becomes the due on save; an `@project` token becomes a free-form tag and
 //! a `#assignee` token names who it is for (both autocompleted from tags
 //! already in use — see [`tagmenu`]). The list sorts overdue → due → undated
-//! with done auto-hidden
-//! ([`item::display_order`] — the store keeps done items as history);
+//! with done auto-hidden ([`item::display_order`] — the store keeps done items as history);
 //! Space/Enter toggles, `d`/Backspace deletes, `e` re-opens an item in the
 //! composer. `@tag` alone filters the list to one project and `#name` to
 //! one person (a bare `@`/`#` clears that axis). As soon as anybody is
 //! named the list BANDS under each `#assignee` with a live roll-up — one
-//! person's work, then the next — and `g` lays it flat again; see
-//! [`group`].
+//! person's work, then the next — and `g` lays it flat again; see [`group`].
 //!
 //! State lives in the process-wide [`store`] (persisted `todos.toml`), so
 //! every todo pane shows the same list and [`store::take_due`] can toast
@@ -21,6 +19,7 @@ use crew_render::CellView;
 
 mod act;
 pub(crate) mod agentpick;
+pub(crate) mod autoadd;
 mod checkbox;
 mod click;
 mod clockword;
@@ -46,6 +45,7 @@ pub(crate) mod render;
 pub(crate) mod rowchips;
 mod runlive;
 mod runmark;
+pub(crate) mod runprompt;
 mod scrollpos;
 mod selwash;
 pub(crate) mod store;

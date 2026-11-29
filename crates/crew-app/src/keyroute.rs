@@ -133,6 +133,7 @@ impl CrewApp {
         match todo_action {
             Some(crate::todopane::TodoAction::Minimize) => self.minimize_pane(focused),
             Some(crate::todopane::TodoAction::Run(id)) => self.run_todo(id),
+            Some(crate::todopane::TodoAction::Queue(id)) => self.queue_todo_run(id),
             None => {}
         }
         if is_terminal {

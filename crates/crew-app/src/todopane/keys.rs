@@ -41,13 +41,13 @@ pub(crate) enum TodoInput {
 
 /// An action the pane asks the app to take.
 pub(crate) enum TodoAction {
-    /// Esc on the bare list: put the pane back in the nav, do not close it.
-    /// The todo list is the one crew-drawn surface you keep OPEN while you
-    /// work; Esc peels its place on the grid, not the pane you meant to keep.
+    /// Esc on the bare list: put the pane back in the nav, do not close it
+    /// (the todo list is the one crew-drawn surface you keep OPEN).
     Minimize,
-    /// `r` on a row, or Enter on a draft ending in `&`: hand the item (by id)
-    /// to an agent in its project's directory — the app owns panes and PATH.
+    /// `r` on a row, or `&` on an edit: run item `id` in its project's dir.
     Run(u64),
+    /// A new `@project` row (see [`super::autoadd`]): run once its issue exists.
+    Queue(u64),
 }
 
 /// Classify a key press. Only presses act; Escape walks back one layer
@@ -144,7 +144,7 @@ pub(crate) fn apply(
         Enter => {
             let run = p.submit();
             p.ensure_visible(cols, rows);
-            return run.map(TodoAction::Run);
+            return run;
         }
         Backspace => p.backspace(),
         DeleteKey => p.delete_forward(),

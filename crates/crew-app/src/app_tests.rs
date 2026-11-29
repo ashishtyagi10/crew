@@ -33,7 +33,7 @@ fn tests_far_pane(name: &str) -> crate::pane::Pane {
     }
 }
 
-fn tests_chat_pane() -> crate::pane::Pane {
+pub(crate) fn tests_chat_pane() -> crate::pane::Pane {
     use crate::chat::ChatPane;
     use crate::pane::{Pane, PaneContent};
     use crew_plugin::Plugin;

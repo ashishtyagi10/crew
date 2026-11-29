@@ -41,3 +41,15 @@ fn todo_reminders_turns_the_sync_on_and_off_and_keeps_the_switch() {
         .unwrap_or_default();
     assert!(said.starts_with("usage: /todo"), "{said}");
 }
+
+#[test]
+fn todo_auto_is_a_subcommand_and_its_usage_is_listed() {
+    let mut app = CrewApp::default();
+    app.todo_command("auto off");
+    let said = |a: &CrewApp| a.status.as_ref().map(|s| s.0.clone()).unwrap_or_default();
+    assert!(said(&app).contains("auto-run: off"), "{}", said(&app));
+    app.todo_command("auto");
+    assert!(said(&app).contains("auto-run:") && !said(&app).contains("off"));
+    app.todo_command("auto maybe");
+    assert!(said(&app).contains("auto [on|off]"), "{}", said(&app));
+}

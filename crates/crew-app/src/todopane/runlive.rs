@@ -14,7 +14,7 @@ use crate::pane::PaneContent;
 
 impl CrewApp {
     /// The labels of every pane whose agent is running right now.
-    fn busy_labels(&self) -> BTreeSet<String> {
+    pub(crate) fn busy_labels(&self) -> BTreeSet<String> {
         self.panes
             .iter()
             .filter(|p| match &p.content {
