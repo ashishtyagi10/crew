@@ -930,7 +930,9 @@ needed) — see [docs/CREW.md](docs/CREW.md#multi-agent-relay-smith-alias-crew):
   reply with `` `@tool server:tool {"arg": …}` `` — the result is fed back
   (bounded rounds, visible in the transcript) before routing resumes. A
   model's own trained shape (`<tool_call>{"name": …, "arguments": …}`, or
-  Qwen3-Coder's `<function=…>` XML) is read as the same call.
+  Qwen3-Coder's `<function=…>` XML) is read as the same call. A server's
+  prompts run as `/<server>:<prompt> words…` or `key=value …` (a skill of the
+  same name wins).
 - **Hooks** — commands of your own on either side of every tool call, as
   Claude Code's PreToolUse/PostToolUse hooks are, declared in
   `~/.config/crew/hooks.json` and never in a project, so a cloned repo cannot

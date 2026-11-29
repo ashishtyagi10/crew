@@ -18,6 +18,9 @@ use super::McpClient;
 /// The notification a server sends when its tool list changed.
 pub(super) const TOOLS_CHANGED: &str = "notifications/tools/list_changed";
 
+/// The same for prompts: the cached listing is dropped, not refetched.
+pub(super) const PROMPTS_CHANGED: &str = "notifications/prompts/list_changed";
+
 impl McpClient {
     /// A message that was not the reply being waited for. A notification has
     /// a `method` and no `id`; anything else (a late reply to a request that
@@ -27,6 +30,9 @@ impl McpClient {
         if v.get("id").is_none() && method == Some(TOOLS_CHANGED) {
             self.tools_changed = true;
         }
+        if v.get("id").is_none() && method == Some(PROMPTS_CHANGED) {
+            self.caps.listed = None;
+        }
     }
 
     /// Whether the server said its tools changed since the last listing —
@@ -34,13 +40,18 @@ impl McpClient {
     /// clears the mark. Other notifications are dropped, as a wait drops
     /// them; every reply is held, in order, for the next wait.
     pub fn take_tools_changed(&mut self) -> bool {
+        self.hear_pending();
+        std::mem::take(&mut self.tools_changed)
+    }
+
+    /// Read, without waiting, whatever the server sent between requests.
+    pub(super) fn hear_pending(&mut self) {
         while let Ok(v) = self.rx.try_recv() {
             match v.get("method").is_some() && v.get("id").is_none() {
                 true => self.heard(&v),
                 false => self.held.push_back(v),
             }
         }
-        std::mem::take(&mut self.tools_changed)
     }
 
     /// The next message: one held by [`Self::take_tools_changed`], else the

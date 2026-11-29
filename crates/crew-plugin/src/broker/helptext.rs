@@ -43,7 +43,8 @@ pub(crate) const HELP: &str = "constructs:\n\
     !<command> — run a shell command yourself: its output is shown, and your next message can \
     refer to it\n\
     skills: .md playbooks in .crew/skills or .claude/commands — /<name> runs one, and a task \
-    that names one applies it by itself\n\
+    that names one applies it by itself; an MCP server's prompts run the same way as \
+    /<server>:<prompt> <args> (or key=value), listed below once the server is connected\n\
     /reload — re-read skills, plugin agents, integrations and mcp.json without a restart\n\
     /stop [#n] — cancel all background tasks, or just task #n\n\
     /clear — a fresh conversation: stop what runs and forget every turn so far\n\
