@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use crate::app::CrewApp;
 use crate::applog::LogLevel;
-use crate::todoauto::{self, Facts, Ready};
+use crate::todoauto::{self, Facts, Ready, RunOutcome};
 use crate::todopane::item::TodoItem;
 use crate::todopane::store;
 
@@ -29,6 +29,27 @@ pub(crate) fn project_busy(items: &[TodoItem], me: &TodoItem, busy: &BTreeSet<St
     })
 }
 
+/// The tick does its work at most this often.
+const TICK_GAP_MS: u64 = 500;
+const WAITS: &str = "waits for the running agent \u{2014} it starts when that one exits";
+const SMITH_BUSY: &str = "waits for agent smith \u{2014} it starts when smith is idle";
+
+/// What the queue remembers between ticks: when it last worked, and the
+/// rows it already told the user are held.
+#[derive(Default)]
+pub(crate) struct AutoMemo {
+    pub(crate) last_ms: u64,
+    pub(crate) announced: Vec<u64>,
+}
+
+/// Put a refused-for-now row back with its original queue time, so the
+/// wait for its issue is not restarted.
+pub(crate) fn settle(o: RunOutcome, id: u64, since: u64, keep: &mut Vec<(u64, u64)>) {
+    if o.requeue() {
+        keep.push((id, since));
+    }
+}
+
 impl CrewApp {
     /// Queue row `id`, to run once its issue number is known.
     pub(crate) fn queue_todo_run(&mut self, id: u64) {
@@ -37,15 +58,20 @@ impl CrewApp {
         }
     }
 
-    /// Run whatever is ready, one row per project per tick. Returns whether
-    /// anything started (a repaint is due). Idle, it costs one length check.
+    /// Run whatever is ready, one row per project per tick, at most twice a
+    /// second. Returns whether anything started (a repaint is due). Idle, it
+    /// costs one length check.
     pub(crate) fn tick_todo_auto(&mut self) -> bool {
         if self.todo_auto.is_empty() {
             return false;
         }
         let now = crate::chattime::unix_now_ms();
+        if now.saturating_sub(self.todo_auto_memo.last_ms) < TICK_GAP_MS {
+            return false;
+        }
+        self.todo_auto_memo.last_ms = now;
         let items = store::snapshot();
-        let sync_off = crate::ghissues::is_off();
+        let sync_off = todoauto::sync_off();
         let busy = self.busy_labels();
         let mut started: Vec<String> = Vec::new();
         let mut keep = Vec::new();
@@ -57,35 +83,61 @@ impl CrewApp {
                     .as_deref()
                     .is_some_and(|p| s.eq_ignore_ascii_case(p))
             });
+            let rival = it.is_some_and(|it| project_busy(&items, it, &busy));
             let facts = Facts {
                 runnable: it.is_some_and(|it| !it.done) && project.is_some(),
                 has_issue: it.is_some_and(|it| it.issue.is_some()),
                 sync_off,
                 waited_ms: now.saturating_sub(since),
-                project_busy: held || it.is_some_and(|it| project_busy(&items, it, &busy)),
+                project_busy: held || rival,
             };
             match todoauto::ready(&facts) {
                 Ready::Drop => {}
-                Ready::Wait => keep.push((id, since)),
-                Ready::Run => {
-                    started.extend(project);
-                    self.run_todo_quietly(id);
+                Ready::Wait => {
+                    if rival && !held {
+                        self.announce_held(id, project.as_deref().unwrap_or_default(), WAITS);
+                    }
+                    keep.push((id, since));
                 }
+                Ready::Run => match self.run_todo_quietly(id) {
+                    RunOutcome::Started => started.extend(project),
+                    o => {
+                        if o.requeue() {
+                            let p = project.as_deref().unwrap_or_default();
+                            self.announce_held(id, p, SMITH_BUSY);
+                        }
+                        settle(o, id, since, &mut keep);
+                    }
+                },
             }
         }
+        self.todo_auto_memo
+            .announced
+            .retain(|a| keep.iter().any(|&(i, _)| i == *a));
         self.todo_auto = keep;
         !started.is_empty()
     }
 
+    /// Say once per row why it is held; the tick runs again in half a second.
+    fn announce_held(&mut self, id: u64, project: &str, why: &str) {
+        if !self.todo_auto_memo.announced.contains(&id) {
+            self.todo_auto_memo.announced.push(id);
+            self.set_status(format!("@{project} \u{b7} 1 todo {why}"));
+        }
+    }
+
     /// A run nobody asked for in words must not steal the keyboard: the user
-    /// is typing the next todo. The pane opens and the focus goes back.
-    fn run_todo_quietly(&mut self, id: u64) {
-        let (focused, bar) = (self.focused, self.input.focused);
-        self.run_todo_as(id, true);
+    /// is typing the next todo. The pane opens, the focus goes back, and the
+    /// bar keeps its directory (smith's rung moves it, as `cd` would).
+    fn run_todo_quietly(&mut self, id: u64) -> RunOutcome {
+        let (focused, bar, cwd) = (self.focused, self.input.focused, self.cwd.clone());
+        let outcome = self.run_todo_as(id, true);
+        self.cwd = cwd;
         if focused < self.panes.len() {
             self.focused = focused;
             self.input.focused = bar;
         }
+        outcome
     }
 
     /// The auto path met a project crew cannot place. It does not ask, since
@@ -101,6 +153,10 @@ impl CrewApp {
     /// `/todo auto [on|off]`: the switch, kept.
     pub(crate) fn todo_auto_command(&mut self, on: bool) {
         todoauto::set_off(!on);
+        if !on {
+            self.todo_auto.clear();
+            self.todo_auto_memo.announced.clear();
+        }
         self.set_status(if on {
             "todo auto-run: a new @project todo starts an agent once its issue is filed"
         } else {
@@ -112,3 +168,7 @@ impl CrewApp {
 #[cfg(test)]
 #[path = "todoautorun_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "todoautorun_queue_tests.rs"]
+mod queue_tests;

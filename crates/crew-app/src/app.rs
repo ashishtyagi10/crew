@@ -178,6 +178,8 @@ pub struct CrewApp {
     pub(crate) todo_pending_run: Option<u64>,
     /// New `@project` todos waiting to run: (id, queued at ms). In memory only.
     pub(crate) todo_auto: Vec<(u64, u64)>,
+    /// The queue's tick clock and the rows it already told the user about.
+    pub(crate) todo_auto_memo: crate::todoautorun::AutoMemo,
     /// Last OS window title set, to avoid redundant `set_title` calls.
     pub(crate) win_title: String,
     /// Mirror input to every terminal pane (tmux-style synchronized input).
@@ -398,4 +400,4 @@ mod unit_tests {
 
 #[cfg(test)]
 #[path = "app_tests.rs"]
-mod tests;
+pub(crate) mod tests;

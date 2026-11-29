@@ -39,6 +39,30 @@ pub(crate) fn is_off() -> bool {
         .is_some_and(|s| s.off)
 }
 
+/// Whether the issue sync is off (`/todo issues off`). Like [`is_off`], it
+/// never reads the user's file under test: the tick asks every half second.
+pub(crate) fn sync_off() -> bool {
+    !cfg!(test) && crate::ghissues::is_off()
+}
+
+/// How one attempt to start a queued row ended.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub(crate) enum RunOutcome {
+    /// An agent pane opened.
+    Started,
+    /// Refused for good (no directory, no agent, a done or untagged row).
+    Dropped,
+    /// Refused for now (smith is busy): the row goes back in the queue.
+    Busy,
+}
+
+impl RunOutcome {
+    /// Whether the row keeps its place in the queue.
+    pub(crate) fn requeue(self) -> bool {
+        self == RunOutcome::Busy
+    }
+}
+
 /// Keep the switch. Writes are skipped under test, as `ghissues::set_off`.
 pub(crate) fn set_off(off: bool) {
     let Some(p) = path().filter(|_| !cfg!(test)) else {

@@ -122,7 +122,7 @@ fn an_unplaceable_project_is_said_and_dropped_never_asked() {
 }
 
 #[test]
-fn two_rows_of_one_project_do_not_start_in_the_same_tick() {
+fn a_refused_row_does_not_hold_its_project_for_the_next() {
     let _g = store::test_guard(vec![
         with_issue(item(1, Some("nowhere-such"))),
         with_issue(item(2, Some("Nowhere-Such"))),
@@ -134,12 +134,7 @@ fn two_rows_of_one_project_do_not_start_in_the_same_tick() {
     app.queue_todo_run(1);
     app.queue_todo_run(2);
     app.tick_todo_auto();
-    let left: Vec<u64> = app.todo_auto.iter().map(|&(i, _)| i).collect();
-    assert_eq!(
-        left,
-        vec![2],
-        "the second waits for the first's run to finish"
-    );
+    assert!(app.todo_auto.is_empty(), "only a START holds the project");
 }
 
 #[test]

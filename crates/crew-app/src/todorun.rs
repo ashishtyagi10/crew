@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 
 use crate::app::CrewApp;
 use crate::applog::LogLevel;
+use crate::todoauto::RunOutcome;
 use crate::todopane::agentpick::{self, Agent, Facts, Markers};
 use crate::todopane::item::TodoRun;
 use crate::todopane::{projectdir, store};
@@ -57,17 +58,18 @@ impl CrewApp {
 
     /// As [`Self::run_todo`]; `auto` is a run nobody asked for in words, so
     /// an unknown directory is said and dropped rather than asked about.
-    pub(crate) fn run_todo_as(&mut self, id: u64, auto: bool) {
+    /// The outcome tells the auto queue whether to try again.
+    pub(crate) fn run_todo_as(&mut self, id: u64, auto: bool) -> RunOutcome {
         let Some(it) = store::snapshot().into_iter().find(|it| it.id == id) else {
-            return;
+            return RunOutcome::Dropped;
         };
         if it.done {
             self.set_status("that item is done — un-tick it, then run");
-            return;
+            return RunOutcome::Dropped;
         }
         let Some(project) = it.project.clone() else {
             self.set_status("no @project on this item — tag it, then r");
-            return;
+            return RunOutcome::Dropped;
         };
         let dirs = self.pane_dirs();
         let dir = projectdir::resolve(&project, &projectdir::bound(), &dirs).filter(|d| d.is_dir());
@@ -79,7 +81,7 @@ impl CrewApp {
                 self.todo_pending_run = Some(id);
                 self.ask_where(&project);
             }
-            return;
+            return RunOutcome::Dropped;
         };
         projectdir::bind(&project, &dir);
         let on_path = self.agents_on_path();
@@ -100,17 +102,18 @@ impl CrewApp {
             Ok(p) => p,
             Err(e) => {
                 self.set_status_err(format!("@{project} · {e}"));
-                return;
+                return RunOutcome::Dropped;
             }
         };
         let label = format!("@{project} \u{b7} {}", agent.name());
         let task = crate::todopane::runprompt::prompt(&it.title, it.issue.as_ref());
         let opened = match agent.invocation(&task) {
-            Some((bin, args)) => self.run_cli_in(bin, &args, &label, &dir),
-            None => self.run_in_smith(&task, &dir),
+            Some((bin, args)) if self.run_cli_in(bin, &args, &label, &dir) => RunOutcome::Started,
+            Some(_) => RunOutcome::Dropped,
+            None => self.run_in_smith(&task, &dir, auto),
         };
-        if !opened {
-            return;
+        if opened != RunOutcome::Started {
+            return opened;
         }
         let line = format!("\u{25b6} {label} \u{b7} {why} \u{b7} {}", dir.display());
         self.log_line(LogLevel::Info, &line);
@@ -131,6 +134,7 @@ impl CrewApp {
                 });
             }
         });
+        RunOutcome::Started
     }
 
     /// A CLI agent in a terminal pane at `dir`: the wrapper keeps the pane
@@ -151,47 +155,6 @@ impl CrewApp {
             Some(dir.to_path_buf()),
         );
         self.panes.len() > before
-    }
-
-    /// The smith rung: a fresh agent smith pane is started IN `dir` (the
-    /// broker's working directory is the bar's, so the bar moves there,
-    /// as `cd` would); an open idle one is told where to work in words,
-    /// because a broker's directory is fixed at its spawn; a busy one is
-    /// refused aloud rather than queued in silence.
-    fn run_in_smith(&mut self, task: &str, dir: &Path) -> bool {
-        let crew = self
-            .panes
-            .iter()
-            .position(|p| p.label.as_deref() == Some("crew"));
-        let text = match crew {
-            Some(i) => {
-                if let crate::pane::PaneContent::Chat(c) = &self.panes[i].content {
-                    if c.is_busy() {
-                        self.set_status_err("agent smith is busy — run with #claude, or wait");
-                        return false;
-                    }
-                }
-                format!("in {}: {task}", dir.display())
-            }
-            None => {
-                self.cwd = dir.to_path_buf();
-                self.spawn_crew_pane();
-                task.to_string()
-            }
-        };
-        let i = self
-            .panes
-            .iter()
-            .position(|p| p.label.as_deref() == Some("crew"));
-        let Some(i) = i else {
-            return false; // the spawn failed and said so in the status
-        };
-        if let crate::pane::PaneContent::Chat(c) = &mut self.panes[i].content {
-            c.submit_command(text);
-        }
-        self.focused = i;
-        self.input.focused = false;
-        true
     }
 }
 

@@ -465,6 +465,7 @@ mod todocli;
 mod todoentry;
 mod todorun;
 mod todoruncmd;
+mod todorunsmith;
 
 mod askednote;
 mod barpopup;

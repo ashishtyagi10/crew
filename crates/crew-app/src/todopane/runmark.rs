@@ -3,7 +3,9 @@
 //! `r` on a row is the deliberate act that starts a run on a todo that
 //! already exists; the `&` is for the one being typed. A new `@project` row
 //! now queues itself without it ([`super::autoadd`]), so the mark's job is
-//! to run when auto-run is `/todo auto off`, and to run an EDITED row. The
+//! to run when auto-run is `/todo auto off`, and to run an EDITED row; on a
+//! new `@project` row it queues like auto-run and also waits up to 20 s for the
+//! issue, so the agent gets `Fixes #N`. The
 //! spelling is the one every shell taught: a trailing `&` means "start this
 //! and give me the prompt back". `fix the flaky test @crew &` is added AND
 //! handed off on one Enter. The mark is the draft's last non-blank char, so
