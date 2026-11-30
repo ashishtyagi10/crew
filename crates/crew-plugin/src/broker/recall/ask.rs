@@ -7,6 +7,7 @@
 //! fields are still in reach.
 use super::node::Kind;
 use super::repeats::{self, Prior, PRIOR_FILES};
+use super::Stats;
 use super::{block, now_ms, query, Recall, Recalled, RECALL_CAP};
 
 /// Files named in the router's world line. Two is a hint; the whole list
@@ -54,6 +55,12 @@ impl Recall {
                 .filter(|(_, n)| n.kind == Kind::Turn && query::asked_of(&n.text) == asked)
                 .max_by_key(|(_, n)| n.last_ms)
                 .is_some_and(|(_, n)| query::answered_of(&n.text).starts_with("passed"))
+    }
+
+    /// Counts per kind, in `Stats` order — `/doctor`'s and `/recall`'s.
+    pub(crate) fn stats(&self) -> Stats {
+        use Kind::*;
+        [Turn, Topic, File, Page, Person, Repo, Issue].map(|k| self.g.count(k))
     }
 
     /// The files `task` activates, strongest first — the router's world.

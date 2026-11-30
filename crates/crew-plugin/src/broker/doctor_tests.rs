@@ -25,7 +25,7 @@ fn healthy() -> DoctorInputs {
         tokens: 950,
         budget: 0,
         thread_turns: 0,
-        recall: (0, 0, 0, 0),
+        recall: [0; 7],
         instructions: Vec::new(),
         hooks: ('\u{2013}', "none".into()),
     }

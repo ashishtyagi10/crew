@@ -76,8 +76,13 @@ fn seeds(g: &Graph, text: &str) -> Vec<NodeId> {
     let topics = extract::topics(text).into_iter();
     let topics = topics.filter_map(|t| g.find(Kind::Topic, &t));
     let paths = extract::paths(text).into_iter();
+    // A named person, repo or issue seeds too: the turns that mention it are
+    // one hop away, so asking about `o/r#12` recalls what was said of it.
+    let named = extract::entities::find(text).into_iter();
+    let named = named.filter_map(|e| g.find(e.kind, &e.key));
     topics
         .chain(paths.filter_map(|p| super::samefile::id(g, &p)))
+        .chain(named)
         .collect()
 }
 

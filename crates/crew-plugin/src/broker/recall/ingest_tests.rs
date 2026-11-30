@@ -10,9 +10,9 @@ fn one_turn_becomes_a_turn_node_joined_to_its_topics_and_its_files() {
         "why does the swarm re-plan in crates/crew-hive/src/planner/mod.rs",
         "because the planner replan budget is one",
     );
-    assert_eq!(r.stats().0, 1, "no turn recorded");
-    assert!(r.stats().1 > 0, "no topics recorded");
-    assert_eq!(r.stats().2, 1, "the path was not recorded as a file");
+    assert_eq!(r.stats()[0], 1, "no turn recorded");
+    assert!(r.stats()[1] > 0, "no topics recorded");
+    assert_eq!(r.stats()[2], 1, "the path was not recorded as a file");
     let id = r.prev.expect("the turn is the spine's head");
     let joined: Vec<Kind> =
         r.g.neighbors(id)
@@ -68,9 +68,9 @@ fn a_long_answer_is_clipped_before_it_reaches_the_graph() {
 fn recording_the_same_topic_twice_bumps_it_rather_than_forking_it() {
     let mut r = Recall::default();
     r.record("the router decides the shape", "yes");
-    let before = r.stats().1;
+    let before = r.stats()[1];
     r.record("the router again", "yes");
-    assert_eq!(r.stats().1, before, "a repeat topic forked a second node");
+    assert_eq!(r.stats()[1], before, "a repeat topic forked a second node");
     let id = r.g.find(Kind::Topic, "router").expect("the topic");
     assert_eq!(r.g.node(id).unwrap().hits, 2);
 }
@@ -114,9 +114,9 @@ fn files_changed_by_one_task_reach_each_other_afterwards() {
 fn one_file_changing_alone_says_nothing_about_any_other() {
     let mut r = Recall::default();
     r.record("a task", "done");
-    let before = r.stats().2;
+    let before = r.stats()[2];
     r.record_changes(&["src/only.rs".into()]);
-    assert_eq!(r.stats().2, before, "a lone file was filed as a co-change");
+    assert_eq!(r.stats()[2], before, "a lone file was filed as a co-change");
 }
 
 #[test]
@@ -125,7 +125,7 @@ fn a_sweeping_refactor_does_not_cross_link_everything_it_touched() {
     r.record("rename everything", "done");
     let many: Vec<String> = (0..40).map(|i| format!("src/f{i}.rs")).collect();
     r.record_changes(&many);
-    assert_eq!(r.stats().2, CHANGED_MAX, "the cap did not hold");
+    assert_eq!(r.stats()[2], CHANGED_MAX, "the cap did not hold");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn a_page_a_turn_cited_is_remembered_and_reached_from_the_topic() {
         "what are rust's lifetime elision rules",
         "Three of them \u{2014} see https://doc.rust-lang.org/reference/lifetime-elision.html",
     );
-    assert_eq!(r.stats().3, 1, "the cited page was not recorded");
+    assert_eq!(r.stats()[3], 1, "the cited page was not recorded");
     // And a later task about the same subject reaches it.
     let block = r.context("lifetime elision", &[]).expect("a recall");
     assert!(
@@ -149,7 +149,7 @@ fn a_page_a_turn_cited_is_remembered_and_reached_from_the_topic() {
 fn a_turn_that_cited_nothing_adds_no_pages_and_no_pages_line() {
     let mut r = Recall::default();
     r.record("rename the linecap ratchet", "done, in linecap.rs");
-    assert_eq!(r.stats().3, 0);
+    assert_eq!(r.stats()[3], 0);
     let block = r.context("linecap", &[]).expect("a recall");
     assert!(!block.contains("pages read:"), "{block}");
 }

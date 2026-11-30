@@ -69,11 +69,12 @@ pub(crate) fn answer(session: &Session, subject: &str) -> String {
             None => out.push("  nothing in the recall graph reaches it yet".into()),
         }
     }
-    let (turns, topics, files, pages) = recall.stats();
-    let pages = match pages {
-        0 => String::new(),
-        n => format!(" \u{b7} {}", count(n, "page")),
-    };
+    let st = recall.stats();
+    let pages: String = super::recall::extras(st)
+        .iter()
+        .map(|e| format!(" \u{b7} {e}"))
+        .collect();
+    let [turns, topics, files, ..] = st;
     out.push(format!(
         "  graph: {} \u{b7} {} \u{b7} {}{pages}",
         count(turns, "turn"),

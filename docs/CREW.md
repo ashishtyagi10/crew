@@ -3525,6 +3525,13 @@ and a typo gets a **did-you-mean** suggestion):
   later question about any one of them reaches the others. That is knowledge
   the turn's TEXT does not carry — the model talks about one file and edits
   three — and it is exactly what someone new to a tree cannot know.
+  It also types what a turn names: `@handle`s and emails become `person`
+  nodes, `owner/repo#12` and github.com issue or PR URLs become `issue` nodes
+  joined (`of`) to a `repo` node (a bare `a/b` is a path, never a repo, and a
+  bare `#12` is nothing). A task that names one, or recalls turns that did,
+  ends its block with `Known: o/r#12 (3 turns, files nav.rs) · @octocat (2
+  turns)`, at most three, the first thing a tight budget drops. Older builds
+  skip the new kinds on load.
   Since 0.22.48 it also remembers **what crew read**: an http(s) URL in a
   finished turn becomes a `page` node, so `- pages read: …` rides in the block
   and "what do you remember about X" answers with the sources, not only the
@@ -3560,7 +3567,7 @@ and a typo gets a **did-you-mean** suggestion):
   The log compacts itself (the oldest turns past 400 are dropped with their
   orphaned topics); `CREW_RECALL=0` turns the whole thing off — no read, no
   write; `/doctor` reports `recall: 12 turns, 30 topics, 8 files, 2 pages in the
-  recall graph` (the pages only once there are some), and every run that carries one says so on its `context:`
+  recall graph` (pages, people, repos and issues only once there are some), and every run that carries one says so on its `context:`
   line — `recalled 2 turns from 3w ago`, the reach being the OLDEST turn
   quoted, so a memory arriving from a session you have forgotten announces
   itself rather than quietly steering the answer.

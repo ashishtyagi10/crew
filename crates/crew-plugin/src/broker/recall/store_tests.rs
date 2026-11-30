@@ -102,3 +102,28 @@ fn an_overgrown_log_is_pruned_and_rewritten_to_what_the_graph_now_holds() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_line_of_a_kind_this_build_does_not_know_is_skipped_alone() {
+    // What an older binary reads after a newer one wrote `decision` nodes:
+    // the node and every edge addressing it go, the rest of the graph stays.
+    let dir = temp("foreign");
+    let path = path_at(&dir);
+    append(&path, &dump(&seeded()));
+    let mut text = std::fs::read_to_string(&path).unwrap();
+    text.push_str("{\"t\":\"n\",\"k\":\"decision\",\"key\":\"d1\",\"x\":\"y\"}\n");
+    text.push_str(
+        "{\"t\":\"e\",\"f\":\"turn:1\",\"to\":\"decision:d1\",\"r\":\"mentions\",\"w\":1}\n",
+    );
+    text.push_str(
+        "{\"t\":\"e\",\"f\":\"turn:1\",\"to\":\"topic:swarm\",\"r\":\"binds\",\"w\":1}\n",
+    );
+    std::fs::write(&path, text).unwrap();
+    let g = load(&path);
+    assert_eq!(
+        (g.len(), g.edges().len()),
+        (3, 2),
+        "a foreign line cost more than itself"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
