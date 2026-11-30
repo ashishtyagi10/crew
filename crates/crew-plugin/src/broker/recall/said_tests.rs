@@ -49,6 +49,29 @@ fn only_this_issue_and_only_next_to_it() {
 }
 
 #[test]
+fn review_cases_negation_glue_unicode_and_hosts() {
+    for t in ["closed — #12", "fixed “#12”", "✅ #12", "done → #12"] {
+        let _ = own(t); // must not panic on a multibyte char before the ref
+    }
+    assert_eq!(own("closed — #12"), None);
+    // Another ref's tail: the word before the match is `oo`/`x`/`abc`, not a status.
+    assert_eq!(own("reopened oo/r#12"), None, "another repo's tail");
+    assert_eq!(own("closed x/y#12"), None);
+    assert_eq!(own("fixed abc#12"), None);
+    assert_eq!(own("not fixed #12"), None);
+    assert_eq!(own("isn't closed #12"), None);
+    assert_eq!(
+        own("an open issue #12"),
+        None,
+        "open is a state word, not an event"
+    );
+    assert_eq!(
+        own("closed https://www.github.com/o/r/issues/12"),
+        Some("closed")
+    );
+}
+
+#[test]
 fn a_bare_number_needs_the_own_repo() {
     assert_eq!(status("#12 is fixed", "o/r", "12", false), None);
     assert_eq!(status("fixes #12", "o/r", "12", false), None);

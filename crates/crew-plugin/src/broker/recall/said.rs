@@ -2,7 +2,9 @@
 //! merged". Worked out when the `Known:` line is built from the turns joined
 //! to the issue, so nothing is stored and an old graph has it too. It is what
 //! people said, not what GitHub says, hence "said"; the newest turn wins, so a
-//! later "reopened" supersedes an earlier "closed".
+//! later "reopened" supersedes an earlier "closed". Only the kept text is read
+//! (an answer is kept clipped to 400 chars), so a status said past that is
+//! missed and an older one can still show.
 use crate::broker::recall::block::ago;
 use crate::broker::recall::graph::Graph;
 use crate::broker::recall::node::{Kind, NodeId};
@@ -18,7 +20,7 @@ fn canon(w: &str) -> Option<&'static str> {
         "resolve" | "resolves" | "resolved" => "resolved",
         "merge" | "merges" | "merged" => "merged",
         "reopen" | "reopens" | "reopened" => "reopened",
-        "open" | "opened" => "opened",
+        "opened" => "opened", // not "open": "an open issue #12" is no event
         _ => return None,
     })
 }
@@ -64,11 +66,17 @@ pub(super) fn status(text: &str, repo: &str, n: &str, own: bool) -> Option<&'sta
     found.into_iter().max_by_key(|f| f.0).map(|f| f.1)
 }
 
+/// "not fixed #12", "isn't closed #12", "never merged #12".
+fn negated(before: &str) -> bool {
+    let w = before.split_whitespace().next_back().unwrap_or("");
+    matches!(w, "not" | "never" | "no") || w.ends_with("n't") || w.ends_with("n’t")
+}
+
 /// The status word right before the reference at `at..end`, or right after
 /// as "is/was <word>".
 fn near(t: &str, at: usize, end: usize) -> Option<&'static str> {
     let mut before = t[..at].trim_end_matches(|c: char| c.is_whitespace() || c == '/');
-    for host in ["github.com", "www.github.com"] {
+    for host in ["www.github.com", "github.com"] {
         if let Some(s) = before.strip_suffix(host) {
             let s = s.trim_end_matches('/').trim_end_matches(':');
             let s = s
@@ -80,10 +88,15 @@ fn near(t: &str, at: usize, end: usize) -> Option<&'static str> {
     }
     for _ in 0..3 {
         let b = before.trim_end_matches(':');
-        let cut = b.rfind(|c: char| !c.is_alphabetic()).map_or(0, |k| k + 1);
+        // By char: the non-letter before the word may be `—` or `“`.
+        let cut = b
+            .char_indices()
+            .rev()
+            .find(|(_, c)| !c.is_alphabetic())
+            .map_or(0, |(k, c)| k + c.len_utf8());
         let word = &b[cut..];
         if let Some(w) = canon(word) {
-            return Some(w);
+            return (!negated(&b[..cut])).then_some(w);
         }
         if !FILLER.contains(&word) {
             break;
