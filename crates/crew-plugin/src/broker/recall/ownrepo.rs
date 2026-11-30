@@ -86,7 +86,8 @@ pub(crate) fn from_url(url: &str) -> Option<String> {
 /// joined to one made-up issue.
 const CUES: &[&str] = &[
     "fix", "fixes", "fixed", "close", "closes", "closed", "resolve", "resolves", "resolved", "see",
-    "issue", "issues", "pr", "prs", "pull", "ref", "refs", "re", "and", "or",
+    "reopen", "reopens", "reopened", "merged", "issue", "issues", "pr", "prs", "pull", "ref",
+    "refs", "re", "and", "or",
 ];
 
 /// `own#N` for each bare `#N` in `cs`: at the very start, inside `(#N)` (the

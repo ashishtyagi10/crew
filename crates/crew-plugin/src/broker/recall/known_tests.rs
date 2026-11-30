@@ -127,8 +127,9 @@ fn a_line_too_long_for_the_budget_is_built_from_fewer_entities_not_dropped() {
     let (a, b, c) = ("a".repeat(30), "b".repeat(30), "c".repeat(30));
     r.record(&format!("ping @{a} @{b} @{c} about nav.rs"), "ok");
     let ask = format!("@{a} @{b} @{c}");
-    let width =
-        |left| line(&r.g, &ask, &[], left).map(|l| (l.chars().count(), l.matches(" (").count()));
+    let width = |left| {
+        line(&r.g, &ask, &[], left, NOW).map(|l| (l.chars().count(), l.matches(" (").count()))
+    };
     let (full, n) = width(10_000).expect("a line");
     assert_eq!(n, 3);
     let (two, n) = width(full).expect("two fit");
