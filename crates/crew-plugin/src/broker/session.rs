@@ -262,6 +262,7 @@ impl Session {
             todo: Arc::clone(&self.todo),
             bg: Arc::clone(&self.bg),
             decisions: Arc::clone(&self.decisions),
+            recall: Arc::clone(&self.recall),
             cancel: Arc::clone(&self.cancel),
             ..SessionTools::new(
                 Arc::clone(&self.mcp),
@@ -333,6 +334,8 @@ struct SessionTools {
     bg: Arc<super::sysbgtools::SysBg>,
     /// The decisions note (`sys:decide`), the session's.
     decisions: Arc<super::decide::Decisions>,
+    /// The recall graph (`sys:know`), the session's.
+    recall: super::recall::SharedRecall,
     /// Asked about every write that succeeded, so an edit that broke the
     /// build says so in its own result (see `editdiag`): the session's
     /// language servers, or a fake under test.
@@ -377,6 +380,7 @@ impl SessionTools {
             todo: crew_hive::tools::todo::Checklist::new(),
             bg: Default::default(),
             decisions: Default::default(),
+            recall: Default::default(),
             cancel: Arc::new(AtomicBool::new(false)),
             hooks: (!cfg!(test)).then(hooks::Source::live).flatten(),
             explored: Default::default(),
@@ -627,6 +631,8 @@ impl super::toolcall::ToolRunner for SessionTools {
             self.todo.write(args)
         } else if server == "sys" && tool == "decide" && self.sys {
             super::decide::tool::call(&self.decisions, args)
+        } else if server == "sys" && tool == "know" && self.sys {
+            super::recall::known::know::tool::call(&self.recall, args)
         } else if server == "sys" && self.sys && super::sysbgtools::NAMES.contains(&tool) {
             // The task's own processes, so the surface that owns them answers.
             super::sysbgtools::call(&self.bg, tool, args, &self.cancel)

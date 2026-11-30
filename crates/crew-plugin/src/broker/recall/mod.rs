@@ -25,7 +25,7 @@ mod extract;
 mod forget;
 mod graph;
 mod ingest;
-mod known;
+pub(crate) mod known;
 mod node;
 mod proposed;
 mod query;
