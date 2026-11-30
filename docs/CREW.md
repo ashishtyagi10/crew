@@ -3534,7 +3534,10 @@ and a typo gets a **did-you-mean** suggestion):
   "fix #12", "see #3", "PR #40", inside `(#12)` or opening the text, so a
   rank, a step or a `#333333` grey is not an issue). A task that names one, or recalls turns that did,
   ends its block with `Known: o/r#12 (3 turns, files nav.rs) · @octocat (2
-  turns)`, at most three, fewer when the budget is tight, and the pane's
+  turns)`, and an issue leads with what was last SAID of it, from the newest
+  turn that puts a status word beside it ("fixes #12", "o/r#12 was merged"):
+  `o/r#12 (said closed 2d ago, 3 turns, …)` — what was said, not GitHub's
+  truth, and a later "reopened" supersedes it; at most three, fewer when the budget is tight, and the pane's
   `context:` line names them: `recalled 2 turns from 3d ago · knows o/r#12,
   @octocat`. `@claude`, `@codex`, `@smith` and crew's other routing words are
   engines, not people. Memory recorded before this learns its entities the

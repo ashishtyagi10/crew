@@ -9,6 +9,9 @@ use super::extract::entities;
 use super::graph::Graph;
 use super::node::{Kind, NodeId};
 
+#[path = "said.rs"]
+mod said;
+
 /// What opens the line; `block::cut` takes it away with the rest.
 pub(crate) const KNOWN: &str = "Known: ";
 /// Entities named on the line.
@@ -25,7 +28,13 @@ fn is_entity(k: Kind) -> bool {
 /// entities as fit, [`MAX`] down to one. Named ones first (the task said it), then the ones the recalled
 /// turns linked, most-linked first. A repo is dropped when one of its issues
 /// is listed: the issue already says it.
-pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId], left: usize) -> Option<String> {
+pub(crate) fn line(
+    g: &Graph,
+    text: &str,
+    turns: &[NodeId],
+    left: usize,
+    now: u64,
+) -> Option<String> {
     let mut ids: Vec<NodeId> = entities::find_in(text, g.own.as_deref())
         .iter()
         .filter_map(|e| g.find(e.kind, &e.key))
@@ -54,7 +63,7 @@ pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId], left: usize) -> Opti
     });
     let parts: Vec<String> = ids
         .iter()
-        .filter_map(|id| describe(g, *id))
+        .filter_map(|id| describe(g, *id, now))
         .take(MAX)
         .collect();
     (1..=parts.len()).rev().find_map(|n| {
@@ -73,9 +82,10 @@ pub(crate) fn names(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// `name (3 turns, files nav.rs, linecap.rs)`: how many turns joined to the
+/// `name (said closed 2d ago, 3 turns, files nav.rs)`: for an issue what was
+/// last said of it, then how many turns joined to the
 /// entity and the files those turns touched most.
-fn describe(g: &Graph, id: NodeId) -> Option<String> {
+fn describe(g: &Graph, id: NodeId, now: u64) -> Option<String> {
     let name = g.node(id)?.text.clone();
     let turns: Vec<NodeId> = g
         .neighbors(id)
@@ -94,7 +104,11 @@ fn describe(g: &Graph, id: NodeId) -> Option<String> {
     let mut files: Vec<(String, usize)> = files.into_iter().collect();
     files.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let names: Vec<String> = files.into_iter().take(FILES).map(|(f, _)| f).collect();
-    let mut what = vec![count(turns.len(), "turn")];
+    let mut what: Vec<String> = Vec::new();
+    if g.node(id)?.kind == Kind::Issue {
+        what.extend(said::of(g, id, now));
+    }
+    what.push(count(turns.len(), "turn"));
     if !names.is_empty() {
         what.push(format!("files {}", names.join(", ")));
     }
