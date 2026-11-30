@@ -26,7 +26,7 @@ fn is_entity(k: Kind) -> bool {
 /// turns linked, most-linked first. A repo is dropped when one of its issues
 /// is listed: the issue already says it.
 pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId], left: usize) -> Option<String> {
-    let mut ids: Vec<NodeId> = entities::find(text)
+    let mut ids: Vec<NodeId> = entities::find_in(text, g.own.as_deref())
         .iter()
         .filter_map(|e| g.find(e.kind, &e.key))
         .collect();

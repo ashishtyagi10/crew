@@ -3528,7 +3528,9 @@ and a typo gets a **did-you-mean** suggestion):
   It also types what a turn names: `@handle`s and emails become `person`
   nodes, `owner/repo#12` and github.com issue or PR URLs become `issue` nodes
   joined (`of`) to a `repo` node (a bare `a/b` is a path, never a repo, and a
-  bare `#12` is nothing). A task that names one, or recalls turns that did,
+  bare `#12` is nothing unless the project's own GitHub repo is known — read
+  from `.git/config`'s `origin` (or only remote), worktrees included, never by
+  running `git` — when it means `own/repo#12`). A task that names one, or recalls turns that did,
   ends its block with `Known: o/r#12 (3 turns, files nav.rs) · @octocat (2
   turns)`, at most three, the first thing a tight budget drops. Older builds
   skip the new kinds on load.
