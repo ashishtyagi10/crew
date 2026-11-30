@@ -78,7 +78,10 @@ impl CrewApp {
             .confirm_close
             .then(|| self.busy_what(idx))
             .flatten();
-        let id = self.panes.get(idx).map_or(0, |p: &Pane| arm_key(p.born_ms, idx));
+        let id = self
+            .panes
+            .get(idx)
+            .map_or(0, |p: &Pane| arm_key(p.born_ms, idx));
         let now = Instant::now();
         if close_decision(busy.is_some(), self.close_armed, id, now) == CloseCall::Arm {
             if let Some((what, agent)) = busy {

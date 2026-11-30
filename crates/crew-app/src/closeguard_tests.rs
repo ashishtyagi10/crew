@@ -128,7 +128,10 @@ fn a_chat_whose_broker_dropped_closes_at_once() {
         c.connected = false;
     }
     app.request_close(0);
-    assert!(app.panes.is_empty(), "nothing is working, so nothing to confirm");
+    assert!(
+        app.panes.is_empty(),
+        "nothing is working, so nothing to confirm"
+    );
 }
 
 /// A pty whose program IS the pane's process (no foreground child) is idle.
