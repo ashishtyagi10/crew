@@ -8,6 +8,27 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.33
+
+**Copy mode, forks, MCP prompts and todos that run themselves.**
+
+Terminal:
+- Cmd+Shift+X (Alt+\ off a Mac) puts a terminal pane in copy mode: a keyboard caret moves with h/j/k/l, by word, to line ends, by half pages and to the top or bottom of the scrollback; v, V and Ctrl+V select characters, lines or a block, and y copies and leaves. Esc or q leaves without copying, and the pane's last row says `COPY` while it is on.
+- zsh panes now mark where each prompt, command and output begins, so copying the last command's output and the exit marks work even when your prompt (starship, for one) sends no marks. It works alongside oh-my-zsh, starship and powerlevel10k, steps aside for a shell that already sends marks, and never edits your files. Turn it off with the `shell_integration` setting (also in Settings).
+
+Agent smith:
+- On the Ctrl+B rewind list, `f` forks the conversation instead: a new smith pane opens with the conversation up to the picked message and that message in its composer. The original pane is untouched, both work on the same files, and the fork keeps the original's approval mode.
+- Smith can pin a decision or constraint as one short line (up to 12). Pinned lines reach the model word for word even after the conversation is summarised, come back when you pick up where you left off, and show as a quiet `◆ decided:` row. `/clear` drops them.
+
+Todo:
+- A new todo typed in the todo pane with an `@project` now runs itself: it waits up to 20 s for its GitHub issue, then starts an agent in the project asking for a pull request that says `Fixes #N`, so merging it closes the issue. One run per project at a time; a busy agent keeps the row queued and says why it waits. `/todo auto off` stops it and `/todo auto on` starts it again.
+
+MCP:
+- Prompts offered by an MCP server run as `/<server>:<prompt>`, with words or `key=value` filling its arguments. A missing required argument gets a one-line usage note, `/help` lists them once the server is connected, and a skill of the same name wins.
+
+Accessibility:
+- Screen readers (VoiceOver, Narrator, Orca) can now read crew: the window, each pane by its nav name, and the focused pane's visible text. It is read-only for now and costs nothing unless a screen reader is running.
+
 ## 0.30.32
 
 **Find in scrollback, rewind, a spend cap and headless crew exec.**
