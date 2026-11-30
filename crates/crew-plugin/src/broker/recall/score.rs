@@ -126,12 +126,15 @@ pub(crate) fn activate(g: &Graph, text: &str) -> HashMap<NodeId, f32> {
     score
 }
 
-/// What a node passes on as it is walked through: a word its [`rarity`], on
-/// every hop, and anything else all of it. A path is specific by itself (two
+/// What a node passes on as it is walked through: a word, person, repo or
+/// issue its [`rarity`], on every hop (an entity on three hundred turns says
+/// as little as `test` does, and an issue's `of` hop to its repo must not
+/// pull the repo's whole history), and anything else all of it. A path is specific by itself (two
 /// turns naming `crates/crew-hive/src/pricing.rs` share far more than two
 /// saying `test`), and a turn has a handful of edges, never hundreds.
 fn passes(g: &Graph, id: NodeId, memo: &mut HashMap<NodeId, f32>) -> f32 {
-    if g.node(id).map(|n| n.kind) != Some(Kind::Topic) {
+    let damped = |k| matches!(k, Kind::Topic | Kind::Person | Kind::Repo | Kind::Issue);
+    if !g.node(id).is_some_and(|n| damped(n.kind)) {
         return 1.0;
     }
     *memo.entry(id).or_insert_with(|| rarity(turns_of(g, id)))
@@ -147,3 +150,7 @@ fn turns_of(g: &Graph, id: NodeId) -> usize {
 #[cfg(test)]
 #[path = "score_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "score_entities_tests.rs"]
+mod entities_tests;

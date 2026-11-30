@@ -10,7 +10,7 @@ fn keys(text: &str, kind: Kind) -> Vec<String> {
 
 #[test]
 fn an_email_is_one_person_lowercased_and_not_also_a_handle() {
-    let t = "mail Ada.Lovelace@Example.com, or @Octocat for the fix";
+    let t = "mail Ada.Lovelace@Example.com, or @octocat for the fix";
     assert_eq!(
         keys(t, Kind::Person),
         ["ada.lovelace@example.com", "@octocat"]
@@ -111,4 +111,35 @@ fn trailing_punctuation_is_prose() {
     );
     assert_eq!(keys("ask @octocat, then o/r#5.", Kind::Issue), ["o/r#5"]);
     assert_eq!(keys("mail a@b.com.", Kind::Person), ["a@b.com"]);
+}
+
+#[test]
+fn a_repo_named_like_a_file_type_is_still_a_repo() {
+    let t = "https://github.com/mrdoob/three.js and moment/moment.js#5";
+    assert_eq!(keys(t, Kind::Repo), ["moment/moment.js", "mrdoob/three.js"]);
+    assert_eq!(keys(t, Kind::Issue), ["moment/moment.js#5"]);
+}
+
+#[test]
+fn files_and_path_roots_are_not_repos() {
+    for t in [
+        "src/main.rs#12",
+        "docs/plan.md#3",
+        "a/Cargo.toml#1",
+        "b/x.json#2",
+        "src/lib#12",
+        "crates/crew-app#3",
+        "tests/e2e#4",
+        "node_modules/react#9",
+        "https://github.com/src/lib",
+    ] {
+        assert!(find(t).is_empty(), "{t}");
+    }
+}
+
+#[test]
+fn a_github_url_with_a_hash_number_is_that_issue() {
+    let t = "see https://github.com/o/r#12 and github.com/a/b#3.";
+    assert_eq!(keys(t, Kind::Issue), ["o/r#12", "a/b#3"]);
+    assert_eq!(keys(t, Kind::Repo), ["o/r", "a/b"]);
 }

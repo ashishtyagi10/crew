@@ -11,27 +11,11 @@ use crate::broker::recall::node::Kind;
 
 #[path = "ghrefs.rs"]
 mod ghrefs;
+#[path = "people.rs"]
+mod people;
 
 /// Entities returned per kind per side of a turn (see `extract::TOPICS_MAX`).
 pub(crate) const MAX: usize = 6;
-
-/// `@words` that are annotations or workflow tags, never a person.
-const NOT_PEOPLE: &[&str] = &[
-    "next",
-    "done",
-    "here",
-    "param",
-    "returns",
-    "return",
-    "override",
-    "derive",
-    "test",
-    "see",
-    "deprecated",
-    "author",
-    "since",
-    "throws",
-];
 
 /// One entity: its kind and match key (lowercased; a handle keeps its `@`,
 /// an issue is `owner/repo#N`).
@@ -66,57 +50,10 @@ pub(crate) fn find(text: &str) -> Vec<Found> {
     for key in ghrefs::repos(&cs) {
         add(Kind::Repo, key);
     }
-    for key in people(&cs) {
+    for key in people::find(&cs) {
         add(Kind::Person, key);
     }
     out
-}
-
-fn word(c: char) -> bool {
-    c.is_ascii_alphanumeric()
-}
-
-/// Emails and `@handles`, in order.
-fn people(cs: &[char]) -> Vec<String> {
-    let mut out = Vec::new();
-    for (i, _) in cs.iter().enumerate().filter(|(_, c)| **c == '@') {
-        if i > 0 && word(cs[i - 1]) {
-            out.extend(email(cs, i));
-        } else {
-            out.extend(handle(cs, i));
-        }
-    }
-    out
-}
-
-/// The email around the `@` at `at`, lowercased.
-fn email(cs: &[char], at: usize) -> Option<String> {
-    let local = |c: &char| word(*c) || "._%+-".contains(*c);
-    let start = (0..at).rev().take_while(|&j| local(&cs[j])).last()?;
-    let mut end = at + 1;
-    while end < cs.len() && (word(cs[end]) || cs[end] == '.' || cs[end] == '-') {
-        end += 1;
-    }
-    let s: String = cs[start..end].iter().collect();
-    let s = s.trim_end_matches(['.', '-']).to_lowercase();
-    let tld = s.rsplit_once('.')?.1;
-    let ok = s.split_once('@').is_some_and(|(_, d)| d.contains('.')) && tld.len() >= 2;
-    (ok && tld.chars().all(|c| c.is_ascii_alphabetic())).then_some(s)
-}
-
-/// The GitHub-style `@handle` at `at`, keyed with its `@`, lowercased.
-fn handle(cs: &[char], at: usize) -> Option<String> {
-    let run: String = cs[at + 1..]
-        .iter()
-        .take_while(|c| word(**c) || **c == '-')
-        .collect();
-    let next = cs.get(at + 1 + run.chars().count()).copied();
-    // `@types/node`, `@scope.pkg`: a package scope, not a person.
-    let scope = next == Some('/')
-        || (next == Some('.') && cs.get(at + 2 + run.len()).is_some_and(|c| word(*c)));
-    let h = run.trim_end_matches('-').to_lowercase();
-    let fits = !h.is_empty() && h.len() <= 39 && !h.starts_with('-') && run.len() <= 39;
-    (fits && !scope && !NOT_PEOPLE.contains(&h.as_str())).then(|| format!("@{h}"))
 }
 
 #[cfg(test)]

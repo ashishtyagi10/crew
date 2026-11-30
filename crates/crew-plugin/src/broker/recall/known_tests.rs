@@ -74,7 +74,7 @@ fn entities_the_recalled_turns_link_are_named_without_the_task_saying_them() {
 }
 
 #[test]
-fn at_most_three_entities_and_a_tight_budget_drops_the_line_first() {
+fn at_most_three_entities_and_a_tight_budget_shortens_the_line_first() {
     let mut r = fixture();
     r.record("ping @a @b @c @d about trinverse/jessi#12 nav.rs", "ok");
     let b = block(&r.g, "trinverse/jessi#12", &[], NOW, 1024)
@@ -86,7 +86,11 @@ fn at_most_three_entities_and_a_tight_budget_drops_the_line_first() {
     let tight = block(&r.g, "trinverse/jessi#12", &[], NOW, full - 1)
         .expect("a recall")
         .text;
-    assert!(!tight.contains("Known:"), "{tight}");
+    let short = tight.lines().last().unwrap();
+    assert!(
+        short.starts_with("Known:") && short.matches(" (").count() < 3,
+        "{tight}"
+    );
     assert!(tight.chars().count() < full - 1, "{tight}");
     assert!(tight.contains("- "), "the turns survive the cut");
 }
@@ -109,4 +113,22 @@ fn cut_takes_the_known_line_with_the_block() {
         super::super::block::cut(&prompt).as_deref(),
         Some("CARD\n\nthe task")
     );
+}
+
+#[test]
+fn a_line_too_long_for_the_budget_is_built_from_fewer_entities_not_dropped() {
+    let mut r = Recall::default();
+    let (a, b, c) = ("a".repeat(30), "b".repeat(30), "c".repeat(30));
+    r.record(&format!("ping @{a} @{b} @{c} about nav.rs"), "ok");
+    let ask = format!("@{a} @{b} @{c}");
+    let width =
+        |left| line(&r.g, &ask, &[], left).map(|l| (l.chars().count(), l.matches(" (").count()));
+    let (full, n) = width(10_000).expect("a line");
+    assert_eq!(n, 3);
+    let (two, n) = width(full).expect("two fit");
+    assert_eq!(n, 2);
+    let (one, n) = width(two).expect("one fits");
+    assert_eq!(n, 1);
+    assert_eq!(width(one + 1).map(|w| w.1), Some(1));
+    assert_eq!(width(one), None, "not even one fits");
 }

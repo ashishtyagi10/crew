@@ -18,14 +18,35 @@ const NOT_OWNERS: &[&str] = &[
     "search",
     "collections",
 ];
-/// A `repo` ending like this is a file (`src/main.rs#12`), not a repo.
-const FILE_ENDS: &[&str] = &[
-    ".rs", ".md", ".toml", ".json", ".yml", ".yaml", ".txt", ".py", ".ts", ".tsx", ".js", ".sh",
+/// Path roots of a source tree: `src/lib` is a directory, not an owner.
+const PATH_ROOTS: &[&str] = &[
+    "src",
+    "crates",
+    "docs",
+    "lib",
+    "bin",
+    "scripts",
+    "tests",
+    "test",
+    "packages",
+    "app",
+    "assets",
+    "examples",
+    "target",
+    "build",
+    "dist",
+    "node_modules",
+    ".github",
 ];
+/// A `repo` ending like this is a file (`src/main.rs#12`), not a repo. Only
+/// the types a source tree names by `dir/file`: `three.js` is a real repo.
+const FILE_ENDS: &[&str] = &[".rs", ".md", ".toml", ".json"];
 
 fn owner_ok(o: &str) -> bool {
     let ok = !o.is_empty() && o.len() <= 39 && !o.starts_with('-') && !o.ends_with('-');
-    ok && o.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && !NOT_OWNERS.contains(&o)
+    let lo = o.to_lowercase();
+    let host = NOT_OWNERS.contains(&lo.as_str()) || PATH_ROOTS.contains(&lo.as_str());
+    ok && o.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && !host
 }
 
 fn repo_ok(r: &str) -> bool {
@@ -76,7 +97,8 @@ fn has(cs: &[char], at: usize, pat: &str) -> bool {
 /// `owner/repo` and where its URL path went on: after `github.com/`.
 fn url_repos(cs: &[char]) -> Vec<(String, usize)> {
     let mut out = Vec::new();
-    for i in (0..cs.len()).filter(|&i| has(cs, i, "github.com/")) {
+    // `github.com:o/r.git` is the ssh remote of the same repo.
+    for i in (0..cs.len()).filter(|&i| has(cs, i, "github.com/") || has(cs, i, "github.com:")) {
         if i > 0 && (cs[i - 1].is_ascii_alphanumeric() || cs[i - 1] == '.') {
             continue; // `notgithub.com`
         }
@@ -94,6 +116,10 @@ fn url_repos(cs: &[char]) -> Vec<(String, usize)> {
 pub(super) fn issues(cs: &[char]) -> Vec<String> {
     let mut out = Vec::new();
     for (key, end) in url_repos(cs) {
+        // `github.com/o/r#12` is the same issue, as GitHub shows it.
+        if cs.get(end) == Some(&'#') {
+            out.extend(digits(cs, end + 1).map(|(n, _)| format!("{key}#{n}")));
+        }
         for kind in ["/issues/", "/pull/"] {
             if has(cs, end, kind) {
                 out.extend(digits(cs, end + kind.len()).map(|(n, _)| format!("{key}#{n}")));

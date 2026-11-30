@@ -127,3 +127,33 @@ fn a_line_of_a_kind_this_build_does_not_know_is_skipped_alone() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn compaction_drops_an_issue_and_repo_whose_turns_were_all_pruned() {
+    let dir = temp("entities");
+    let path = path_at(&dir);
+    let mut r = crate::broker::recall::Recall::default();
+    r.record("look at o/r#12 and @ann", "ok");
+    assert_eq!(r.g.count(Kind::Issue) + r.g.count(Kind::Repo), 2);
+    let mut g = r.g;
+    for i in 1..=(TURNS_KEPT + 5) as u64 {
+        let turn = g.touch(Kind::Turn, &format!("f{i}"), "filler", u64::MAX / 2 + i);
+        let t = g.touch(Kind::Topic, "swarm", "swarm", i);
+        g.link(turn, t, Rel::Mentions);
+    }
+    let line = codec::node_line(&Node {
+        kind: Kind::Topic,
+        key: "swarm".into(),
+        text: "swarm".into(),
+        hits: 1,
+        last_ms: 1,
+    });
+    append(&path, &vec![line; 4001]);
+    assert!(compact_if_needed(&path, &mut g));
+    for k in [Kind::Issue, Kind::Repo, Kind::Person] {
+        assert_eq!(g.count(k), 0, "{k} outlived its turns");
+        assert_eq!(load(&path).count(k), 0, "{k} on disk");
+    }
+    assert!(g.edges().iter().all(|e| e.rel != Rel::Of));
+    std::fs::remove_dir_all(&dir).ok();
+}

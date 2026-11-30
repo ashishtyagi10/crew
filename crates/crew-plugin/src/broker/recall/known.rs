@@ -20,11 +20,12 @@ fn is_entity(k: Kind) -> bool {
     matches!(k, Kind::Person | Kind::Repo | Kind::Issue)
 }
 
-/// The line for `text` and the turns it recalled, or `None` when no entity is
-/// in play. Named ones first (the task said it), then the ones the recalled
+/// The line for `text` and the turns it recalled that is under `left` chars,
+/// or `None` when no entity is in play or not even one fits. It names as many
+/// entities as fit, [`MAX`] down to one. Named ones first (the task said it), then the ones the recalled
 /// turns linked, most-linked first. A repo is dropped when one of its issues
 /// is listed: the issue already says it.
-pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId]) -> Option<String> {
+pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId], left: usize) -> Option<String> {
     let mut ids: Vec<NodeId> = entities::find(text)
         .iter()
         .filter_map(|e| g.find(e.kind, &e.key))
@@ -53,10 +54,13 @@ pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId]) -> Option<String> {
     });
     let parts: Vec<String> = ids
         .iter()
-        .take(MAX)
         .filter_map(|id| describe(g, *id))
+        .take(MAX)
         .collect();
-    (!parts.is_empty()).then(|| format!("{KNOWN}{}", parts.join(" \u{b7} ")))
+    (1..=parts.len()).rev().find_map(|n| {
+        let line = format!("{KNOWN}{}", parts[..n].join(" \u{b7} "));
+        (line.chars().count() < left).then_some(line)
+    })
 }
 
 /// `name (3 turns, files nav.rs, linecap.rs)`: how many turns joined to the

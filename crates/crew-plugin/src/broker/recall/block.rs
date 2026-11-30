@@ -109,7 +109,7 @@ pub(crate) fn block(
     // Last in, so first out of a tight budget: the entities are a pointer,
     // the turns and files above are the content.
     let ids: Vec<_> = hits.iter().map(|h| h.id).collect();
-    let known = known::line(g, text, &ids).filter(|l| l.chars().count() < left);
+    let known = known::line(g, text, &ids, left);
     lines.extend(known);
     Some(Recalled {
         text: format!("{HEAD}\n{}", lines.join("\n")),
