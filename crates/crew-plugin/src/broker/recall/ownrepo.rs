@@ -42,13 +42,11 @@ pub(crate) fn from_config(text: &str) -> Option<String> {
                 .and_then(|_| line[9..].strip_suffix("\"]"));
             cur = name.map(str::to_owned);
         } else if let (Some(name), Some((k, v))) = (&cur, line.split_once('=')) {
-            let v = v
-                .split(" #")
-                .next()
-                .unwrap_or(v)
-                .split(" ;")
-                .next()
-                .unwrap_or(v);
+            // A comment starts at ` #`/` ;` (or a tab before either).
+            let cut = v
+                .char_indices()
+                .find(|&(k, c)| (c == '#' || c == ';') && k > 0 && v[..k].ends_with([' ', '\t']));
+            let v = cut.map_or(v, |(k, _)| &v[..k]);
             let v = v.trim().trim_matches('"');
             if k.trim().eq_ignore_ascii_case("url") && !remotes.iter().any(|(n, _)| n == name) {
                 remotes.push((name.clone(), v.to_owned()));
@@ -64,13 +62,16 @@ pub(crate) fn from_config(text: &str) -> Option<String> {
 
 /// `owner/repo` of a github.com remote URL, any of its spellings.
 pub(crate) fn from_url(url: &str) -> Option<String> {
+    let scheme = url.contains("://");
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let rest = rest.split_once('@').map_or(rest, |(_, r)| r);
     let rest = rest.strip_prefix("www.").unwrap_or(rest);
     let path = rest.strip_prefix("github.com")?;
-    // `:443/` or `:22/` is a port, not an owner.
+    // `:443/` or `:22/` is a port, not an owner — only with a scheme: in
+    // `git@github.com:1234/repo` the digits are an all-digit owner.
     let port = path
         .strip_prefix(':')
+        .filter(|_| scheme)
         .map(|p| p.trim_start_matches(|c: char| c.is_ascii_digit()))
         .filter(|p| p.len() + 1 < path.len() && p.starts_with('/'));
     let path = port.unwrap_or(path);
@@ -85,12 +86,12 @@ pub(crate) fn from_url(url: &str) -> Option<String> {
 /// joined to one made-up issue.
 const CUES: &[&str] = &[
     "fix", "fixes", "fixed", "close", "closes", "closed", "resolve", "resolves", "resolved", "see",
-    "issue", "issues", "pr", "prs", "pull", "ref", "refs", "re", "and", "or", "in", "on",
+    "issue", "issues", "pr", "prs", "pull", "ref", "refs", "re", "and", "or",
 ];
 
 /// `own#N` for each bare `#N` in `cs`: at the very start, inside `(#N)` (the
-/// merge-title form), or after a cue word; 1–6 digits, no leading zero, not
-/// a decimal (`#12.5`). `o/r#5`, `C#` and `&#39;` are not it. First-seen order.
+/// merge-title form), or after a cue word; 1–5 digits (six is a grey,
+/// `#333333`), no leading zero, not a decimal (`#12.5`). `o/r#5`, `C#` and `&#39;` are not it. First-seen order.
 pub(crate) fn bare(cs: &[char], own: &str) -> Vec<String> {
     let mut out = Vec::new();
     for i in (0..cs.len()).filter(|&i| cs[i] == '#') {
@@ -100,25 +101,37 @@ pub(crate) fn bare(cs: &[char], own: &str) -> Vec<String> {
         };
         let decimal =
             cs.get(end) == Some(&'.') && cs.get(end + 1).is_some_and(char::is_ascii_digit);
-        if n.len() <= 6 && !n.starts_with('0') && !decimal {
+        if n.len() <= 5 && !n.starts_with('0') && !decimal {
             out.push(format!("{own}#{n}"));
         }
     }
     out
 }
 
-/// Whether the word before the `#` at `i` (one space between) is a cue.
+/// Whether the word before the `#` at `i` (whitespace between) is a cue, or
+/// the `#` continues a list: "fix #12, #13".
 fn cued(cs: &[char], i: usize) -> bool {
     if i < 2 || !cs[i - 1].is_whitespace() {
         return false;
     }
-    let end = i - 1;
+    let mut end = i - 1;
+    while end > 0 && cs[end - 1].is_whitespace() {
+        end -= 1;
+    }
+    if end > 0 && cs[end - 1] == ',' {
+        let num = (0..end - 1).rev().find(|&k| !cs[k].is_ascii_digit());
+        return num.is_some_and(|k| cs[k] == '#' && k + 1 < end - 1);
+    }
+    // "Fixes: #12" — the colon belongs to the word.
+    if end > 0 && cs[end - 1] == ':' {
+        end -= 1;
+    }
     let start = (0..end)
         .rev()
         .find(|&k| !cs[k].is_alphabetic())
         .map_or(0, |k| k + 1);
     let word: String = cs[start..end].iter().collect::<String>().to_lowercase();
-    CUES.contains(&word.trim_end_matches(':'))
+    CUES.contains(&word.as_str())
 }
 
 #[cfg(test)]

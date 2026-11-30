@@ -17,6 +17,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 mod ask;
+mod backfill;
 mod block;
 mod codec;
 mod doctor;
@@ -83,6 +84,7 @@ impl Recall {
             on,
             ..Self::default()
         }
+        .backfilled()
     }
 
     #[cfg(test)]

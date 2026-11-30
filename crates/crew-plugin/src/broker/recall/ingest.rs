@@ -65,7 +65,13 @@ impl Recall {
     /// The people, repos and issues either side named: each joined to the
     /// turn, each issue to its repo. Found per side so a long answer cannot
     /// crowd out what was asked, and written once however many sides say it.
-    fn record_entities(&mut self, w: &mut Writer, turn: NodeId, now: u64, sides: [&str; 2]) {
+    pub(super) fn record_entities(
+        &mut self,
+        w: &mut Writer,
+        turn: NodeId,
+        now: u64,
+        sides: [&str; 2],
+    ) {
         let own = self.g.own.clone();
         let mut seen: Vec<extract::entities::Found> = Vec::new();
         for f in sides
@@ -162,6 +168,9 @@ impl Writer {
     }
 
     pub(super) fn flush(self, r: &mut Recall) {
+        if self.lines.is_empty() {
+            return; // nothing appended, so nothing can have outgrown the log
+        }
         super::store::append(&r.path, &self.lines);
         if super::store::compact_if_needed(&r.path, &mut r.g) {
             r.prev = None; // ids were renumbered: the old one names another node
