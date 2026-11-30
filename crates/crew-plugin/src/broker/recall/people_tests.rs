@@ -59,6 +59,9 @@ fn leading_punctuation_is_trimmed_from_the_local_part() {
 #[test]
 fn decorators_at_rules_and_channel_pings_are_not_handles() {
     for w in [
+        "claude",
+        "codex",
+        "smith",
         "Component",
         "Entity",
         "State",

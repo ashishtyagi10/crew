@@ -4,6 +4,23 @@
 /// `@words` that are annotations, decorators, at-rules or channel pings,
 /// never a person.
 const NOT_PEOPLE: &[&str] = &[
+    // crew's own routing words: `@claude <task>` names an engine, not a person
+    // (19 of 37 turns in crew's own log on 2026-11-30).
+    "claude",
+    "codex",
+    "gemini",
+    "smith",
+    "crew",
+    "qwen",
+    "deepseek",
+    "nvidia",
+    "ollama",
+    "openai",
+    "anthropic",
+    "grok",
+    "agent",
+    "all",
+    "swarm",
     "next",
     "done",
     "here",

@@ -109,11 +109,11 @@ fn keys(text: &str, own: Option<&str>, kind: Kind) -> Vec<String> {
 
 #[test]
 fn a_bare_number_is_an_issue_only_when_the_project_has_a_repo() {
-    let t = "fix #12 (#7), see #3.";
+    let t = "Fixes: #12 (#7), see  #3, #4.";
     assert!(keys(t, None, Kind::Issue).is_empty());
     assert_eq!(
         keys(t, Some("own/repo"), Kind::Issue),
-        ["own/repo#12", "own/repo#7", "own/repo#3"]
+        ["own/repo#12", "own/repo#7", "own/repo#3", "own/repo#4"]
     );
     assert_eq!(keys(t, Some("own/repo"), Kind::Repo), ["own/repo"]);
     assert_eq!(
@@ -140,6 +140,10 @@ fn entities_html_sharps_and_headings_are_not_issues() {
         "fix #012",
         "fix #12.5",
         "closes #1234567",
+        "now on #3 of 5",
+        "in #2",
+        "#111111 and #222222",
+        "fix #333333",
     ] {
         assert!(keys(t, own, Kind::Issue).is_empty(), "{t}");
     }
@@ -155,7 +159,9 @@ fn a_port_and_a_quoted_or_commented_url_still_name_the_repo() {
         from_url("https://github.com:443/own/repo").as_deref(),
         Some("own/repo")
     );
-    let cfg = "[Remote \"origin\"]\n\tURL = \"git@github.com:own/repo.git\" # mine\n";
+    let digits = from_url("git@github.com:1234/repo.git");
+    assert_eq!(digits.as_deref(), Some("1234/repo"), "an all-digit owner");
+    let cfg = "[Remote \"origin\"]\n\tURL = \"git@github.com:own/repo.git\"\t# mine\n";
     assert_eq!(from_config(cfg).as_deref(), Some("own/repo"));
 }
 
