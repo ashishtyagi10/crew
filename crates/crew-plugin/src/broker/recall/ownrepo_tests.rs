@@ -109,7 +109,7 @@ fn keys(text: &str, own: Option<&str>, kind: Kind) -> Vec<String> {
 
 #[test]
 fn a_bare_number_is_an_issue_only_when_the_project_has_a_repo() {
-    let t = "fix #12 (#7), then #3.";
+    let t = "fix #12 (#7), see #3.";
     assert!(keys(t, None, Kind::Issue).is_empty());
     assert_eq!(
         keys(t, Some("own/repo"), Kind::Issue),
@@ -134,9 +134,29 @@ fn entities_html_sharps_and_headings_are_not_issues() {
         "#12abc",
         "#12345678",
         "x#",
+        "the #1 cause",
+        "step #2 then",
+        "color: #000000",
+        "fix #012",
+        "fix #12.5",
+        "closes #1234567",
     ] {
         assert!(keys(t, own, Kind::Issue).is_empty(), "{t}");
     }
+}
+
+#[test]
+fn a_port_and_a_quoted_or_commented_url_still_name_the_repo() {
+    assert_eq!(
+        from_url("ssh://git@github.com:22/own/repo.git").as_deref(),
+        Some("own/repo")
+    );
+    assert_eq!(
+        from_url("https://github.com:443/own/repo").as_deref(),
+        Some("own/repo")
+    );
+    let cfg = "[Remote \"origin\"]\n\tURL = \"git@github.com:own/repo.git\" # mine\n";
+    assert_eq!(from_config(cfg).as_deref(), Some("own/repo"));
 }
 
 #[test]
