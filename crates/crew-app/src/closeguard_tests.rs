@@ -58,6 +58,7 @@ fn busy_chat_app() -> CrewApp {
     let mut p = tests_chat_pane();
     if let PaneContent::Chat(c) = &mut p.content {
         c.awaiting = true;
+        c.connected = true;
     }
     app.panes.push(p);
     app
@@ -104,10 +105,12 @@ fn the_setting_off_closes_a_busy_pane_at_once() {
 fn closing_a_second_busy_pane_rearms_for_it() {
     let _g = crate::app::theme_test_guard();
     let mut app = busy_chat_app();
+    // Same birth millisecond, as a session restore spawns them.
     let mut b = tests_chat_pane();
-    b.born_ms += 1;
+    b.born_ms = app.panes[0].born_ms;
     if let PaneContent::Chat(c) = &mut b.content {
         c.awaiting = true;
+        c.connected = true;
     }
     app.panes.push(b);
     app.request_close(0);
@@ -115,6 +118,17 @@ fn closing_a_second_busy_pane_rearms_for_it() {
     assert_eq!(app.panes.len(), 2, "pane 1's press did not confirm pane 0");
     app.request_close(1);
     assert_eq!(app.panes.len(), 1);
+}
+
+#[test]
+fn a_chat_whose_broker_dropped_closes_at_once() {
+    let _g = crate::app::theme_test_guard();
+    let mut app = busy_chat_app();
+    if let PaneContent::Chat(c) = &mut app.panes[0].content {
+        c.connected = false;
+    }
+    app.request_close(0);
+    assert!(app.panes.is_empty(), "nothing is working, so nothing to confirm");
 }
 
 /// A pty whose program IS the pane's process (no foreground child) is idle.

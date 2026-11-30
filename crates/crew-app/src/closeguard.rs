@@ -40,6 +40,14 @@ pub(crate) fn close_decision(
     }
 }
 
+/// The arm's key for pane `idx`. `born_ms` alone collides when one loop
+/// spawns several panes (session restore), and then a press on B confirmed
+/// A's arm; the index breaks the tie. An index that shifts in between only
+/// re-arms, which fails safe.
+pub(crate) fn arm_key(born_ms: u64, idx: usize) -> u64 {
+    born_ms.wrapping_mul(1024).wrapping_add((idx % 1024) as u64)
+}
+
 /// The prompt: names the program (or agent) the close would end.
 pub(crate) fn close_prompt(what: &str, agent: bool) -> String {
     let how = if agent { "working" } else { "still running" };
@@ -55,7 +63,9 @@ impl CrewApp {
                 let name = self.procnames.name(pid);
                 Some((name.unwrap_or_else(|| "its program".into()), false))
             }
-            PaneContent::Chat(c) if c.is_busy() => Some(("smith".into(), true)),
+            // A dropped broker leaves a chat "busy" with nothing working.
+            PaneContent::Chat(c) if c.is_busy() && c.connected => Some(("smith".into(), true)),
+            PaneContent::Swarm(s) if s.is_busy() => Some(("the swarm".into(), true)),
             _ => None,
         }
     }
@@ -68,7 +78,7 @@ impl CrewApp {
             .confirm_close
             .then(|| self.busy_what(idx))
             .flatten();
-        let id = self.panes.get(idx).map_or(0, |p: &Pane| p.born_ms);
+        let id = self.panes.get(idx).map_or(0, |p: &Pane| arm_key(p.born_ms, idx));
         let now = Instant::now();
         if close_decision(busy.is_some(), self.close_armed, id, now) == CloseCall::Arm {
             if let Some((what, agent)) = busy {
