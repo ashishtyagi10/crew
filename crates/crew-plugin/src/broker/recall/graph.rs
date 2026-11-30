@@ -26,6 +26,10 @@ pub(crate) struct Graph {
     index: HashMap<(Kind, String), NodeId>,
     /// Per node, the positions in `edges` it is an end of, in edge order.
     adj: Vec<Vec<usize>>,
+    /// The project's own `owner/repo` (see `ownrepo`), which a bare `#12`
+    /// means. Lives here, not on `Recall`, because scoring and the `Known:`
+    /// line are handed the graph and nothing else.
+    pub(crate) own: Option<String>,
 }
 
 impl Graph {

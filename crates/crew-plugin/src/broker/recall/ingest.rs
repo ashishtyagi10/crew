@@ -66,8 +66,12 @@ impl Recall {
     /// turn, each issue to its repo. Found per side so a long answer cannot
     /// crowd out what was asked, and written once however many sides say it.
     fn record_entities(&mut self, w: &mut Writer, turn: NodeId, now: u64, sides: [&str; 2]) {
+        let own = self.g.own.clone();
         let mut seen: Vec<extract::entities::Found> = Vec::new();
-        for f in sides.iter().flat_map(|s| extract::entities::find(s)) {
+        for f in sides
+            .iter()
+            .flat_map(|s| extract::entities::find_in(s, own.as_deref()))
+        {
             if seen.contains(&f) {
                 continue;
             }

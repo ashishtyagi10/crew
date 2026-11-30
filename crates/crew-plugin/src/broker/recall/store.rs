@@ -49,6 +49,14 @@ pub(crate) fn load(path: &Path) -> Graph {
     g
 }
 
+/// The graph for the project at `base`: its log replayed, and its own repo
+/// read once from `.git/config` (no process, no network).
+pub(crate) fn open(base: &Path, path: &Path) -> Graph {
+    let mut g = load(path);
+    g.own = super::extract::entities::ownrepo::of(base);
+    g
+}
+
 /// Append records, best-effort: a memory that cannot be written must never
 /// break the turn that produced it.
 pub(crate) fn append(path: &Path, lines: &[String]) {

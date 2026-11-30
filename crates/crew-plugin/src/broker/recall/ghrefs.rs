@@ -59,7 +59,7 @@ fn repo_ok(r: &str) -> bool {
 }
 
 /// `owner/repo` lowercased, or `None` when either half is not a name.
-fn pair(owner: &str, repo: &str) -> Option<String> {
+pub(super) fn pair(owner: &str, repo: &str) -> Option<String> {
     let repo = repo
         .strip_suffix(".git")
         .unwrap_or(repo)
@@ -77,7 +77,7 @@ fn segment(cs: &[char], at: usize) -> (String, usize) {
     (s, at + n)
 }
 
-fn digits(cs: &[char], at: usize) -> Option<(String, usize)> {
+pub(super) fn digits(cs: &[char], at: usize) -> Option<(String, usize)> {
     let d: String = cs
         .get(at..)?
         .iter()

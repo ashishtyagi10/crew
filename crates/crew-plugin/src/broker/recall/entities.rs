@@ -11,6 +11,8 @@ use crate::broker::recall::node::Kind;
 
 #[path = "ghrefs.rs"]
 mod ghrefs;
+#[path = "ownrepo.rs"]
+pub(crate) mod ownrepo;
 #[path = "people.rs"]
 mod people;
 
@@ -32,7 +34,14 @@ pub(crate) fn repo_of(issue: &str) -> Option<&str> {
 
 /// Every entity in `text`, first-seen order, deduplicated, each kind capped.
 /// An issue is followed by its repo, so a caller can join the pair.
+#[cfg(test)]
 pub(crate) fn find(text: &str) -> Vec<Found> {
+    find_in(text, None)
+}
+
+/// [`find`] in a project whose own repo is `own`: a bare `#12` is then
+/// `own#12`.
+pub(crate) fn find_in(text: &str, own: Option<&str>) -> Vec<Found> {
     let cs: Vec<char> = text.chars().collect();
     let mut out: Vec<Found> = Vec::new();
     let mut add = |kind: Kind, key: String| {
@@ -45,6 +54,10 @@ pub(crate) fn find(text: &str) -> Vec<Found> {
         if let Some(r) = repo_of(&key) {
             add(Kind::Repo, r.to_owned());
         }
+        add(Kind::Issue, key);
+    }
+    for key in own.map(|o| ownrepo::bare(&cs, o)).unwrap_or_default() {
+        add(Kind::Repo, own.unwrap_or_default().to_owned());
         add(Kind::Issue, key);
     }
     for key in ghrefs::repos(&cs) {

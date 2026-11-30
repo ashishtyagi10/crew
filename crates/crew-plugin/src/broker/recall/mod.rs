@@ -73,7 +73,7 @@ impl Recall {
         let on = enabled(std::env::var("CREW_RECALL").ok().as_deref());
         let path = store::path_at(base);
         let g = if on {
-            store::load(&path)
+            store::open(base, &path)
         } else {
             Graph::default()
         };
