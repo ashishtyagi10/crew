@@ -3530,10 +3530,16 @@ and a typo gets a **did-you-mean** suggestion):
   joined (`of`) to a `repo` node (a bare `a/b` is a path, never a repo, and a
   bare `#12` is nothing unless the project's own GitHub repo is known — read
   from `.git/config`'s `origin` (or only remote), worktrees included, never by
-  running `git` — when it means `own/repo#12`). A task that names one, or recalls turns that did,
+  running `git` — when it means `own/repo#12`; only after a cue word such as
+  "fix #12", "see #3", "PR #40", inside `(#12)` or opening the text, so a
+  rank, a step or a `#333333` grey is not an issue). A task that names one, or recalls turns that did,
   ends its block with `Known: o/r#12 (3 turns, files nav.rs) · @octocat (2
-  turns)`, at most three, the first thing a tight budget drops. Older builds
-  skip the new kinds on load.
+  turns)`, at most three, fewer when the budget is tight, and the pane's
+  `context:` line names them: `recalled 2 turns from 3d ago · knows o/r#12,
+  @octocat`. `@claude`, `@codex`, `@smith` and crew's other routing words are
+  engines, not people. Memory recorded before this learns its entities the
+  first time it opens (a one-time, model-free read of the stored turns).
+  Older builds skip the new kinds on load.
   Since 0.22.48 it also remembers **what crew read**: an http(s) URL in a
   finished turn becomes a `page` node, so `- pages read: …` rides in the block
   and "what do you remember about X" answers with the sources, not only the

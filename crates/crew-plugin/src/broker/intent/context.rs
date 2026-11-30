@@ -52,6 +52,9 @@ pub(crate) struct ContextLine {
     /// cannot check: the run is carrying a paragraph from a session the user
     /// may not remember having, and the line is how they find out which one.
     pub(crate) recalled: Option<(usize, u64)>,
+    /// The people, repos and issues that recall named (`Known:`), so the
+    /// user sees WHO and WHAT the memory was about, not just how much.
+    pub(crate) knows: Vec<String>,
 }
 
 impl ContextLine {
@@ -70,11 +73,11 @@ impl ContextLine {
         // The same question the arm will ask, on the same text and the same
         // skip list, so the line cannot claim a recall the run does not get.
         let skip = crate::broker::thread::lock(&session.thread).asks();
-        let recalled = crate::broker::recall::lock(&session.recall)
-            .recalled(task, &skip)
-            .map(|r| (r.turns, r.oldest_ms));
+        let r = crate::broker::recall::lock(&session.recall).recalled(task, &skip);
+        let knows = r.as_ref().map(|r| r.knows.clone()).unwrap_or_default();
         ContextLine {
-            recalled,
+            recalled: r.map(|r| (r.turns, r.oldest_ms)),
+            knows,
             plan_first: crate::broker::planfirst::on(session),
             instructions: crate::broker::agentsmd::block()
                 .map(|(_, n)| n)
@@ -104,6 +107,9 @@ impl ContextLine {
                 plural(n, "turn"),
                 crate::broker::recall::ago_now(oldest_ms)
             ));
+            if !self.knows.is_empty() {
+                parts.push(format!("knows {}", self.knows.join(", ")));
+            }
         }
         if self.plan_first {
             parts.push("plan first".into());

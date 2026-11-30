@@ -63,6 +63,16 @@ pub(crate) fn line(g: &Graph, text: &str, turns: &[NodeId], left: usize) -> Opti
     })
 }
 
+/// The entity names on a `Known:` line, in order: what the pane's context
+/// line says, read back from the line itself so the two cannot disagree.
+pub(crate) fn names(line: &str) -> Vec<String> {
+    let body = line.strip_prefix(KNOWN).unwrap_or(line);
+    body.split(" \u{b7} ")
+        .filter_map(|p| p.split(" (").next())
+        .map(str::to_owned)
+        .collect()
+}
+
 /// `name (3 turns, files nav.rs, linecap.rs)`: how many turns joined to the
 /// entity and the files those turns touched most.
 fn describe(g: &Graph, id: NodeId) -> Option<String> {

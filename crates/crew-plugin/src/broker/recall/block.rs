@@ -38,6 +38,8 @@ pub(crate) struct Recalled {
     /// not part of the claim: the pane says how far back the MEMORY reached,
     /// and a count of paths would read like a promise the run touched them.
     pub oldest_ms: u64,
+    /// The names on the block's `Known:` line, for the pane to say.
+    pub knows: Vec<String>,
 }
 
 /// The block, or `None` when the graph has nothing to say about `text` — in
@@ -110,11 +112,13 @@ pub(crate) fn block(
     // the turns and files above are the content.
     let ids: Vec<_> = hits.iter().map(|h| h.id).collect();
     let known = known::line(g, text, &ids, left);
+    let knows = known.as_deref().map(known::names).unwrap_or_default();
     lines.extend(known);
     Some(Recalled {
         text: format!("{HEAD}\n{}", lines.join("\n")),
         turns: quoted,
         oldest_ms: oldest_ms.min(now_ms),
+        knows,
     })
 }
 

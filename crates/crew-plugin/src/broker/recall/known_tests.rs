@@ -62,6 +62,11 @@ fn the_block_ends_with_a_known_line_for_what_the_task_names() {
         "the repo repeats its issue: {last}"
     );
     assert_eq!(b.text.matches("Known:").count(), 1);
+    assert_eq!(
+        b.knows,
+        ["trinverse/jessi#12", "@octocat"],
+        "the pane says these"
+    );
 }
 
 #[test]
@@ -101,6 +106,7 @@ fn a_graph_without_entities_gets_no_known_line() {
     r.record("rename the linecap ratchet", "done in linecap.rs");
     let b = block(&r.g, "linecap", &[], NOW, 1024).expect("a recall");
     assert!(!b.text.contains("Known:"), "{}", b.text);
+    assert!(b.knows.is_empty());
 }
 
 #[test]
