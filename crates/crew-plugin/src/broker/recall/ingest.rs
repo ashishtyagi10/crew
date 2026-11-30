@@ -48,6 +48,7 @@ impl Recall {
             let id = w.node(self, Kind::Page, &u, &u, now);
             w.edge(self, turn, id, Rel::Mentions);
         }
+        self.record_entities(&mut w, turn, now, [asked, answered]);
         for (i, a) in topics.iter().take(CROSS_LINKED).enumerate() {
             for b in topics.iter().take(CROSS_LINKED).skip(i + 1) {
                 w.edge(self, *a, *b, Rel::With);
@@ -57,6 +58,28 @@ impl Recall {
             w.edge(self, prev, turn, Rel::Then);
         }
         w.flush(self);
+    }
+}
+
+impl Recall {
+    /// The people, repos and issues either side named: each joined to the
+    /// turn, each issue to its repo. Found per side so a long answer cannot
+    /// crowd out what was asked, and written once however many sides say it.
+    fn record_entities(&mut self, w: &mut Writer, turn: NodeId, now: u64, sides: [&str; 2]) {
+        let mut seen: Vec<extract::entities::Found> = Vec::new();
+        for f in sides.iter().flat_map(|s| extract::entities::find(s)) {
+            if seen.contains(&f) {
+                continue;
+            }
+            let id = w.node(self, f.kind, &f.key, &f.key, now);
+            w.edge(self, turn, id, Rel::Mentions);
+            let repo = extract::entities::repo_of(&f.key).filter(|_| f.kind == Kind::Issue);
+            if let Some(r) = repo {
+                let rid = w.node(self, Kind::Repo, r, r, now);
+                w.edge(self, id, rid, Rel::Of);
+            }
+            seen.push(f);
+        }
     }
 }
 

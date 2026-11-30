@@ -18,6 +18,12 @@ pub(crate) enum Kind {
     File,
     Page,
     Turn,
+    /// An email or `@handle`; key `@handle` or the address.
+    Person,
+    /// `owner/repo`, from a github.com URL or an `owner/repo#N`.
+    Repo,
+    /// `owner/repo#N`, an issue or a pull request.
+    Issue,
 }
 
 impl Kind {
@@ -27,6 +33,9 @@ impl Kind {
             Kind::File => "file",
             Kind::Page => "page",
             Kind::Turn => "turn",
+            Kind::Person => "person",
+            Kind::Repo => "repo",
+            Kind::Issue => "issue",
         }
     }
 
@@ -36,6 +45,9 @@ impl Kind {
             "file" => Some(Kind::File),
             "page" => Some(Kind::Page),
             "turn" => Some(Kind::Turn),
+            "person" => Some(Kind::Person),
+            "repo" => Some(Kind::Repo),
+            "issue" => Some(Kind::Issue),
             _ => None,
         }
     }
@@ -55,6 +67,8 @@ pub(crate) enum Rel {
     Mentions,
     Then,
     With,
+    /// An issue to its repo.
+    Of,
 }
 
 impl Rel {
@@ -63,6 +77,7 @@ impl Rel {
             Rel::Mentions => "mentions",
             Rel::Then => "then",
             Rel::With => "with",
+            Rel::Of => "of",
         }
     }
 
@@ -71,6 +86,7 @@ impl Rel {
             "mentions" => Some(Rel::Mentions),
             "then" => Some(Rel::Then),
             "with" => Some(Rel::With),
+            "of" => Some(Rel::Of),
             _ => None,
         }
     }

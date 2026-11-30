@@ -11,6 +11,8 @@
 #[path = "stopwords.rs"]
 mod stopwords;
 use stopwords::STOP;
+#[path = "entities.rs"]
+pub(super) mod entities;
 
 /// Topics returned per side of a turn. Enough to describe what it was about,
 /// few enough that one chatty turn cannot dominate the graph.

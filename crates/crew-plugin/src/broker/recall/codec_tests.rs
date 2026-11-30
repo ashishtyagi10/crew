@@ -63,7 +63,15 @@ fn a_node_line_missing_its_counters_still_loads_with_a_first_sighting() {
 fn every_kind_survives_the_round_trip_to_disk_and_back() {
     // A kind that cannot be read back is a kind that only exists until the
     // broker restarts — which is the one thing the graph is for.
-    for kind in [Kind::Topic, Kind::File, Kind::Page, Kind::Turn] {
+    for kind in [
+        Kind::Topic,
+        Kind::File,
+        Kind::Page,
+        Kind::Turn,
+        Kind::Person,
+        Kind::Repo,
+        Kind::Issue,
+    ] {
         let key = match kind {
             Kind::Page => "https://doc.rust-lang.org/std/",
             _ => "something",
@@ -74,5 +82,28 @@ fn every_kind_survives_the_round_trip_to_disk_and_back() {
         };
         assert_eq!(back.kind, kind, "{line}");
         assert_eq!(back.key, key, "{line}");
+    }
+}
+
+#[test]
+fn the_entity_kinds_and_of_round_trip_by_tag() {
+    let (issue, repo) = (node(Kind::Issue, "o/r#1"), node(Kind::Repo, "o/r"));
+    let e = Edge {
+        from: 0,
+        to: 1,
+        rel: Rel::Of,
+        weight: 1,
+    };
+    let line = edge_line(&e, &issue, &repo);
+    assert!(
+        line.contains("\"issue:o/r#1\"") && line.contains("\"r\":\"of\""),
+        "{line}"
+    );
+    let Some(Rec::Edge(f, t, rel, _)) = decode(&line) else {
+        panic!("{line}");
+    };
+    assert_eq!((f.0, t.0, rel), (Kind::Issue, Kind::Repo, Rel::Of));
+    for k in [Kind::Person, Kind::Repo, Kind::Issue] {
+        assert_eq!(Kind::parse(k.tag()), Some(k));
     }
 }

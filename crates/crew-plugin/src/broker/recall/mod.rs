@@ -24,6 +24,7 @@ mod extract;
 mod forget;
 mod graph;
 mod ingest;
+mod known;
 mod node;
 mod proposed;
 mod query;
@@ -34,10 +35,10 @@ mod score;
 mod store;
 
 pub(crate) use block::{ago, cut, Recalled, RECALL_CAP};
-pub(crate) use doctor::doctor_line;
+pub(crate) use doctor::{doctor_line, extras, Stats};
 
 use graph::Graph;
-use node::{Kind, NodeId};
+use node::NodeId;
 
 /// Chars of one answer kept in the graph. Much shorter than the thread's
 /// 3 KB: this is a reminder of what was concluded, and it is on disk forever.
@@ -82,16 +83,6 @@ impl Recall {
             on,
             ..Self::default()
         }
-    }
-
-    /// `(turns, topics, files, pages)` — `/doctor`'s counts.
-    pub(crate) fn stats(&self) -> (usize, usize, usize, usize) {
-        (
-            self.g.count(Kind::Turn),
-            self.g.count(Kind::Topic),
-            self.g.count(Kind::File),
-            self.g.count(Kind::Page),
-        )
     }
 
     #[cfg(test)]

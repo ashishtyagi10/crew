@@ -8,6 +8,7 @@
 use crate::broker::thread::clip_chars;
 
 use super::graph::Graph;
+use super::known::{self, KNOWN};
 use super::query;
 use super::ruled::RULED;
 
@@ -98,12 +99,18 @@ pub(crate) fn block(
     if !pages.is_empty() {
         let line = format!("- pages read: {}", pages.join(", "));
         if line.chars().count() < left {
+            left -= line.chars().count() + 1;
             lines.push(line);
         }
     }
     if lines.is_empty() {
         return None;
     }
+    // Last in, so first out of a tight budget: the entities are a pointer,
+    // the turns and files above are the content.
+    let ids: Vec<_> = hits.iter().map(|h| h.id).collect();
+    let known = known::line(g, text, &ids, left);
+    lines.extend(known);
     Some(Recalled {
         text: format!("{HEAD}\n{}", lines.join("\n")),
         turns: quoted,
@@ -127,7 +134,7 @@ pub(crate) fn cut(prompt: &str) -> Option<String> {
     let body = &prompt[at + HEAD.len() + 1..];
     let end: usize = body
         .split_inclusive('\n')
-        .take_while(|l| l.starts_with("- "))
+        .take_while(|l| l.starts_with("- ") || l.starts_with(KNOWN))
         .map(str::len)
         .sum();
     let after = body[end..].trim_start_matches('\n');

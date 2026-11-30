@@ -102,3 +102,58 @@ fn an_overgrown_log_is_pruned_and_rewritten_to_what_the_graph_now_holds() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_line_of_a_kind_this_build_does_not_know_is_skipped_alone() {
+    // What an older binary reads after a newer one wrote `decision` nodes:
+    // the node and every edge addressing it go, the rest of the graph stays.
+    let dir = temp("foreign");
+    let path = path_at(&dir);
+    append(&path, &dump(&seeded()));
+    let mut text = std::fs::read_to_string(&path).unwrap();
+    text.push_str("{\"t\":\"n\",\"k\":\"decision\",\"key\":\"d1\",\"x\":\"y\"}\n");
+    text.push_str(
+        "{\"t\":\"e\",\"f\":\"turn:1\",\"to\":\"decision:d1\",\"r\":\"mentions\",\"w\":1}\n",
+    );
+    text.push_str(
+        "{\"t\":\"e\",\"f\":\"turn:1\",\"to\":\"topic:swarm\",\"r\":\"binds\",\"w\":1}\n",
+    );
+    std::fs::write(&path, text).unwrap();
+    let g = load(&path);
+    assert_eq!(
+        (g.len(), g.edges().len()),
+        (3, 2),
+        "a foreign line cost more than itself"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn compaction_drops_an_issue_and_repo_whose_turns_were_all_pruned() {
+    let dir = temp("entities");
+    let path = path_at(&dir);
+    let mut r = crate::broker::recall::Recall::default();
+    r.record("look at o/r#12 and @ann", "ok");
+    assert_eq!(r.g.count(Kind::Issue) + r.g.count(Kind::Repo), 2);
+    let mut g = r.g;
+    for i in 1..=(TURNS_KEPT + 5) as u64 {
+        let turn = g.touch(Kind::Turn, &format!("f{i}"), "filler", u64::MAX / 2 + i);
+        let t = g.touch(Kind::Topic, "swarm", "swarm", i);
+        g.link(turn, t, Rel::Mentions);
+    }
+    let line = codec::node_line(&Node {
+        kind: Kind::Topic,
+        key: "swarm".into(),
+        text: "swarm".into(),
+        hits: 1,
+        last_ms: 1,
+    });
+    append(&path, &vec![line; 4001]);
+    assert!(compact_if_needed(&path, &mut g));
+    for k in [Kind::Issue, Kind::Repo, Kind::Person] {
+        assert_eq!(g.count(k), 0, "{k} outlived its turns");
+        assert_eq!(load(&path).count(k), 0, "{k} on disk");
+    }
+    assert!(g.edges().iter().all(|e| e.rel != Rel::Of));
+    std::fs::remove_dir_all(&dir).ok();
+}

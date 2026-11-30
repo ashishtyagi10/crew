@@ -36,6 +36,28 @@ impl Graph {
         // The edge lists now answer "is this node still linked?" per node,
         // where the old test scanned every edge for every node.
         self.reindex();
+        // An issue and its repo are joined to each other by `of`, so they
+        // are never edge-less while either stands; with no turn left to say
+        // them they are a rumour. Dropping one can strand the next, so repeat.
+        loop {
+            let stray: HashSet<NodeId> = self
+                .nodes()
+                .filter(|(id, n)| {
+                    matches!(n.kind, Kind::Person | Kind::Repo | Kind::Issue)
+                        && !self
+                            .neighbors(*id)
+                            .any(|(t, _)| self.node(t).is_some_and(|t| t.kind == Kind::Turn))
+                })
+                .map(|(id, _)| id)
+                .collect();
+            let before = self.edges.len();
+            self.edges
+                .retain(|e| !stray.contains(&e.from) && !stray.contains(&e.to));
+            if self.edges.len() == before {
+                break;
+            }
+            self.reindex();
+        }
         let linked: Vec<NodeId> = self
             .adj
             .iter()
