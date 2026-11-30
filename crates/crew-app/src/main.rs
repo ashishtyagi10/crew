@@ -686,6 +686,7 @@ mod tabshot_tests;
 mod termfindshot_tests;
 // Only a Windows PowerShell pane starts oh-my-posh (a Mac zsh brings its own
 // prompt); the tests run everywhere.
+mod closeguard;
 mod focuspush;
 mod inboxclick;
 mod inboxglance;

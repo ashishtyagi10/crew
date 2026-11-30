@@ -10,7 +10,7 @@ impl CrewApp {
     pub(crate) fn apply_chat_action(&mut self, action: ChatAction, focused: usize) {
         match action {
             ChatAction::Close => {
-                self.close_pane(focused);
+                self.request_close(focused);
             }
             ChatAction::Help => self.open_help(),
             ChatAction::Fork(seed) => self.fork_chat_pane(*seed, focused),

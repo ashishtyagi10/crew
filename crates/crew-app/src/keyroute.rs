@@ -90,7 +90,7 @@ impl CrewApp {
             None => {}
         }
         if swarm_close {
-            self.close_pane(focused);
+            self.request_close(focused);
         }
         if let Some(action) = far_action {
             self.apply_far_action(action, focused);

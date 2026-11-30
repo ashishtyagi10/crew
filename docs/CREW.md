@@ -481,6 +481,7 @@ the command palette write each chord the way that machine presses it.
 | Scroll any pane | **Shift+PageUp** / **Shift+PageDown**, or mouse wheel |
 | Scroll to top / bottom | **Shift+Home** / **Shift+End** |
 | Quit | **Cmd+Q** — twice to confirm when panes are open, same as the window close button |
+| Close pane | **Cmd+W** or the card × — twice within 2 s when the pane is running a program or an agent turn (`confirm_close` setting); idle panes close at once |
 
 Click a pane to focus it (click the input bar to focus that).
 

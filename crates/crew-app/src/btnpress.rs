@@ -49,7 +49,7 @@ impl CrewApp {
             return Press::Done;
         }
         if let Some(i) = self.close_btn_at_cursor() {
-            self.close_pane(i);
+            self.request_close(i);
         } else if let Some(i) = self.min_btn_at_cursor() {
             self.minimize_pane(i);
         } else {

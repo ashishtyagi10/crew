@@ -28,6 +28,8 @@ pub(crate) enum Field {
     Ligatures,
     NavWidth,
     ShowNav,
+    /// Ask twice before closing a pane that is running something.
+    ConfirmClose,
     Theme,
     Accent,
     /// Whether pane cards mark what they know on their borders — the ticks
@@ -100,7 +102,7 @@ pub(crate) enum Field {
 
 /// Every focusable field, for the coverage guards and as `tab_order`'s
 /// backstop — a field the layout does not place still has to be reachable.
-pub(crate) const FIELDS: [Field; 37] = [
+pub(crate) const FIELDS: [Field; 38] = [
     Field::FontFamily,
     Field::FontSize,
     Field::Smooth,
@@ -108,6 +110,7 @@ pub(crate) const FIELDS: [Field; 37] = [
     Field::Ligatures,
     Field::NavWidth,
     Field::ShowNav,
+    Field::ConfirmClose,
     Field::Theme,
     Field::Accent,
     Field::BorderMarks,

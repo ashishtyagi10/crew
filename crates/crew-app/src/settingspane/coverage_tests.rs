@@ -18,6 +18,7 @@ fn edits(f: Field) -> &'static str {
         Field::Ligatures => "font_ligatures",
         Field::NavWidth => "nav_width",
         Field::ShowNav => "show_nav",
+        Field::ConfirmClose => "confirm_close",
         Field::Theme => "theme",
         Field::Accent => "accent",
         Field::BorderMarks => "border_marks",

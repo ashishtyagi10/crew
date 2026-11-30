@@ -88,6 +88,7 @@ pub(super) fn window(rects: &mut Vec<(Field, Rect)>, x: u16, y: u16, w: u16) -> 
         Field::ShowNav,
         Field::Maximized,
         Field::OptionMeta,
+        Field::ConfirmClose,
         Field::ShellIntegration,
     ] {
         rects.push((f, Rect::new(ix, cy, iw, 1)));

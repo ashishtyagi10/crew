@@ -117,6 +117,7 @@ fn round_trip() {
         font_size: 20.0,
         nav_width: 200.0,
         show_nav: true,
+        confirm_close: true,
         nav_collapsed: false,
         border_marks: false,
         invisibles: true,
@@ -212,8 +213,7 @@ fn theme_id_parses_or_defaults() {
 #[test]
 fn theme_selection_defaults_fresh_installs_to_auto() {
     use crew_theme::{RandomMode, Selection, ThemeId};
-    // No saved theme: every look in turn. This is the fresh-install default, and
-    // both startup (handler) and apply_config resolve through this one fn.
+    // No saved theme: every look in turn (fresh-install default; startup and apply_config share it).
     assert_eq!(
         CrewConfig::default().theme_selection(),
         Selection::Mode(RandomMode::Auto)
