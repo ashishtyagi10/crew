@@ -8,6 +8,22 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.34
+
+**Memory knows people and issues; busy panes ask before closing.**
+
+Panes:
+- Cmd+W, the card × or a chat `/exit` on a pane that is running something — a program in the foreground, an agent mid-turn or a busy swarm — no longer closes it straight away. The pane says what is at stake, and a second request within 2 s closes it. Idle panes, and a chat that has lost its connection, close at once. The `confirm_close` setting turns this off.
+
+Memory:
+- Recall now notices who and what a turn talks about: `@handles` and emails become people, and `owner/repo#12` or a GitHub issue or PR link becomes an issue of that repo.
+- A bare `#12` counts as an issue of the project's own GitHub repo, read from its git settings, but only after a word like "fix", "see" or "PR", so a rank, a step number or a `#333333` colour is not mistaken for one.
+- When a task names one of these, or recalls turns that did, the recalled memory ends with a `Known:` line listing them with how many turns mention them and which files went with them.
+- An issue on that line leads with what was last said of it, such as `said closed 2d ago`. This is what was said in the conversation, not what GitHub says, and a later "reopened" replaces an earlier "closed".
+- The pane's `context:` line names what memory knows, for example `recalled 2 turns from 3d ago · knows o/r#12, @octocat`.
+- `@claude`, `@codex`, `@smith` and crew's other routing words are treated as engines, not people.
+- Memory recorded before this release learns its people and issues the first time it opens, with no model call. `/doctor` counts people, repos and issues once there are some.
+
 ## 0.30.33
 
 **Copy mode, forks, MCP prompts and todos that run themselves.**
