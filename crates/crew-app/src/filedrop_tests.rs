@@ -54,25 +54,17 @@ fn chat_app(dir: Option<&str>) -> CrewApp {
         ..Default::default()
     };
     app.panes.push(Pane {
-        glide: crate::glide::Glide::default(),
-        content: PaneContent::Chat(crate::chat::tests::pane()),
-        grid: GridSize { cols: 80, rows: 24 },
         rect: Rect {
             x: 0.0,
             y: 0.0,
             w: 0.0,
             h: 0.0,
         },
-        label: None,
-        name: None,
         dir: dir.map(PathBuf::from),
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
-        born_ms: 0,
-        zoom: None,
-        tab: 0,
+        ..crate::testpane::blank(
+            PaneContent::Chat(crate::chat::tests::pane()),
+            GridSize { cols: 80, rows: 24 },
+        )
     });
     app
 }

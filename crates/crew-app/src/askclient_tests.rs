@@ -8,3 +8,15 @@ fn federate_status_reflects_the_token() {
     assert!(off.contains("OFF") && off.contains("CREW_FEDERATE_TOKEN"));
     assert!(federate_status(Some(""), "0.0.0.0", 7733).contains("OFF"));
 }
+
+/// No crew is exit 3; a crew that hung up without a reply is exit 4, so a
+/// script can tell "start crew" from "update crew".
+#[test]
+fn no_reply_exits_4_and_no_crew_exits_3() {
+    assert_eq!(outcome(Err(Miss::NotRunning)).1, 3);
+    let (text, code) = outcome(Err(Miss::NoReply));
+    assert_eq!(code, 4);
+    assert!(text.contains("older"), "{text}");
+    let ok = Reply::Answered { text: "hi".into() };
+    assert_eq!(outcome(Ok(ok)).1, 0);
+}

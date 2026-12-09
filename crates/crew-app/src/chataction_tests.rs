@@ -45,6 +45,7 @@ fn font_action_echoes_the_status_into_the_pane() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

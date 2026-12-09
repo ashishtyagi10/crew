@@ -49,6 +49,7 @@ pub(crate) fn recording_pane(log: &Path) -> Pane {
         hidden: false,
         attention: None,
         born_ms: 0,
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     }

@@ -4,22 +4,34 @@
 //! any GUI init (like `--list-fonts`). All the waiting happens app-side.
 use crate::askrender::render;
 use crate::ipc_types::{CastMode, Reply, Request, PROTOCOL_V};
+use crate::ipcwire::Miss;
 
 /// Send one request over the socket and read the reply. `instance` selects
 /// which crew to dial (`None` = this instance's own socket, for a local ask;
-/// `Some(id)` = a federated `pane@instance` target). `None` return if no crew
-/// is listening (socket absent / refused).
-fn exchange(req: &Request, instance: Option<&str>) -> Option<Reply> {
+/// `Some(id)` = a federated `pane@instance` target). The `Miss` says whether no
+/// crew is listening or one hung up without a reply.
+fn exchange(req: &Request, instance: Option<&str>) -> Result<Reply, Miss> {
     let path = match instance {
         Some(id) => crate::ipc::socket_path_for(Some(id)),
         None => crate::ipc::socket_path(),
     };
-    crate::ipc::exchange_at(&path, req)
+    crate::ipcwire::call(&path, req)
 }
 
-/// The unreachable/no-crew message + exit code, shared by both subcommands.
-fn no_crew() -> (String, i32) {
-    ("NO_ANSWER: unreachable (no crew running)".to_string(), 3)
+/// What the client prints and exits with for one exchange.
+fn outcome(got: Result<Reply, Miss>) -> (String, i32) {
+    match got {
+        Ok(reply) => render(&reply),
+        Err(Miss::NotRunning) => ("NO_ANSWER: unreachable (no crew running)".to_string(), 3),
+        // An older crew closes on an op it cannot parse; a crew that quits
+        // mid-ask or hits its 300 s cap hangs up too. Never wait: exit 4.
+        Err(Miss::NoReply) => (
+            "NO_ANSWER: crew hung up without a reply (it quit, gave up, or is older \
+             than this command)"
+                .to_string(),
+            4,
+        ),
+    }
 }
 
 /// `crew ask <to> "<question>"`. `<to>` may be `pane@instance` to reach an
@@ -37,9 +49,7 @@ pub(crate) fn run_ask(to: &str, question: &str) -> i32 {
         id,
     };
     let (text, code) = match target {
-        crate::askaddr::Target::Local(inst) => exchange(&req, inst.as_deref())
-            .map(|r| render(&r))
-            .unwrap_or_else(no_crew),
+        crate::askaddr::Target::Local(inst) => outcome(exchange(&req, inst.as_deref())),
         crate::askaddr::Target::Remote {
             host,
             port,
@@ -84,18 +94,14 @@ pub(crate) fn run_broadcast(mode: CastMode, question: &str) -> i32 {
         id,
         mode,
     };
-    let (text, code) = exchange(&req, None)
-        .map(|r| render(&r))
-        .unwrap_or_else(no_crew);
+    let (text, code) = outcome(exchange(&req, None));
     println!("{text}");
     code
 }
 
 /// `crew panes`.
 pub(crate) fn run_panes() -> i32 {
-    let (text, code) = exchange(&Request::Panes { v: PROTOCOL_V }, None)
-        .map(|r| render(&r))
-        .unwrap_or_else(no_crew);
+    let (text, code) = outcome(exchange(&Request::Panes { v: PROTOCOL_V }, None));
     println!("{text}");
     code
 }
@@ -170,7 +176,9 @@ pub(crate) fn dispatch_cli() -> Option<i32> {
             Some(64)
         }
         Some("panes") => Some(run_panes()),
+        Some("pane") => Some(crate::panecli::run(&args[1..])),
         Some("todo") => Some(crate::todocli::run(&args[1..])),
+        Some("status") => Some(crate::statuscli::run(&args[1..])),
         Some("instances") => Some(run_instances()),
         Some("federate") => Some(run_federate()),
         _ => None,

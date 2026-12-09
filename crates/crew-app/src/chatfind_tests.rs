@@ -350,6 +350,7 @@ fn cmd_f_opens_find_on_the_focused_chat_pane_and_enter_jumps() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

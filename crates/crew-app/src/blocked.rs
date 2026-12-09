@@ -168,7 +168,7 @@ pub(crate) fn observe(p: &mut Pane, now: u64) -> bool {
 pub(crate) fn pane_blocked(p: &Pane, now: u64) -> bool {
     match &p.content {
         PaneContent::Chat(c) => c.plan_pending || c.asking().is_some(),
-        PaneContent::Terminal(t) => t.tail.waiting(now),
+        PaneContent::Terminal(t) => crate::panerecord::blocked(p).unwrap_or(t.tail.waiting(now)),
         _ => false,
     }
 }

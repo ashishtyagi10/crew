@@ -23,6 +23,7 @@ fn chat_pane() -> Pane {
         hidden: false,
         attention: None,
         born_ms: 0,
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     }

@@ -8,6 +8,29 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.35
+
+**Scripts and agents can drive panes; programs can report status.**
+
+Driving panes:
+- A new `crew pane` command lets a script, or an agent in one pane, work another pane: `ls` lists panes with their state (working, waiting, done, failed, exited or idle), tab number and last exit code; `send` types text (`--submit` sends it as one paste and presses Enter); `keys` presses keys such as `ctrl+c`, `up` or `f5` as a real keypress would; `capture` prints the screen, the scrollback or the last command's output without scrolling the pane under you.
+- `crew pane run -- CMD` opens a pane running a command and prints its id without taking the keyboard unless you pass `--focus`; `crew pane wait` exits with that command's own code, even after the pane has closed.
+- `crew pane events` prints what happens to panes, one line each: panes opening and closing, commands starting and finishing, state, title and directory changes, bells and notifications. `--json` gives one JSON object per line.
+- `crew pane focus`, `label` and `close` bring a pane forward, set or clear its label, and close panes by name. `crew pane status` shows what a pane's programs have said about themselves.
+- Every pane now has a lasting `pane:N` id that never shifts when an earlier pane closes; `crew panes` shows it and `crew ask` accepts it. Each pane's shell gets `CREW_PANE`, `CREW_SOCKET` and `CREW_INSTANCE`, and `crew pane` inside a named crew talks to that crew.
+- `crew pane --help` lists every verb and its exit codes.
+
+Program status:
+- Programs can tell crew their state themselves (working, waiting on a question or permission, done, error, idle), and crew believes them over what it reads off the screen. A program waiting on you badges, notifies and auto-focuses its pane; its nav card shows a glyph for the kind of question and its own one-line message.
+- Done and error raise a toast, at most one per pane every 5 s, so a program that says done and then exits is announced once.
+- `crew status working "running the tests"` sends that report from a shell script or an agent hook in one line, and works over `ssh` too.
+- Commands started with `crew pane run` or `/run` report done or error when they end.
+- Starting a new command from the prompt now clears a leftover done, so the next program's questions are noticed again.
+
+Fixes:
+- When a crew can't handle a request, for example because it is older than the `crew` you typed, it now says so by name instead of looking like no crew is running.
+- The federation relay carries only `crew ask` and `crew panes`; the new pane commands never cross it.
+
 ## 0.30.34
 
 **Memory knows people and issues; busy panes ask before closing.**

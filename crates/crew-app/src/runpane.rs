@@ -5,6 +5,7 @@
 //! below and re-execs the shell; anything else is typed into a fresh
 //! interactive shell, which is the judge of what it means.
 use crate::app::CrewApp;
+use crate::panerun::REPORT_END;
 use crate::spawn::default_shell;
 use std::path::Path;
 
@@ -37,12 +38,16 @@ use std::path::Path;
 /// `user_shell`, script `{body}; exec {user_shell}`, no `set -m` — busy
 /// detection degrades gracefully rather than risk running a command under a
 /// shell whose job control is unverified.
+///
+/// Between the command and the `exec`, bash runs [`REPORT_END`] to tell the
+/// pane how the command ended (OSC 7501 `done`/`error` under `crew.run`).
 fn persistent_wrapper(body: &str, user_shell: &str, bash: Option<&str>) -> (String, String) {
     match bash {
         Some(bash) => (
             bash.to_string(),
-            format!("set -m; {body}; exec {user_shell}"),
+            format!("set -m; {body}; c=$?; {REPORT_END}exec {user_shell}"),
         ),
+        // The user's shell runs this one, and fish has no `c=$?`: no report.
         None => (user_shell.to_string(), format!("{body}; exec {user_shell}")),
     }
 }

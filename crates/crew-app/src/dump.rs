@@ -9,7 +9,7 @@ use crate::pane::PaneContent;
 use crew_term::{PtyTerm, RenderCell, TermModel};
 
 /// Safety bound on captured lines so a pathological scrollback can't hang Crew.
-const MAX_LINES: usize = 50_000;
+pub(crate) const MAX_LINES: usize = 50_000;
 
 /// Resolve the dump target: an empty `arg` yields `crew-dump-<stamp>.txt` in
 /// `base`; an absolute `arg` is used as-is; a relative `arg` joins `base`.

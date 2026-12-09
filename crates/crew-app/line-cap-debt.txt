@@ -8,7 +8,7 @@ src/app.rs 443
 src/app_tests.rs 1354
 src/appregister.rs 291
 src/blocked.rs 265
-src/blocked_tests.rs 413
+src/blocked_tests.rs 392
 src/canvas/canvas_tests.rs 208
 src/cardshot_tests.rs 204
 src/channel/telegram/mod.rs 286
@@ -69,7 +69,7 @@ src/help_tests.rs 316
 src/hints.rs 285
 src/inputbar_tests.rs 499
 src/inputshot_tests.rs 288
-src/ipc.rs 218
+src/ipc.rs 211
 src/ipc_win.rs 215
 src/keyentry_tests.rs 246
 src/md/layout_tests.rs 324
@@ -79,15 +79,14 @@ src/modernring.rs 231
 src/modernring_tests.rs 301
 src/oauth.rs 339
 src/oauth_tests.rs 293
-src/pane.rs 286
+src/pane.rs 240
 src/panecard.rs 389
-src/panecard_tests.rs 512
-src/panecardglow_tests.rs 205
+src/panecard_tests.rs 503
 src/panelist_tests.rs 278
 src/panescroll_tests.rs 555
 src/paneview.rs 262
 src/plot/canvas.rs 349
-src/poll.rs 873
+src/poll.rs 853
 src/render.rs 561
 src/reopen_tests.rs 230
 src/sessionrestore.rs 259

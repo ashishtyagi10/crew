@@ -1,7 +1,6 @@
 use std::io::Write;
 use std::path::Path;
 
-use anyhow::Context;
 use crew_render::CellView;
 use crew_term::{GridSize, PtyTerm, TermModel};
 
@@ -10,6 +9,7 @@ use crate::dashpane::DashPane;
 use crate::diskpane::DiskPane;
 use crate::farpane::FarPane;
 use crate::layout::Rect;
+pub use crate::panespawn::spawn_pane;
 use crate::session::to_cellviews;
 use crate::settingspane::SettingsPane;
 use crate::swarmpane::SwarmPane;
@@ -106,6 +106,9 @@ pub struct Pane {
     /// reordered from a dozen places, so anything keyed on position or count
     /// animated the wrong card when two of those met in one frame.
     pub born_ms: u64,
+    /// Its lasting id, `pane:N` ([`crate::paneaddr`]): unlike its index, it
+    /// doesn't shift when another pane closes.
+    pub uid: u32,
     /// Cmd+Z's word on whether this pane takes the whole content area when
     /// focused; `None` leaves it to the kind ([`crate::panezoom`]).
     pub zoom: Option<bool>,
@@ -229,53 +232,6 @@ fn dir_label(dir: &Path) -> Option<String> {
     Some(match dir.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
         None => dir.to_string_lossy().into_owned(),
-    })
-}
-
-/// Spawn a terminal pane running a **login** shell (so the user's full shell
-/// config — `.zprofile`/`.zshrc`, plugins, PATH — loads, like Ghostty/Terminal).
-/// Tries `shell_primary` first and falls back to `shell_fallback`. When `cwd` is
-/// given the shell starts in that directory.
-pub fn spawn_pane(
-    shell_primary: &str,
-    shell_fallback: &str,
-    grid: GridSize,
-    cwd: Option<&Path>,
-) -> anyhow::Result<Pane> {
-    // Each shell its own start-up (`shellargs`): a login zsh, a PowerShell
-    // with oh-my-posh, a cmd.exe with nothing.
-    let args = crate::shellargs::for_pane;
-    let pty = PtyTerm::spawn_in(grid, shell_primary, &args(shell_primary), cwd)
-        .or_else(|_| PtyTerm::spawn_in(grid, shell_fallback, &args(shell_fallback), cwd))
-        .with_context(|| format!("tried {shell_primary}, then {shell_fallback}"))?;
-    let input = pty.writer();
-    Ok(Pane {
-        glide: crate::glide::Glide::default(),
-        content: PaneContent::Terminal(Box::new(TermPane {
-            pty,
-            input,
-            cmd: None,
-            cmd_since: None,
-            tail: Default::default(),
-            read_at: 0,
-            spans: Default::default(),
-            trail: Default::default(),
-            find: None,
-            copy: None,
-            images: Default::default(),
-        })),
-        grid,
-        rect: crate::spawn::PLACEHOLDER_RECT,
-        label: None,
-        name: None,
-        dir: cwd.map(Path::to_path_buf),
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
-        born_ms: crate::anim::now_ms(),
-        zoom: None,
-        tab: 0,
     })
 }
 

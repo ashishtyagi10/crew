@@ -25,8 +25,7 @@ pub struct PtyTerm {
     input: ptywrite::Input,
     rx: Receiver<Vec<u8>>,
     exited: bool,
-    /// Set by `try_read` when it stopped at `READ_BUDGET` with bytes still
-    /// queued, so the caller can keep the poll loop hot until the backlog drains.
+    /// `try_read` stopped at `READ_BUDGET` with bytes still queued.
     pending: bool,
     /// Case-insensitive substrings watched in the output stream (lowercased).
     /// Empty disables scanning entirely (zero overhead).
@@ -54,8 +53,7 @@ impl PtyTerm {
         self.core.set_scrollback(lines);
     }
 
-    /// True once the child process has exited and all its output has been drained
-    /// (the reader thread ended and the channel disconnected). Set by `try_read`.
+    /// True once the child exited and all its output was drained (`try_read`).
     pub fn exited(&self) -> bool {
         self.exited
     }
@@ -109,6 +107,7 @@ impl PtyTerm {
                 Err(TryRecvError::Disconnected) => {
                     // Reader thread ended → child exited and output is drained.
                     self.exited = true;
+                    self.core.status_mut().forget_live();
                     break;
                 }
             }
@@ -123,9 +122,8 @@ impl PtyTerm {
         total
     }
 
-    /// True when the last `try_read` left bytes queued (it hit `READ_BUDGET`).
-    /// The poll loop uses this to keep draining promptly rather than waiting a
-    /// full tick, so flooded output catches up without ever blocking the UI.
+    /// True when the last `try_read` left bytes queued (it hit `READ_BUDGET`),
+    /// so the poll loop keeps draining rather than waiting a full tick.
     pub fn has_pending(&self) -> bool {
         self.pending
     }
@@ -180,10 +178,14 @@ mod focusreport;
 mod promptmodes;
 #[path = "ptyimage.rs"]
 mod ptyimage;
+#[path = "ptyrun.rs"]
+mod ptyrun;
 #[path = "ptyscan.rs"]
 mod ptyscan;
 #[path = "ptyspawn.rs"]
 mod ptyspawn;
+#[path = "ptystatus.rs"]
+mod ptystatus;
 #[path = "ptyview.rs"]
 mod ptyview;
 #[path = "ptywrite.rs"]

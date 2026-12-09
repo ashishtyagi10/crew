@@ -192,6 +192,7 @@ fn editor_pane(born_ms: u64, cmd: Option<&str>) -> Pane {
         hidden: false,
         attention: None,
         born_ms,
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     }

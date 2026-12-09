@@ -262,6 +262,7 @@ fn app_with_folded_card() -> (crate::app::CrewApp, u16) {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

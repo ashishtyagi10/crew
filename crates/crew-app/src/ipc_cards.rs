@@ -37,6 +37,35 @@ pub struct PaneCard {
     pub running: Option<String>,
     pub dir: Option<String>,
     pub busy: bool,
+    /// The lasting id, `pane:N`. Absent from an older crew's roster.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uid: Option<String>,
+    /// What the nav says it is doing (`waiting`, `working`, `failed`,
+    /// `done`, `exited`, `idle`). Absent from an older crew's roster.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// The tab it is in, numbered from 1 as the nav numbers them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab: Option<usize>,
+    /// The last command's exit code, when the shell (or a `run`) said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<i32>,
+}
+
+/// One program status record (OSC 7501) in `crew pane status`, in the
+/// words the `status_changed` events use.
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
+pub struct StatusCard {
+    /// `""` for the root record.
+    pub id: String,
+    pub state: String,
+    pub kind: Option<String>,
+    /// `0..=100` while working or blocked; `None` is indeterminate.
+    pub progress: Option<u8>,
+    /// Inherited from the parent record when the report sent none.
+    pub app: Option<String>,
+    pub title: Option<String>,
+    pub msg: Option<String>,
 }
 
 /// One session in a [`Reply::Sessions`] listing.

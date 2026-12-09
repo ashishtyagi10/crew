@@ -33,7 +33,17 @@ pub(crate) fn render(r: &Reply) -> (String, i32) {
         // rather than rendering a status line the caller never asked for.
         // A failure the far side chose to explain — surface its words, not ours.
         Reply::Failed { message } => (format!("FAILED: {message}"), 2),
+        Reply::Text { text, .. } => (text.clone(), 0),
+        Reply::Done { pane } | Reply::Running { pane } | Reply::Status { pane, .. } => {
+            (pane.clone(), 0)
+        }
+        Reply::Ended { code, .. } => (format!("ENDED: {code:?}"), 0),
+        Reply::NoPane {
+            message,
+            candidates,
+        } => (crate::panecli::no_pane_text(message, candidates), 3),
         Reply::Daemon { .. }
+        | Reply::PaneEvents { .. }
         | Reply::Session { .. }
         | Reply::Sessions { .. }
         | Reply::Closed { .. }
@@ -92,15 +102,22 @@ pub(crate) fn render_roster(panes: &[PaneCard]) -> String {
     if panes.is_empty() {
         return "no panes open".to_string();
     }
-    let mut out = String::from("id   label            kind      running   state\n");
+    let mut out =
+        String::from("id   uid      label            kind      running   state    tab exit\n");
     for c in panes {
+        let num = |n: Option<String>| n.unwrap_or_else(|| "-".into());
         out.push_str(&format!(
-            "{:<4} {:<16} {:<9} {:<9} {}\n",
+            "{:<4} {:<8} {:<16} {:<9} {:<9} {:<8} {:<3} {}\n",
             c.id,
+            c.uid.as_deref().unwrap_or("-"),
             crate::chatwidth::clip_w(c.label.as_deref().unwrap_or("-"), 16),
             c.kind,
             c.running.as_deref().unwrap_or("-"),
-            if c.busy { "busy" } else { "idle" },
+            c.state
+                .as_deref()
+                .unwrap_or(if c.busy { "busy" } else { "idle" }),
+            num(c.tab.map(|t| t.to_string())),
+            num(c.exit.map(|e| e.to_string())),
         ));
     }
     out.trim_end().to_string()

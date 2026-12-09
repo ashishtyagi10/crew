@@ -77,6 +77,7 @@ fn session_panes_snapshots_a_crew_chat_pane_by_its_routing_label() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });
