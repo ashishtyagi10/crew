@@ -101,6 +101,7 @@ fn the_hovered_button_draws_lifted_and_the_pointer_becomes_the_hand() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

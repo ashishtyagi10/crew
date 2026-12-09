@@ -41,8 +41,12 @@ impl EntryState {
     }
 }
 
-/// The state of `p` at `now`.
+/// The state of `p` at `now`. A program that says what it is doing (OSC
+/// 7501, [`crate::panerecord`]) is believed over every guess below.
 pub(crate) fn state_of(p: &Pane, now: u64) -> EntryState {
+    if let Some(said) = crate::panerecord::state(p) {
+        return said;
+    }
     let raised = p.attention.map(|a| a.glyph());
     if crate::blocked::pane_blocked(p, now) || matches!(raised, Some('!' | '⚑' | '?' | '▸')) {
         return EntryState::Waiting;
@@ -58,22 +62,32 @@ pub(crate) fn state_of(p: &Pane, now: u64) -> EntryState {
     }
 }
 
+/// OSC 9;4 progress stops implying "working" once the pane has seen a 7501
+/// report (until a reset): the spec asks it, or 9;4 would speak over a
+/// program that has said exactly what it is doing.
 fn working(p: &Pane, now: u64) -> bool {
     crate::paneview::pane_working(p)
         || matches!(&p.content, PaneContent::Terminal(t)
-            if t.cmd.is_some() && (t.tail.gist.moving(now) || t.pty.progress().is_some()))
+            if t.cmd.is_some() && (t.tail.gist.moving(now)
+                || (t.pty.progress().is_some() && !t.pty.status().seen())))
 }
 
 /// The glyph that leads an entry's second line: what kind of thing runs
 /// there. Agent CLIs by the mark they draw for themselves; everything crew
-/// draws by its kind.
+/// draws by its kind. A blocked program's record names what it waits on,
+/// and a record's `app` names the program better than its process does.
 pub(crate) fn glyph_of(p: &Pane) -> char {
+    if let Some((r, app)) = crate::panerecord::of(p) {
+        if let Some(k) = r.kind {
+            return crate::panerecord::kind_glyph(k);
+        }
+        if let Some(g) = app.and_then(agent_glyph) {
+            return g;
+        }
+    }
     match &p.content {
         PaneContent::Terminal(t) => match t.cmd.as_deref() {
-            Some("claude") => '✳',
-            Some("codex") => '◎',
-            Some("gemini") => '✦',
-            Some(_) => '›',
+            Some(cmd) => agent_glyph(cmd).unwrap_or('›'),
             None => '❯',
         },
         PaneContent::Chat(_) | PaneContent::Swarm(_) => '◆',
@@ -86,11 +100,25 @@ pub(crate) fn glyph_of(p: &Pane) -> char {
     }
 }
 
+/// The mark an agent CLI draws for itself.
+fn agent_glyph(name: &str) -> Option<char> {
+    match name {
+        "claude" => Some('✳'),
+        "codex" => Some('◎'),
+        "gemini" => Some('✦'),
+        _ => None,
+    }
+}
+
 /// The entry's second line: what the pane is doing ([`crate::panegist`] for
 /// a terminal running something, its folder for a shell at its prompt and
 /// for a viewer, its own one-line glance for everything else crew draws).
 /// Read every frame, so nothing here walks a screen or a file.
 pub(crate) fn detail_of(p: &Pane) -> Option<String> {
+    // A record's own words beat the gist read off the screen.
+    if let Some(msg) = crate::panerecord::of(p).and_then(|(r, _)| r.msg.as_deref()) {
+        return Some(crate::panerecord::shown(msg)).filter(|m| !m.is_empty());
+    }
     match &p.content {
         PaneContent::Terminal(t) => match (&t.cmd, &t.tail.gist.summary) {
             (Some(_), Some(s)) => Some(s.clone()),

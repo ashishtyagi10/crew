@@ -8,20 +8,8 @@ fn rows(lines: &[&str]) -> Vec<String> {
 
 fn pane_with(content: PaneContent, born_ms: u64) -> Pane {
     Pane {
-        glide: crate::glide::Glide::default(),
-        content,
-        grid: crew_term::GridSize { cols: 80, rows: 24 },
-        rect: crate::spawn::PLACEHOLDER_RECT,
-        label: None,
-        name: None,
-        dir: None,
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
         born_ms,
-        zoom: None,
-        tab: 0,
+        ..crate::testpane::blank(content, crew_term::GridSize { cols: 80, rows: 24 })
     }
 }
 
@@ -331,33 +319,24 @@ fn live_pty_claude_style_dialog_autofocuses() {
     let mut app = CrewApp::default();
     app.panes.push(far(1));
     app.panes.push(Pane {
-        glide: crate::glide::Glide::default(),
-        content: PaneContent::Terminal(Box::new(TermPane {
-            pty,
-            input,
-            // The gate needs a running command; procnames names it elsewhere.
-            cmd: Some("sh".into()),
-            cmd_since: None,
-            tail: Default::default(),
-            read_at: 0,
-            spans: Default::default(),
-            trail: Default::default(),
-            find: None,
-            copy: None,
-            images: Default::default(),
-        })),
-        grid,
-        rect: crate::spawn::PLACEHOLDER_RECT,
-        label: None,
-        name: None,
-        dir: None,
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
         born_ms: 2,
-        zoom: None,
-        tab: 0,
+        ..crate::testpane::blank(
+            PaneContent::Terminal(Box::new(TermPane {
+                pty,
+                input,
+                // The gate needs a running command; procnames names it elsewhere.
+                cmd: Some("sh".into()),
+                cmd_since: None,
+                tail: Default::default(),
+                read_at: 0,
+                spans: Default::default(),
+                trail: Default::default(),
+                find: None,
+                copy: None,
+                images: Default::default(),
+            })),
+            grid,
+        )
     });
     app.last_input_ms = 0; // hands-off since forever
 

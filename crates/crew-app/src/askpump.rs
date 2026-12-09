@@ -45,7 +45,7 @@ impl CrewApp {
     ) -> bool {
         let (from, to, question, id) = match req {
             Request::Panes { .. } => {
-                let panes = crate::panes_roster::roster(&self.panes, &self.procnames);
+                let panes = crate::panes_roster::roster_of(0, self);
                 let _ = reply.send(Reply::Roster { panes });
                 return false;
             }
@@ -64,9 +64,8 @@ impl CrewApp {
                 ..
             } => (from, to, question, id),
             // Daemon ops belong to the resident's endpoint, not the GUI's ask
-            // socket. Answering here would mean the GUI claiming to BE the
-            // daemon; dropping the reply closes the connection unanswered,
-            // which is what a client that dialed the wrong path should see.
+            // socket. `Crew::route_request` answers them `Failed` by name and
+            // never sends them here; this arm only keeps the match exhaustive.
             Request::DaemonStatus { .. }
             | Request::OpenSession { .. }
             | Request::Sessions { .. }
@@ -79,7 +78,9 @@ impl CrewApp {
             | Request::Watch { .. }
             | Request::Watching { .. }
             | Request::Unwatch { .. }
-            | Request::Snooze { .. } => return false,
+            | Request::Snooze { .. }
+            | Request::Pane { .. }
+            | Request::PaneEvents { .. } => return false,
         };
         let Some(idx) = crate::askroute::resolve(&self.panes, &to) else {
             let _ = reply.send(Reply::NoAnswer {

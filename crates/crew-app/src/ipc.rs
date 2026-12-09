@@ -8,14 +8,14 @@
 //! pipe (see [`crate::ipc_win`]) — but both are addressed by a path, so
 //! everything below (endpoint naming, instance ids, discovery, the framing and
 //! the handler) is shared verbatim.
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 #[cfg(windows)]
-use crate::ipc_win::{PipeListener as IpcListener, PipeStream as IpcStream};
+pub(crate) use crate::ipc_win::{PipeListener as IpcListener, PipeStream as IpcStream};
 #[cfg(unix)]
-use std::os::unix::net::{UnixListener as IpcListener, UnixStream as IpcStream};
+pub(crate) use std::os::unix::net::{UnixListener as IpcListener, UnixStream as IpcStream};
 
 use crate::ipc_types::{Reply, Request};
 
@@ -133,17 +133,10 @@ pub(crate) fn list_instances() -> Vec<String> {
 }
 
 /// Connect to a Unix socket at `path`, send one JSON-line request, read the
-/// JSON-line reply. Shared by the `crew` client and the relay bridge. `None`
-/// if nothing is listening or the exchange fails.
+/// JSON-line reply. Shared by the relay bridge and the daemon. `None` if
+/// nothing is listening or the exchange fails; [`crate::ipcwire::call`] says which.
 pub(crate) fn exchange_at(path: &Path, req: &Request) -> Option<Reply> {
-    let mut stream = IpcStream::connect(path).ok()?;
-    let json = serde_json::to_string(req).ok()?;
-    stream.write_all(json.as_bytes()).ok()?;
-    stream.write_all(b"\n").ok()?;
-    stream.flush().ok()?;
-    let mut line = String::new();
-    BufReader::new(&mut stream).read_line(&mut line).ok()?;
-    serde_json::from_str(line.trim()).ok()
+    crate::ipcwire::call(path, req).ok()
 }
 
 /// Send a request to a named local instance's socket (the relay bridge: a
@@ -188,7 +181,13 @@ fn handle_conn(stream: IpcStream, tx: Sender<Incoming>) {
     }
     let req: Request = match serde_json::from_str(line.trim()) {
         Ok(r) => r,
-        Err(_) => return,
+        Err(_) => {
+            // An op this build does not know (a newer `crew`): say so.
+            if let Some(reply) = crate::ipcwire::unknown_op(line.trim()) {
+                crate::ipcwire::write_reply(stream, &reply);
+            }
+            return;
+        }
     };
     let (reply_tx, reply_rx) = channel::<Reply>();
     if tx
@@ -203,13 +202,7 @@ fn handle_conn(stream: IpcStream, tx: Sender<Incoming>) {
     // Wait for the app's verdict (the app runs the adaptive wait; a hard cap
     // here is just a backstop against a wedged app).
     if let Ok(reply) = reply_rx.recv_timeout(std::time::Duration::from_secs(300)) {
-        let mut s = stream;
-        if let Ok(json) = serde_json::to_string(&reply) {
-            let _ = s
-                .write_all(json.as_bytes())
-                .and_then(|_| s.write_all(b"\n"));
-            let _ = s.flush();
-        }
+        crate::ipcwire::write_reply(stream, &reply);
     }
 }
 

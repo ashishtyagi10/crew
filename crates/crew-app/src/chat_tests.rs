@@ -956,6 +956,7 @@ fn show_source_false_chat_title_has_no_suffix() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     };
@@ -1014,6 +1015,7 @@ fn show_source_true_chat_title_has_source_suffix() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     };

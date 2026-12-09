@@ -76,9 +76,20 @@ pub(crate) fn dial(
 
 /// Serve one accepted relay connection: read the frame, reject unless its
 /// token matches `configured`, else bridge the request to the target instance's
-/// local socket and write the reply back. An unauthorized or unknown request
-/// gets a generic `Unreachable` — never a distinct "bad token" signal.
+/// local socket and write the reply back. An unauthorized, unknown or
+/// non-relayable request gets a generic `Unreachable` — never a distinct
+/// "bad token" signal.
 fn serve_conn(stream: TcpStream, configured: Option<&str>) {
+    serve_conn_with(stream, configured, crate::ipc::dial_local);
+}
+
+/// [`serve_conn`] with the bridge to the local socket passed in: the test seam
+/// that shows a refused request never reaches it.
+fn serve_conn_with(
+    stream: TcpStream,
+    configured: Option<&str>,
+    bridge: impl Fn(Option<&str>, &Request) -> Option<Reply>,
+) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(300)));
     let mut reader = BufReader::new(match stream.try_clone() {
         Ok(s) => s,
@@ -93,8 +104,9 @@ fn serve_conn(stream: TcpStream, configured: Option<&str>) {
         partial: None,
     };
     let reply = match serde_json::from_str::<RelayRequest>(line.trim()) {
-        Ok(f) if authorized(configured, &f.token) => {
-            crate::ipc::dial_local(f.instance.as_deref(), &f.req).unwrap_or(unreachable)
+        // Only Ask, Broadcast and Panes cross (`Request::crosses_relay`).
+        Ok(f) if authorized(configured, &f.token) && f.req.crosses_relay() => {
+            bridge(f.instance.as_deref(), &f.req).unwrap_or(unreachable)
         }
         _ => unreachable,
     };

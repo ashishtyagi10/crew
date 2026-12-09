@@ -83,6 +83,7 @@ fn a_spawn_that_pushes_no_pane_does_not_adopt_an_unrelated_panes_born_ms() {
         hidden: false,
         attention: None,
         born_ms: unrelated_born,
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

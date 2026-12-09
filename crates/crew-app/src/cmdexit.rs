@@ -32,14 +32,16 @@ impl Spans {
     ///
     /// A `D` landing just after the poll closed the span, with its `C` before
     /// the close, is the same command and still lands.
-    pub(crate) fn finished(&mut self, code: Option<i32>, at: usize, now: u64) {
+    ///
+    /// Whether it landed: `false` is a command too fast to have a span.
+    pub(crate) fn finished(&mut self, code: Option<i32>, at: usize, now: u64) -> bool {
         let c_at = self.1;
         let Some(last) = self.0.last_mut().filter(|s| s.exit.is_none()) else {
-            return;
+            return false;
         };
         if let (Some(done), Some(c)) = (last.done_ms, c_at) {
             if c > done {
-                return;
+                return false;
             }
         }
         if last.to.is_none() {
@@ -47,6 +49,7 @@ impl Spans {
             last.done_ms = Some(now);
         }
         last.exit = code;
+        true
     }
 }
 

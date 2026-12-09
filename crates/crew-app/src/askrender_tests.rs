@@ -34,9 +34,18 @@ fn render_roster_is_a_table_with_ids() {
         running: Some("claude".into()),
         dir: Some("db".into()),
         busy: false,
+        uid: Some("pane:41".into()),
+        state: None,
+        tab: Some(2),
+        exit: Some(7),
     }]);
     assert!(out.contains("p2") && out.contains("schema") && out.contains("claude"));
-    assert!(out.contains("idle"));
+    let row = out.lines().nth(1).unwrap();
+    assert!(
+        row.starts_with("p2   pane:41  schema"),
+        "uid sits between id and label: {row}"
+    );
+    assert!(row.ends_with("idle     2   7"), "state, tab, exit: {row}");
 }
 
 #[test]
@@ -80,6 +89,10 @@ fn roster_reply_renders_via_render() {
             running: None,
             dir: None,
             busy: true,
+            uid: None,
+            state: None,
+            tab: None,
+            exit: None,
         }],
     });
     assert!(t.contains("p0") && t.contains("busy"));
@@ -102,6 +115,10 @@ fn a_long_label_does_not_shift_the_columns() {
         running: None,
         dir: None,
         busy: false,
+        uid: None,
+        state: None,
+        tab: None,
+        exit: None,
     }]);
     let row = out.lines().nth(1).unwrap();
     assert!(row.contains("\u{2026} shell"), "{row:?}");

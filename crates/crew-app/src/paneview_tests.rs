@@ -79,6 +79,7 @@ fn test_pane() -> Pane {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     }
@@ -104,6 +105,7 @@ fn zoomed_scenes_carry_the_minimize_button() {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     };

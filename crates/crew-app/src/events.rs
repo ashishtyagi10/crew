@@ -32,6 +32,8 @@ impl CrewApp {
         match &event {
             WindowEvent::KeyboardInput { event: k, .. } if k.state.is_pressed() => {
                 self.last_input_ms = crate::anim::now_ms();
+                // A key in the focused pane: its `done`/`error` were seen.
+                crate::panerecord::acknowledge(self);
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,

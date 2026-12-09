@@ -22,6 +22,7 @@ fn far_pane_app() -> CrewApp {
         hidden: false,
         attention: None,
         born_ms: crate::anim::now_ms(),
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     });

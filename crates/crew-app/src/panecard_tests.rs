@@ -475,24 +475,15 @@ fn only_a_working_pane_carries_a_scan() {
     use crate::pane::{Pane, PaneContent};
     crate::motion::set_level(crate::motion::MotionLevel::Full);
     let idle = Pane {
-        glide: crate::glide::Glide::default(),
-        content: PaneContent::Far(crate::farpane::FarPane::new(std::env::temp_dir())),
-        grid: crew_term::GridSize { cols: 40, rows: 12 },
         rect: crate::layout::Rect {
             w: 400.0,
             h: 200.0,
             ..crate::spawn::PLACEHOLDER_RECT
         },
-        label: None,
-        name: None,
-        dir: None,
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
-        born_ms: 0,
-        zoom: None,
-        tab: 0,
+        ..crate::testpane::blank(
+            PaneContent::Far(crate::farpane::FarPane::new(std::env::temp_dir())),
+            crew_term::GridSize { cols: 40, rows: 12 },
+        )
     };
     assert!(!crate::paneview::pane_busy(&idle), "fixture must be idle");
     let scenes = crate::paneview::build_scenes(

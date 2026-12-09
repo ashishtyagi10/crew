@@ -93,8 +93,9 @@ impl CrewApp {
         // `/only` closes many panes in one keystroke and does not go through
         // `close_pane`, so it records its own casualties — oldest first, so
         // repeated `/reopen` walks back up the grid in the order it fell.
-        for p in &self.panes[1..] {
-            self.closed.remember(p);
+        for i in 1..self.panes.len() {
+            self.keep_run(i);
+            self.closed.remember(&self.panes[i]);
         }
         self.panes.truncate(1); // drops the rest (closing their PTYs)
         self.focused = 0;

@@ -158,6 +158,7 @@ mod quotestyle_tests;
 mod scrollback;
 mod segment;
 mod shellback;
+mod shellmarks;
 mod signoutpick;
 mod spendask;
 
@@ -418,9 +419,11 @@ mod inputshot_tests;
 mod invisibles;
 mod ipc;
 mod ipc_cards;
+mod ipc_reply;
 mod ipc_types;
 #[cfg(windows)]
 mod ipc_win;
+mod ipcwire;
 mod keychord;
 mod keyenc;
 mod keyentry;
@@ -467,6 +470,7 @@ mod paneeditshot_tests;
 #[cfg(test)]
 #[path = "shotfont_tests.rs"]
 mod shotfont_tests;
+mod statuscli;
 mod termfind;
 mod termfindkeys;
 mod termfindview;
@@ -609,6 +613,7 @@ mod oscontrast;
 mod osnotify;
 mod palette;
 mod pane;
+mod paneaddr;
 mod panebtn;
 mod panebusy;
 mod panecard;
@@ -620,15 +625,26 @@ mod panecardink;
 #[cfg(test)]
 #[path = "panechartshot_tests.rs"]
 mod panechartshot_tests;
+mod panecli;
+mod panecli_events;
+mod panecli_out;
+mod panecli_req;
+mod panecli_run;
 mod panedir;
+mod panedo;
 mod panedrag;
 mod paneentry;
+mod paneenv;
+mod paneeventkind;
+mod paneevents;
 mod panefit;
 mod panegist;
 mod paneglance;
 mod panegutter;
 mod panehome;
 mod panehover;
+mod panekeys;
+mod panelabel;
 mod panelcard;
 mod panelist;
 mod panellevel;
@@ -636,12 +652,21 @@ mod panellevel;
 #[path = "panelshot_tests.rs"]
 mod panelshot_tests;
 mod panemanage;
+mod paneopen;
+mod paneops;
 mod panepics;
+mod panerecord;
+mod panerun;
 mod panes_roster;
 mod panescenes;
 mod panescroll;
+mod panespawn;
 mod panestate;
+mod panestatuscards;
 mod paneview;
+mod panewait;
+mod panewatch;
+mod panewatchcmd;
 mod panezoom;
 mod pastesafe;
 #[cfg(test)]
@@ -684,6 +709,8 @@ mod tabshot_tests;
 #[cfg(test)]
 #[path = "termfindshot_tests.rs"]
 mod termfindshot_tests;
+#[cfg(test)]
+mod testpane;
 // Only a Windows PowerShell pane starts oh-my-posh (a Mac zsh brings its own
 // prompt); the tests run everywhere.
 mod closeguard;
@@ -771,6 +798,7 @@ pub mod stats;
 mod statspane;
 mod statsread;
 mod status;
+mod statusnotify;
 mod suggest;
 mod suggestvalues;
 mod summaryfit;
@@ -934,8 +962,11 @@ usage:
   crew --no-detach         open it attached to this shell
   crew ask <agent> <task>  ask a RUNNING crew, print the reply
   crew panes               list a running crew's panes
+  crew pane VERB           drive a pane: ls, send, keys, capture, run, wait, events,
+                           status, focus, label, close (crew pane --help)
   crew exec \"<prompt>\"  one headless run: answer on stdout (--yes allows edits)
   crew todo                the /todo list: list, add, done, undone (crew todo help)
+  crew status STATE [MSG]  tell this terminal what its program is doing (OSC 7501)
   crew daemon run          run the resident daemon (crew daemon status to check)
   crew ledger              print what crew did (--limit N)
   crew install-app         add the OS app-menu entry (--remove deletes it)

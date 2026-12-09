@@ -39,18 +39,17 @@ pub(crate) fn split_window(addr: &str) -> (Option<usize>, &str) {
     }
 }
 
-/// Resolve an address to a pane index: an exact `/name`-or-label match first,
-/// else the `p{index}` fallback form (every pane is addressable even unnamed).
+/// Resolve an `ask` address to a pane index, in [`crate::paneaddr::find`]'s
+/// order (`pane:N`, name or label, the same ignoring case, `p{index}`). When
+/// several panes share a label, `ask` takes the first, as it always has: two
+/// todo runs of one project and agent share theirs.
 pub(crate) fn resolve(panes: &[Pane], addr: &str) -> Option<usize> {
-    if let Some(i) = panes
-        .iter()
-        .position(|p| p.name.as_deref() == Some(addr) || p.label.as_deref() == Some(addr))
-    {
-        return Some(i);
+    use crate::paneaddr::Found;
+    match crate::paneaddr::find(panes, addr) {
+        Found::One(i) => Some(i),
+        Found::Many(all) => all.first().copied(),
+        Found::Nothing => None,
     }
-    addr.strip_prefix('p')
-        .and_then(|n| n.parse::<usize>().ok())
-        .filter(|&i| i < panes.len())
 }
 
 /// The line-start answer marker for ask `id`. The agent replies on a line

@@ -99,7 +99,7 @@ pub(crate) struct OscScanner {
     num: Vec<u8>,
     /// Payload collected in `Payload`.
     buf: Vec<u8>,
-    /// Which OSC that payload belongs to (7, 9, 99, 133 or 777).
+    /// Which OSC that payload belongs to (7, 9, 99, 133, 777 or 7501).
     which: u16,
     /// OSC 99 chunk state and query replies (`osc99`).
     pub(crate) osc99: crate::osc99::Osc99,
@@ -119,6 +119,10 @@ pub(crate) struct OscScanner {
     cwd: Option<PathBuf>,
     /// `cwd` changed since the last `take`.
     dirty: bool,
+    /// Program status records (OSC 7501).
+    pub(crate) status: crate::progstatus::StatusSet,
+    /// A `crew pane run` pane's report ([`crate::runmark`]).
+    pub(crate) run: crate::runmark::RunWatch,
 }
 
 /// Which mark ended at a cut offset.
@@ -185,6 +189,10 @@ impl OscScanner {
                     self.state = State::Osc;
                 }
                 ESC => {} // back-to-back ESC: stay primed
+                b'c' => {
+                    self.status.reset(); // RIS
+                    self.state = State::Ground;
+                }
                 _ => self.state = State::Ground,
             },
             State::Osc => match b {
@@ -192,7 +200,7 @@ impl OscScanner {
                     .ok()
                     .and_then(|n| n.parse().ok())
                 {
-                    Some(n @ (7 | 9 | 99 | 133 | 777)) => {
+                    Some(n @ (7 | 9 | 99 | 133 | 777 | 7501)) => {
                         self.which = n;
                         self.buf.clear();
                         self.state = State::Payload;
@@ -212,14 +220,14 @@ impl OscScanner {
             },
             State::SkipEsc => self.state = State::Ground, // ESC \ (or resync)
             State::Payload => match b {
-                BEL => self.finish(),
+                BEL => self.finish(1),
                 ESC => self.state = State::PayloadEsc,
                 _ if self.buf.len() >= MAX_PAYLOAD => self.abort(),
                 _ => self.buf.push(b),
             },
             State::PayloadEsc => {
                 if b == b'\\' {
-                    self.finish(); // ESC \ = ST terminates the payload
+                    self.finish(2); // ESC \ = ST terminates the payload
                 } else {
                     self.abort();
                 }
@@ -232,8 +240,10 @@ impl OscScanner {
         self.state = State::Ground;
     }
 
-    fn finish(&mut self) {
+    /// `term`: the terminator's length (BEL 1, `ESC \\` 2).
+    fn finish(&mut self, term: usize) {
         match self.which {
+            7501 => self.status.accept(&self.buf, term),
             7 => self.finish_cwd(),
             9 => self.finish_osc9(),
             133 => self.finish_osc133(),
@@ -259,6 +269,10 @@ impl OscScanner {
         let Ok(rest) = std::str::from_utf8(&self.buf) else {
             return;
         };
+        // A run's own report is no command of the shell's: no cut, no mark.
+        if self.run.see(rest) {
+            return;
+        }
         // `B` is a cut only: nothing downstream of `take_shell` wants it.
         self.cut = match rest.split(';').next().map(str::trim) {
             Some("A") => Some(Cut::Prompt),
@@ -270,6 +284,9 @@ impl OscScanner {
         self.seq += u64::from(self.cut.is_some());
         if let Some(mark) = ShellMark::parse(rest) {
             self.commands += u64::from(matches!(mark, ShellMark::OutputStart | ShellMark::Done(_)));
+            if mark == ShellMark::Prompt {
+                self.status.prompt();
+            }
             self.marks.push(mark);
             // A shell replaying a long scrollback can emit hundreds of these
             // before anyone drains them; keep the newest.
@@ -364,131 +381,8 @@ impl OscScanner {
 }
 
 #[cfg(test)]
+#[path = "osc9_tests.rs"]
+mod osc9_tests;
+#[cfg(test)]
 #[path = "osc_tests.rs"]
 mod tests;
-#[cfg(test)]
-mod osc9_tests {
-    use super::*;
-
-    fn fed(bytes: &[u8]) -> OscScanner {
-        let mut s = OscScanner::default();
-        s.feed(bytes);
-        s
-    }
-
-    /// The iTerm2/ConEmu spelling: everything after `9;` is the message.
-    #[test]
-    fn osc_9_carries_a_notification_a_program_asked_for() {
-        let mut s = fed(b"\x1b]9;build finished\x07");
-        assert_eq!(
-            s.take_notify(),
-            Some((String::new(), "build finished".to_string(), false))
-        );
-        assert_eq!(s.take_notify(), None, "the same notification fired twice");
-    }
-
-    /// The other spelling, which is what most Linux tooling emits.
-    #[test]
-    fn osc_777_carries_a_title_and_a_body() {
-        let mut s = fed(b"\x1b]777;notify;tests;42 passed\x1b\\");
-        assert_eq!(
-            s.take_notify(),
-            Some(("tests".to_string(), "42 passed".to_string(), false))
-        );
-        // A title on its own is still worth showing.
-        let mut only = fed(b"\x1b]777;notify;done\x07");
-        assert_eq!(
-            only.take_notify(),
-            Some(("done".to_string(), String::new(), false))
-        );
-        // …and something that is not a notify request is not one.
-        assert_eq!(fed(b"\x1b]777;other;x\x07").take_notify(), None);
-    }
-
-    /// An empty message is not a notification — a program clearing its own
-    /// state must not put an empty toast on the canvas.
-    #[test]
-    fn an_empty_message_is_not_a_notification() {
-        assert_eq!(fed(b"\x1b]9;\x07").take_notify(), None);
-        assert_eq!(fed(b"\x1b]9;   \x07").take_notify(), None);
-        assert_eq!(fed(b"\x1b]777;notify;;\x07").take_notify(), None);
-    }
-
-    /// `9;4` is progress, not a message — the two share an OSC number and
-    /// telling them apart is the whole of this branch.
-    #[test]
-    fn osc_9_4_is_progress_rather_than_a_message() {
-        let mut s = fed(b"\x1b]9;4;1;40\x07");
-        assert_eq!(
-            s.progress(),
-            Some(Progress {
-                percent: Some(40),
-                alarm: false
-            })
-        );
-        assert_eq!(s.take_notify(), None, "progress was shown as a toast");
-    }
-
-    #[test]
-    fn every_state_in_the_ladder_reads_as_what_it_means() {
-        // 3 = indeterminate: working, with no number to show.
-        assert_eq!(
-            fed(b"\x1b]9;4;3;0\x07").progress(),
-            Some(Progress {
-                percent: None,
-                alarm: false
-            })
-        );
-        // 2 = error, 4 = warning: both keep their percentage and raise it.
-        for state in *b"24" {
-            let seq = [b"\x1b]9;4;".as_slice(), &[state], b";80\x07"].concat();
-            assert_eq!(
-                fed(&seq).progress(),
-                Some(Progress {
-                    percent: Some(80),
-                    alarm: true
-                }),
-                "state {}",
-                state as char
-            );
-        }
-        // 0 = remove: the bar goes away.
-        assert_eq!(fed(b"\x1b]9;4;0;0\x07").progress(), None);
-        let mut cleared = fed(b"\x1b]9;4;1;50\x07");
-        cleared.feed(b"\x1b]9;4;0;0\x07");
-        assert_eq!(cleared.progress(), None, "the bar outlived its program");
-    }
-
-    /// Out-of-range and malformed percentages must not panic or lie.
-    #[test]
-    fn a_nonsense_percentage_is_clamped_or_ignored() {
-        assert_eq!(
-            fed(b"\x1b]9;4;1;250\x07")
-                .progress()
-                .and_then(|p| p.percent),
-            Some(100)
-        );
-        assert_eq!(fed(b"\x1b]9;4;1;abc\x07").progress(), None);
-        assert_eq!(fed(b"\x1b]9;4;1\x07").progress(), None);
-    }
-
-    /// A sequence split across two reads is still one sequence — the whole
-    /// reason this is a state machine and not a search.
-    #[test]
-    fn a_sequence_split_across_chunks_is_still_recognised() {
-        let mut s = OscScanner::default();
-        s.feed(b"\x1b]9;4;1;");
-        s.feed(b"75\x07");
-        assert_eq!(s.progress().and_then(|p| p.percent), Some(75));
-    }
-
-    /// The OSC 7 path still works — it shares every byte of this machine.
-    #[test]
-    fn the_working_directory_report_is_unaffected() {
-        let mut s = fed(b"\x1b]7;file://host/tmp/x\x07");
-        assert_eq!(
-            s.take_cwd().as_deref(),
-            Some(std::path::Path::new("/tmp/x"))
-        );
-    }
-}

@@ -185,6 +185,11 @@ impl Drop for PtyTerm {
     /// milliseconds — but an unbounded wait() can wedge on a child that is
     /// itself blocked waiting on an untracked grandchild.
     fn drop(&mut self) {
+        // A run already reaped for its status (`ptyrun`): its pid may be
+        // another process's by now, and the kill signals by pid.
+        if self.core.run_reaped() {
+            return;
+        }
         let _ = self.child.kill();
         for _ in 0..20 {
             match self.child.try_wait() {

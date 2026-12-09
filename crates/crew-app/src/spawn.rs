@@ -3,8 +3,7 @@ use std::path::Path;
 
 use crate::app::{CrewApp, FALLBACK_SIZE};
 use crate::layout::Rect;
-use crate::pane::{spawn_pane, Pane, PaneContent, TermPane};
-use crew_term::PtyTerm;
+use crate::pane::{spawn_pane, PaneContent};
 
 /// A zero rect; `build_frame`'s relayout assigns the real pane rect next frame.
 pub(crate) const PLACEHOLDER_RECT: Rect = Rect {
@@ -118,50 +117,9 @@ impl CrewApp {
         label: String,
         cwd: Option<std::path::PathBuf>,
     ) {
-        let grid = self
-            .renderer
-            .as_ref()
-            .map(Self::current_grid)
-            .unwrap_or(FALLBACK_SIZE);
-        let env = hydrated_env();
-        let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        match PtyTerm::spawn_with_env(grid, command, args, cwd.as_deref(), &env) {
-            Ok(pty) => {
-                let input = pty.writer();
-                // rect/grid are placeholders; build_frame's relayout sizes the pane
-                // to the content area (right of the sidebar) on the next frame.
-                let pane = Pane {
-                    glide: crate::glide::Glide::default(),
-                    content: PaneContent::Terminal(Box::new(TermPane {
-                        pty,
-                        input,
-                        cmd: None,
-                        cmd_since: None,
-                        tail: Default::default(),
-                        read_at: 0,
-                        spans: Default::default(),
-                        trail: Default::default(),
-                        find: None,
-                        copy: None,
-                        images: Default::default(),
-                    })),
-                    grid,
-                    rect: PLACEHOLDER_RECT,
-                    label: Some(label),
-                    name: None,
-                    dir: cwd,
-                    activity: false,
-                    bell: false,
-                    hidden: false,
-                    attention: None,
-                    born_ms: crate::anim::now_ms(),
-                    zoom: None,
-                    tab: 0,
-                };
-                self.panes.push(pane);
+        match self.open_terminal(command, args, label, cwd) {
+            Ok(_) => {
                 self.focus_new_pane();
-                self.apply_notify_patterns();
-                self.apply_scrollback();
                 self.redraw();
             }
             // Surface the failure in the UI — stderr is invisible in the GUI.

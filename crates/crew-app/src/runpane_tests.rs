@@ -1,6 +1,7 @@
 use super::run_parts;
 use crate::app::CrewApp;
 use crate::cmdcheck::Verdict;
+use crate::panerun::REPORT_END;
 use crate::route::{shape_for, Shape};
 
 #[test]
@@ -95,7 +96,10 @@ fn labels_first_word_and_persists_shell_bash_wrapped() {
     let (label, program, script) = run_parts("npm test --watch", "/bin/zsh", Some("/bin/bash"));
     assert_eq!(label, "npm");
     assert_eq!(program, "/bin/bash");
-    assert_eq!(script, "set -m; npm test --watch; exec /bin/zsh");
+    assert_eq!(
+        script,
+        format!("set -m; npm test --watch; c=$?; {REPORT_END}exec /bin/zsh")
+    );
 }
 
 #[test]
@@ -111,7 +115,7 @@ fn handles_single_token() {
     let (label, program, script) = run_parts("htop", "/bin/sh", Some("/bin/bash"));
     assert_eq!(label, "htop");
     assert_eq!(program, "/bin/bash");
-    assert!(script.starts_with("set -m; htop; exec "));
+    assert!(script.starts_with("set -m; htop; c=$?; "));
 }
 
 #[test]

@@ -29,6 +29,7 @@ impl CrewApp {
         // Closing the pane that had the screen lands on the grid you left.
         let had_screen = self.zoomed_pane() == Some(idx);
         if idx < self.panes.len() {
+            self.keep_run(idx);
             // Record where the card was before the pane is gone: everything
             // downstream reads `panes`, so the pane cannot linger — only the
             // frame it leaves behind can.

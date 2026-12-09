@@ -31,24 +31,16 @@ fn bar(focused: bool) -> Bar<'static> {
 
 fn far_pane() -> Pane {
     Pane {
-        glide: crate::glide::Glide::default(),
-        content: crate::pane::PaneContent::Far(crate::farpane::FarPane::new(std::env::temp_dir())),
-        grid: crew_term::GridSize { cols: 38, rows: 10 },
         rect: crate::layout::Rect {
             w: 400.0,
             h: 192.0,
             ..crate::spawn::PLACEHOLDER_RECT
         },
-        label: None,
         name: Some("shell".into()),
-        dir: None,
-        activity: false,
-        bell: false,
-        hidden: false,
-        attention: None,
-        born_ms: 0,
-        zoom: None,
-        tab: 0,
+        ..crate::testpane::blank(
+            crate::pane::PaneContent::Far(crate::farpane::FarPane::new(std::env::temp_dir())),
+            crew_term::GridSize { cols: 38, rows: 10 },
+        )
     }
 }
 

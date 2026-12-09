@@ -28,7 +28,10 @@ use crate::config::CrewConfig;
 
 /// Every open canvas.
 mod ask;
+mod events;
 mod life;
+mod paneclose;
+mod paneserve;
 mod restart;
 
 pub struct Crew {
@@ -51,6 +54,10 @@ pub struct Crew {
     /// A `/restart` is under way: the fresh process has its own snapshot, so
     /// the quit one is left alone on the way out.
     restarting: bool,
+    /// What happened to panes, for `crew pane events`, and the memo it is
+    /// read from ([`events`]).
+    events: crate::paneevents::Ring,
+    watch: crate::panewatch::Watch,
 }
 
 impl Crew {
@@ -62,6 +69,8 @@ impl Crew {
             active: 0,
             casts: Vec::new(),
             restarting: false,
+            events: Default::default(),
+            watch: Default::default(),
         }
     }
 
@@ -131,11 +140,14 @@ impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.pump_ipc(crate::chattime::unix_now_ms());
+        // Before the tick too: a run that opens here can close inside it.
+        self.observe_panes();
         let now = crate::chattime::unix_now_ms();
         for c in self.canvases.iter_mut() {
             c.tick(event_loop);
             crate::a11y::tick(c, now);
         }
+        self.observe_panes();
         self.open_asked(event_loop);
         self.close_asked(event_loop);
         self.restart_asked(event_loop);

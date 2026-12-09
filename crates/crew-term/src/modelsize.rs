@@ -33,6 +33,7 @@ impl TermCore {
         let mut out = self.cellq.feed(bytes, self.cell_px);
         // OSC 99 `p=?` answers (the sniffer already ran on this chunk).
         out.push_str(&self.osc7.osc99.take_replies());
+        out.push_str(&self.osc7.status.take_reply()); // OSC 7501 `?`
         if self.scheme.take_inband_ask() {
             out.push_str(&self.inband_report());
         }

@@ -4,10 +4,13 @@
 //! bytes in a future federated build (see docs/vision/sentinel-network.md).
 use serde::{Deserialize, Serialize};
 
-pub use crate::ipc_cards::{CastAnswer, IntentCard, NoAnswer, PaneCard, SessionCard};
+pub use crate::ipc_cards::{CastAnswer, IntentCard, NoAnswer, PaneCard, SessionCard, StatusCard};
+pub use crate::ipc_reply::Reply;
 
 /// Protocol version, bumped on any incompatible envelope change.
-pub const PROTOCOL_V: u32 = 1;
+/// 2: a crew answers an op it cannot serve with `Failed` instead of closing in
+/// silence, and only `Ask`, `Broadcast` and `Panes` cross the relay.
+pub const PROTOCOL_V: u32 = 2;
 
 /// How a broadcast ask (`crew ask --all` / `--any`) settles across the panes
 /// it reaches. The fan-out and per-pane liveness are identical; only the
@@ -85,6 +88,21 @@ pub enum Request {
     /// Served on the daemon endpoint only — the GUI's ask socket does not
     /// answer it, and the daemon does not answer the ask ops.
     DaemonStatus { v: u32 },
+    /// Act on one pane (`crew pane send|keys|capture`). `pane` is an address
+    /// ([`crate::paneaddr`]); `None` is the focused pane.
+    Pane {
+        v: u32,
+        pane: Option<String>,
+        act: crate::paneops::PaneAct,
+    },
+    /// Events after cursor `after` (`None`: from now on), for one pane when
+    /// `pane` names it, focus moves only with `all` (`crew pane events`).
+    PaneEvents {
+        v: u32,
+        after: Option<u64>,
+        pane: Option<String>,
+        all: bool,
+    },
 }
 
 impl Request {
@@ -92,96 +110,6 @@ impl Request {
     pub fn daemon_status() -> Self {
         Request::DaemonStatus { v: PROTOCOL_V }
     }
-}
-
-/// The GUI's reply to a `Request`.
-#[derive(Serialize, Deserialize, Debug, PartialEq)]
-#[serde(tag = "kind")]
-pub enum Reply {
-    Answered {
-        text: String,
-    },
-    NoAnswer {
-        reason: NoAnswer,
-        partial: Option<String>,
-    },
-    Roster {
-        panes: Vec<PaneCard>,
-    },
-    /// The collected outcome of a broadcast ask, one entry per pane reached.
-    Cast {
-        answers: Vec<CastAnswer>,
-    },
-    /// A session was opened; `id` is its handle.
-    Session {
-        id: String,
-    },
-    /// Every session the daemon owns.
-    Sessions {
-        sessions: Vec<SessionCard>,
-    },
-    /// A session was closed. `was_alive` distinguishes "stopped it" from "it
-    /// had already died" — the caller cannot tell those apart otherwise.
-    Closed {
-        id: String,
-        was_alive: bool,
-    },
-    /// Every registered channel kind, and the subset that is usable.
-    Channels {
-        registered: Vec<String>,
-        ready: Vec<String>,
-    },
-    /// A line was (or was not) delivered to the session's process.
-    Sent {
-        id: String,
-        delivered: bool,
-    },
-    /// A slice of a session's output. `next` is the cursor to poll from; `dropped`
-    /// is how many lines fell off the front of the buffer over the session's life,
-    /// so a long-absent client learns it missed some instead of quietly drawing a
-    /// false history.
-    Events {
-        lines: Vec<String>,
-        next: usize,
-        dropped: usize,
-    },
-    /// The request was understood but could not be carried out.
-    Failed {
-        message: String,
-    },
-    /// A channel's button was pushed, and what it did. `channel`, because `kind` is the serde tag.
-    Pressed {
-        channel: String,
-        did: String,
-    },
-    /// A standing intent was registered.
-    Watched {
-        id: String,
-        fire_ms: u64,
-    },
-    /// Everything the daemon is waiting to do, soonest first.
-    Watchlist {
-        intents: Vec<IntentCard>,
-    },
-    /// A standing intent was called off. `found` is false when nothing by that
-    /// id was standing — a cancel that matched nothing must not report success.
-    Unwatched {
-        id: String,
-        found: bool,
-    },
-    /// A standing intent was snoozed; `fire_ms` is where it landed, `None` when
-    /// nothing by that id was standing.
-    Snoozed {
-        id: String,
-        fire_ms: Option<u64>,
-    },
-    /// The resident daemon's status.
-    Daemon {
-        pid: u32,
-        uptime_s: u64,
-        sessions: usize,
-        version: String,
-    },
 }
 
 #[cfg(test)]

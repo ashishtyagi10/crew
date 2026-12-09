@@ -65,6 +65,8 @@ Crew runs as a GUI by default; these command-line modes offer headless operation
 - `crew install-app` — create or refresh the OS app menu entry (macOS ~/Applications, Spotlight, Windows Start menu, Linux applications menu)
 - `crew install-app --remove` — remove the OS app menu entry
 - `crew panes` — list the running instance's addressable panes (for inter-pane ask)
+- `crew pane ls|send|keys|capture|run|wait|events|status|focus|label|close` — drive a pane from a script or an agent (see "Driving panes"; `crew pane --help`)
+- `crew status STATE [MSG]` — tell the terminal you run in what your program is doing (see "When a program says something itself")
 - `crew todo [list|add|done|undone]` — the /todo list from any shell or agent pane (see /todo)
 - `crew ask <id|label> "<question>"` — ask the agent in another pane (see below)
 - `crew ask --all|--any "<question>"` — broadcast to every pane (see below)
@@ -72,6 +74,87 @@ Crew runs as a GUI by default; these command-line modes offer headless operation
 - `crew exec [--yes] [--timeout SECS] "<prompt>"` — one headless agent run in the current directory (also reads the prompt from stdin); see "Headless: `crew exec`"
 - `crew instances` — list crew instances running on this host (federation)
 - `crew federate` — show federation status (on/off, bind/port) and how to enable it
+
+## Driving panes: `crew pane`
+
+A script, or an agent in one pane, can type into another pane and read it back:
+
+- `crew pane ls [--json]` — the panes, as `crew panes` lists them, with each
+  one's state: `working`, `waiting` (on you), `done`, `failed`, `exited` or
+  `idle`, the same word its nav card shows; its tab, numbered as the nav numbers
+  them; and the last command's exit code, when the shell (or a `run`) said one
+- `crew pane send [-p PANE] [--submit] [TEXT…]` — type TEXT (stdin when there is
+  none). The bytes go in raw; `--submit` sends them as one paste (bracketed when
+  the program asked for that) followed by Enter, so a multi-line prompt reaches
+  an agent CLI whole instead of being submitted line by line
+- `crew pane keys [-p PANE] KEY…` — press keys: `ctrl+c`, `enter`, `esc`, `up`,
+  `shift+tab`, `alt+b`, `f5`, `pgup`, or one character. Each sends what pressing
+  it would, in the program's current modes (application cursor keys, the kitty
+  keyboard protocol). A name crew does not know types nothing
+- `crew pane capture [PANE] [--scrollback|--last-command] [--unwrap] [--trim]
+  [--lines N] [--json]` — print the live screen (even when you have scrolled up),
+  the whole scrollback (the newest 50 000 lines; `--json`'s `dropped` counts the
+  rest), or the last command's output (needs shell integration). It reads in
+  place: the pane never scrolls under you. Lines come right-trimmed, as the
+  rows are drawn; `--unwrap` joins a line the pane wrapped back into one (the
+  last command's output always is). `--trim` also drops blank lines at the start
+  and the end. A crew older than this command ignores `--unwrap`
+
+- `crew pane run [-p PANE] [--label L] [--tab|--hidden] [--focus] [--cwd DIR]
+  [--close] [--shell none] [--wait [--for DUR]] [--json] [--] CMD…` — open a pane
+  running CMD and print its id (`pane:N`). It opens in PANE's tab (`--here`, the
+  default; `--tab`: a new tab; `--hidden`: minimized to the nav) and starts in the directory you ran it
+  from. The keyboard stays where it was unless `--focus`. CMD's words reach it as
+  written, never parsed by a shell. When CMD ends the pane drops into your shell;
+  `--close` closes it instead. `--shell none` runs CMD with no wrapper shell
+  (always so on Windows, where the pane closes when CMD ends)
+- `crew pane wait PANE [--for DUR] [--json]` — wait for a `run` pane's command to
+  end and exit with its code. It still answers after the pane has closed. `--for`
+  (`30s`, `5m`, `2h`) gives up with exit 124. `run --wait` is both in one
+- `crew pane events [-p PANE] [--all] [--json]` — print what happens to panes, one
+  line each, until Ctrl+C (or until the reader goes away, so `| head -1` works).
+  Without `-p` it follows every pane. A line reads `pane:3 command_finished
+  cmd=cargo code=1`; with `--json` it is `{"seq":N,"ms":T,"pane":"pane:3",
+  "type":"command_finished",…}`. The types: `pane_opened` / `pane_closed`
+  (`label`, `kind`), `command_started` (`cmd`), `command_finished` (`cmd`,
+  `code`), `run_finished` (`code`, a `run` pane's command ended),
+  `state_changed` (`from`, `to`, the words `ls` shows), `status_changed`
+  (`id`, `state`, `kind`, `app`, `msg`) / `status_removed` (`id`),
+  `title_changed`, `cwd_changed`, `bell`, `notify` (`title`, `body`), and with
+  `--all` also `focus_changed`. Text is stripped of control characters and cut
+  at 2 KiB. Crew keeps the last 1024 events; a reader that falls further behind
+  is told on stderr how many it missed. It polls, so it holds no connection open
+- `crew pane status [PANE] [--json]` — what the pane's programs said about
+  themselves (OSC 7501, see "When a program says something itself"): one line
+  per record, `id` (`-` for the root), `state`, then `kind`, `progress`, `app`
+  (inherited from the parent record when the report named none) and `msg`, each
+  only when said. Nothing printed means no program has said anything
+- `crew pane focus PANE` — bring PANE forward and give it the keyboard: its
+  window is raised, its tab comes on, a pane minimized to the nav comes back.
+  PANE must be named; it is never `$CREW_PANE` or the focused pane by default
+- `crew pane label -p PANE TEXT…` / `--clear` — set or take off the label that
+  addresses PANE (the one `run --label` sets). A pane's `/name` still titles it
+  and comes first in `ls`. A label spelled like an address (`pane:3`, `p0`,
+  `w1p0`), with control characters, or over 64 characters is refused
+- `crew pane close PANE…` — close the named panes. Every PANE is found before any
+  closes, so `close p0 p1` closes the first two; one PANE that names nothing
+  closes none (exit 3). There is no busy confirm, unlike Cmd+W, but a viewer
+  with unsaved edits refuses the whole close (exit 1)
+- `crew pane --help` (or `-h` after any verb) prints all of this. After `--`, or
+  after `run`'s CMD, `--help` belongs to the command
+
+PANE is `pane:N`, a name or label, or `p0` / `w1p0`. A name that more than one pane
+answers to is refused, with the ids that would work. Without `-p` the pane is
+`$CREW_PANE` (the pane the command runs in), else the focused one; with
+`--instance ID`, which reaches another crew, `$CREW_PANE` is not used.
+
+Exit codes: 0 done, 1 the act failed (not a terminal pane, no last command), 2 a
+bad command line, 3 no such pane or more than one, 4 crew not running or older
+than this command. `wait` and `run --wait` exit with the command's own code
+instead (modulo 256), or 1 when it ended without reporting one (killed, or its
+pane closed first). The code comes from a report crew's wrapper prints with a
+secret only it knows, so output that imitates a shell's "command done" mark
+cannot fake it. None of these cross the federation relay.
 
 ## Headless: `crew exec`
 
@@ -98,9 +181,13 @@ An agent working in one pane can query an agent in another pane of the same
 running Crew — visibly, in-session, with a wait governed by whether the target
 is actually generating a reply rather than a fixed timeout.
 
-- **Discover**: `crew panes` prints a roster — each pane's stable `p<N>` id, its
-  `/name` label, kind (terminal / swarm), the foreground agent (e.g. `claude`),
-  its directory, and whether it's busy. Address a pane by id (`p2`) or label.
+- **Discover**: `crew panes` prints a roster — each pane's position `p<N>`, its
+  lasting `pane:<N>` uid, its `/name` label, kind (terminal / swarm), the
+  foreground agent (e.g. `claude`), its directory, and whether it's busy.
+  Address a pane by uid (`pane:12`), label, or position (`p2`), first match
+  wins in that order; a label that matches only when case is ignored still
+  works. Prefer the uid in scripts: a position shifts when an earlier pane
+  closes, and the uid never does (it lasts until crew quits).
 - **Ask**: `crew ask schema "which API version does the client target?"`. Crew
   injects the question into the `schema` pane's live session (you see it land),
   the agent there answers on a line beginning with `CREW-ANS-<id>:`, and the
@@ -113,7 +200,10 @@ is actually generating a reply rather than a fixed timeout.
 - **Smart wait**: Crew keeps waiting while the target genuinely produces output,
   and returns `NO_ANSWER <reason>` (idle / stalled / unreachable) once it stops —
   so the asking agent never hangs and can fall back to another approach. Exit
-  code: 0 answered, 2 no-answer, 3 unreachable/no crew running.
+  code: 0 answered, 2 no-answer or `FAILED`, 3 unreachable/no crew running, 4
+  crew hung up without a reply (it quit, hit its 300 s cap, or is older than the
+  `crew` you typed: update it and `/restart`). A crew that cannot serve a request says
+  so by name (`FAILED: this crew does not know …`) instead of going silent.
 
 - **Broadcast** (v2): ask *every* pane at once instead of naming one.
   - `crew ask --all "what's blocking you?"` — fan the question into every other terminal pane, wait for all responses, and print an aggregated result (each pane's answer or the reason it remained silent).
@@ -148,7 +238,9 @@ is actually generating a reply rather than a fixed timeout.
   - **Security:** the relay carries the shared token and JSON envelope in the
     clear — run it over a trusted network or an SSH/WireGuard tunnel, or behind a
     TLS-terminating proxy. It is opt-in and token-gated by design; it never
-    discovers or reaches a host that hasn't turned it on. (Per-host invites,
+    discovers or reaches a host that hasn't turned it on. It carries only
+    `crew ask` and `crew panes`: anything else, even with the right token, is
+    answered `unreachable` and never reaches the local crew. (Per-host invites,
     token rotation, and built-in TLS are roadmap.)
 
 The engine (envelope, sentinel protocol, verdict, liveness) is identical across
@@ -2483,8 +2575,8 @@ bracket's own end marker cannot close it early and run the rest as typed.
 
 ## When a program says something itself
 
-Two escapes let a program speak for itself instead of being guessed at, and
-crew honours both.
+Three escapes let a program speak for itself instead of being guessed at, and
+crew honours all of them.
 
 **A notification it asks for.** `ESC ] 9 ; text ST` (the iTerm2/ConEmu
 spelling) and `ESC ] 777 ; notify ; title ; body ST` (the one most Linux
@@ -2509,6 +2601,57 @@ program running in it, and a bar that stole a row would resize the grid under
 it. State `1` fills proportionally, `2` and `4` (error and warning) fill in the
 alarm colour, `3` (working, with no number) sweeps a short block back and forth
 rather than parking at an arbitrary percentage, and `0` clears it.
+
+**The state it is in.** `ESC ] 7501 ; state=blocked:kind=permission:app=terraform:msg=<base64> ST`
+is the Program Status Protocol (Rex's spec, rev 0.4): a program says it is
+`idle`, `working`, `done`, `blocked` or `error`, and crew believes it over
+everything it would otherwise read off the screen. A `blocked` report badges
+the pane, notifies and auto-focuses it exactly as a question crew spotted
+itself would; `kind` (`permission`, `question`, `auth`) picks the glyph on its
+nav card (⚑ ? !), `app` names the program, and `msg` (base64 of one line)
+replaces the card's second line. `done` and `error` raise a toast, at most one
+per pane every 5 s, shared with the toast for a command ending, so a program
+that says `done` and then exits is announced once. `crew pane ls`, `crew pane
+events` (`status_changed`) and `Cmd+.` all read the same record.
+
+- A report replaces its record whole. `id=build/test` keeps a record of its
+  own beside the root one; the strongest speaks for the pane (blocked > error >
+  working > done > idle). `clear` with an id removes it and everything under it
+  (`build` takes `build/test`, not `buildx`); without one, everything.
+- A new prompt, or the pane's program ending, drops `working` and `blocked`.
+  `done` and `error` stay until you come back to the pane and press a key, or
+  a new command starts from its prompt. A terminal reset removes them all.
+- A report that breaks a limit, or whose `msg` is not base64 of text with no
+  control characters, is dropped whole and the old record stays.
+- `ESC ] 7501 ; ? ST` asks whether the terminal speaks the protocol; crew
+  answers with the states and kinds it knows.
+- Once a pane has sent a 7501 report, its `9;4` progress no longer implies
+  "working" (until a reset): the program is trusted to say so itself.
+
+**`crew status`** writes the report for you, so a shell script or an agent's
+hook needs one line instead of a base64 pipeline:
+
+```sh
+crew status working "running the tests"
+crew status blocked "deploy to prod?" --kind permission --app deploy
+crew status done --id build/test
+crew status clear --id build
+```
+
+It writes to the terminal (`/dev/tty`, `CONOUT$` on Windows), not to stdout, so
+it works from a hook whose output is captured, and it never uses crew's socket,
+so it works through `ssh` and in any terminal that speaks the protocol. Exit 0
+written, 1 no terminal, 64 a bad command line: never 2, since a Claude Code
+hook that exits 2 blocks what it hooked. `crew status --help` lists `--app`,
+`--kind`, `--progress` and `--title`.
+
+Crew's own wrappers report too. When a `crew pane run` or `/run` command ends,
+the pane reports `done` or `error` from the exit code under the id `crew.run`
+(so a richer report from the program itself is never overwritten), with no
+toast of its own: the "command finished" toast already says it. Ctrl+C (exit
+130) reports nothing. The wrappers never report `working`, so a program waiting
+on a question still reads "waiting". `crew pane send` and `keys` count as
+coming back to the pane, as a keypress does.
 
 ## Shell integration
 
@@ -4606,8 +4749,13 @@ the `/smith` broker — which by default is **this** binary re-invoked with
 binary to ship. `CREW_CHAT_PLUGIN` does the same
 for the echo plugin (Cmd+J in a dev build; a release without it opens agent smith). Point one at a debug build to run a
 pane against uncommitted work while the rest of the app stays on the installed
-release. `CREW_PANE` names the sending pane in an inter-pane `crew ask`
-message (default `an agent`); Crew sets it for panes it spawns.
+release.
+
+Every pane's shell is told where it is. `CREW_PANE` is the pane's lasting id,
+`pane:N`, and names the sender of an inter-pane `crew ask` (outside a pane it
+is `an agent`). `CREW_SOCKET` is the path of the owning crew's ask socket (a
+named pipe on Windows), and `CREW_INSTANCE` is set when that crew runs as a
+named instance. Crew does not forward them over `ssh`.
 
 ## Swarm orchestration (`crew-hive`)
 

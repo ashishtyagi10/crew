@@ -58,6 +58,13 @@ pub struct CrewApp {
     /// [`crate::canvas`] before each event. Read by the quit guard, which
     /// speaks for the whole app.
     pub(crate) other_panes: usize,
+    /// Codes of `crew pane run` panes that closed ([`crate::panewait`]).
+    pub(crate) runs: crate::panewait::Runs,
+    /// Bells and notifications drained on the read tick, for the event ring
+    /// ([`crate::paneevents::note_drained`]).
+    pub(crate) pane_notes: Vec<(u32, crate::paneevents::Kind)>,
+    /// When each pane last raised a done/failed toast ([`crate::statusnotify`]).
+    pub(crate) status_toasts: crate::statusnotify::Toasts,
     /// Documents asked for a window since the last tick. A window can only be
     /// created from a winit callback holding the ACTIVE event loop, and the
     /// key handler is not one — so the ask is queued here and drained in

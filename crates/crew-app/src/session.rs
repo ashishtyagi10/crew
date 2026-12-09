@@ -66,7 +66,7 @@ pub(crate) fn typed_bytes(logical: &Key, text: Option<&str>, ctrl: bool) -> Opti
 /// is a line feed (0x0a) rather than carriage-return (0x0d) — the de-facto
 /// terminal convention for a soft return, so agent CLIs (Claude/codex) and
 /// editors insert a newline instead of submitting. Otherwise the plain mapping.
-fn named_bytes_shift(n: NamedKey, shift: bool) -> Option<Vec<u8>> {
+pub(crate) fn named_bytes_shift(n: NamedKey, shift: bool) -> Option<Vec<u8>> {
     if shift {
         match n {
             NamedKey::Tab => return Some(b"\x1b[Z".to_vec()),

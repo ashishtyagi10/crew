@@ -36,7 +36,12 @@ impl Crew {
     }
 
     /// Send one request to the canvas that owns its answer.
-    fn route_request(&mut self, req: Request, reply: std::sync::mpsc::Sender<Reply>, now_ms: u64) {
+    pub(super) fn route_request(
+        &mut self,
+        req: Request,
+        reply: std::sync::mpsc::Sender<Reply>,
+        now_ms: u64,
+    ) {
         match req {
             // The roster is every window's panes, in window order, each with the id that
             // reaches it. A pane you cannot see listed is a pane nobody will ask.
@@ -45,7 +50,7 @@ impl Crew {
                     .canvases
                     .iter()
                     .enumerate()
-                    .flat_map(|(w, c)| crate::panes_roster::roster_in(w, &c.panes, &c.procnames))
+                    .flat_map(|(w, c)| crate::panes_roster::roster_of(w, c))
                     .collect();
                 let _ = reply.send(Reply::Roster { panes });
             }
@@ -66,8 +71,19 @@ impl Crew {
                 };
                 self.canvases[i].service_request(req, reply, now_ms);
             }
-            // Daemon ops belong to the resident's endpoint, not this one.
-            _ => {}
+            Request::Pane { pane, act, .. } => {
+                let _ = reply.send(self.serve_pane(pane.as_deref(), act));
+            }
+            Request::PaneEvents {
+                after, pane, all, ..
+            } => {
+                let _ = reply.send(self.serve_events(after, pane.as_deref(), all));
+            }
+            // Daemon ops belong to the resident's endpoint, not this one: say so,
+            // rather than close the connection and look like no crew at all.
+            other => {
+                let _ = reply.send(crate::ipcwire::not_served_here(&other));
+            }
         }
     }
 

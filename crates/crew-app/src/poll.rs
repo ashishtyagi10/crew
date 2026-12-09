@@ -197,6 +197,7 @@ impl CrewApp {
             let mut asked: Option<(String, String, bool)> = None;
             let mut new_cwd = None;
             let mut matches: Vec<String> = Vec::new();
+            let mut status_toast = None;
             let changed = match &mut p.content {
                 PaneContent::Terminal(t) => {
                     let n = crate::termfind::read(t);
@@ -211,26 +212,8 @@ impl CrewApp {
                     asked = t.pty.take_notify();
                     new_cwd = t.pty.take_cwd();
                     matches = t.pty.take_matches();
-                    // Semantic prompt marks (OSC 133), drained on the READ
-                    // tick rather than the once-a-second process poll: the
-                    // whole reason to listen for these is that they are
-                    // exact, and a second of slack would put the boundary
-                    // back where polling already had it.
-                    for mark in t.pty.take_shell() {
-                        let at = t.pty.lines_seen();
-                        let ms = crate::anim::now_ms();
-                        match mark {
-                            crew_term::ShellMark::Done(code) => t.spans.finished(code, at, ms),
-                            // A prompt being drawn means whatever was running
-                            // is over, whether or not the shell said `D`.
-                            crew_term::ShellMark::Prompt => t.prompt_back(at, ms),
-                            // `C` is where output begins. It cannot open the
-                            // span (only the poll knows the NAME), but it says
-                            // which `D` belongs to a span and which to a
-                            // command too fast to have one (`cmdexit`).
-                            crew_term::ShellMark::OutputStart => t.spans.output_started(ms),
-                        }
-                    }
+                    // Prompt marks (OSC 133) and program status (OSC 7501), exact.
+                    status_toast = crate::shellmarks::drain(t, p.uid, &mut self.pane_notes);
                     // A picture that just finished decoding is a change with
                     // nothing else to announce it: no bytes arrived that
                     // frame, so without this the frame is never drawn.
@@ -367,6 +350,9 @@ impl CrewApp {
                 }
             }
             any_changed |= changed || rang;
+            crate::paneevents::note_drained(&mut self.pane_notes, p.uid, rang, asked.as_ref());
+            let toasts = (&mut self.status_toasts, &mut notify_events);
+            crate::statusnotify::raise(p, status_toast, i != focused, toasts);
             // Bell + output-pattern notifications (the pane title is borrowable
             // now that the `&mut p.content` match above has ended).
             if rang || !matches.is_empty() || asked.is_some() {
@@ -453,7 +439,7 @@ impl CrewApp {
                         let at = t.pty.lines_seen();
                         let ms = crate::anim::now_ms();
                         match &cmd {
-                            Some(name) => t.spans.started(name.clone(), at, ms),
+                            Some(name) => t.command_started(name.clone(), at, ms),
                             None if fg.is_none() => t.shell_back(at, ms),
                             None => {} // a live program whose name lookup failed
                         }
@@ -479,12 +465,9 @@ impl CrewApp {
                         Some(code) => format!("{finished} \u{2014} exit {code}"),
                         None => finished,
                     };
-                    // A command finishing while you're elsewhere raises the
-                    // pane's attention marker alongside the notification.
-                    if i != focused {
-                        crate::attention::raise(p, kind, crate::anim::now_ms());
-                    }
-                    notify_events.push((kind, p.title_text(), detail));
+                    // Elsewhere, the pane's marker rises with the toast.
+                    let toasts = (&mut self.status_toasts, &mut notify_events);
+                    crate::statusnotify::raise(p, Some((kind, detail)), i != focused, toasts);
                 }
             }
         }

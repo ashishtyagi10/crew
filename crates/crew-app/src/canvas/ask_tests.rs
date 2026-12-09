@@ -27,6 +27,7 @@ fn pane(name: &str) -> Pane {
         hidden: false,
         attention: None,
         born_ms: 0,
+        uid: crate::paneaddr::next_uid(),
         zoom: None,
         tab: 0,
     }
@@ -123,4 +124,17 @@ fn an_address_that_names_nothing_reaches_no_window() {
     assert_eq!(canvas_of(&crew, "nobody"), None);
     assert_eq!(canvas_of(&crew, "w9p0"), None, "no ninth window");
     assert_eq!(canvas_of(&crew, "w1p7"), None, "no eighth pane in it");
+}
+
+/// A daemon op sent to the app's socket is refused by name, not dropped: a
+/// dropped reply closes the connection and reads as "no crew running".
+#[test]
+fn a_daemon_op_sent_to_the_app_is_refused_by_name() {
+    let mut crew = two_windows();
+    let (tx, rx) = std::sync::mpsc::channel();
+    crew.route_request(Request::Sessions { v: 2 }, tx, 0);
+    match rx.try_recv() {
+        Ok(Reply::Failed { message }) => assert!(message.contains("Sessions"), "{message}"),
+        other => panic!("expected Failed, got {other:?}"),
+    }
 }

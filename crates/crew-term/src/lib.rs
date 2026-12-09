@@ -11,13 +11,18 @@ mod model;
 mod modelinverse;
 mod modes;
 mod osc;
+mod osc7501;
+mod osc7501enc;
 mod osc99;
 mod oscprogress;
 mod pixelmouse;
 mod pointershape;
+mod progstatus;
 mod pty;
 mod ptyident;
 mod ptylocale;
+mod ptytext;
+mod runmark;
 mod schemenotify;
 mod shellint;
 mod sixel;
@@ -28,11 +33,15 @@ pub use graphicscmd::ImageCmd;
 pub use markpos::{CommandOutput, OutputErr};
 pub use model::{
     ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell, TermModel,
-    COPY_SPACER, FIND_CAP,
+    TextRead, COPY_SPACER, FIND_CAP,
 };
 pub use modes::InputModes;
 pub use osc::{Progress, ShellMark};
+pub use osc7501::{BlockKind, ProgState, Record};
+pub use osc7501enc::{kind_word, state_word, status_report};
+pub use progstatus::{StatusChange, StatusSet};
 pub use pty::PtyTerm;
+pub use runmark::RunState;
 pub use schemenotify::scheme_report;
 pub use shellint::set_enabled as set_shell_integration;
 pub use sixel::{decode as decode_sixel, size as sixel_size};

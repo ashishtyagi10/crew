@@ -177,6 +177,18 @@ impl TermCore {
         self.osc7.take_shell()
     }
 
+    pub(crate) fn run_watch(&mut self) -> &mut crate::runmark::RunWatch {
+        &mut self.osc7.run
+    }
+
+    pub(crate) fn run_code(&self) -> Option<Option<i32>> {
+        self.osc7.run.code
+    }
+
+    pub(crate) fn run_reaped(&self) -> bool {
+        self.osc7.run.reaped
+    }
+
     pub(crate) fn feed(&mut self, bytes: &[u8]) {
         let cuts = self.osc7.feed(bytes);
         self.feed_split(bytes, &cuts);
@@ -280,6 +292,8 @@ mod modelcolor;
 mod modelevict;
 #[path = "modelfind.rs"]
 mod modelfind;
+#[path = "modelstatus.rs"]
+mod modelstatus;
 pub use modelfind::{CopySel, FindSpan, COPY_SPACER, FIND_CAP};
 #[path = "modelimage.rs"]
 mod modelimage;
@@ -294,6 +308,9 @@ mod modelmodes;
 mod modelprompt;
 #[path = "modelrows.rs"]
 mod modelrows;
+#[path = "modeltext.rs"]
+mod modeltext;
+pub use modeltext::TextRead;
 #[path = "modelrqss.rs"]
 mod modelrqss;
 #[path = "modelrqsssgr.rs"]
