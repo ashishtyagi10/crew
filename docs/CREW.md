@@ -2488,17 +2488,21 @@ longer aim at.
   or a `/closeall` walks the whole grid back one pane at a time; the status line
   says how many are left. Pane kinds with no honest restore (settings, a swarm
   view) are skipped rather than half-reopened.
-- **`/restore`** reopens the last session's panes: every quit path (Cmd+Q,
-  window close, `/exit`) snapshots each restorable pane to `session.toml`
-  beside the config — terminal panes save the shell's **live** working
+- **`/restore`** reopens the last session's panes. Crew saves each
+  restorable pane to `session.toml` beside the config within 2 seconds of a
+  pane opening, closing or being renamed, and again on every quit path
+  (Cmd+Q, window close, `/exit`), so a crash or a power loss keeps the
+  session too. The file is private to you (mode 0600). On the next launch it
+  becomes `session.prev.toml`, which is what `/restore` reads, so this run's
+  saves never overwrite the session on offer. Terminal panes save the shell's **live** working
   directory (asked from the OS, so it follows your `cd`s; hidden panes
   included), Far panes their active panel's directory, and the `/smith` chat
   pane its presence — up to 6, deduped, stale paths and unknown kinds
   skipped on load (older `dirs`-only files from v0.5.73–74 still restore).
   Panes minimized into the left nav restore minimized. Restore is deliberately pull-based: launching keeps
   the welcome screen, and the shells come back only when you ask — and asking
-  consumes the snapshot (the next quit re-saves from the live panes). Closing
-  every restorable pane and quitting clears it; a run that never opened one
+  consumes the snapshot. Closing every restorable pane clears the next
+  launch's offer; a run that never opened one
   (welcome-screen quit) leaves the saved session untouched. When a
   snapshot exists, the welcome screen says so — `3 panes from last session ·
   /restore` under the keyboard hint — so the feature introduces itself.

@@ -242,6 +242,9 @@ pub fn run() -> anyhow::Result<()> {
         ..Default::default()
     };
     let cwd = crate::cwd::resolved_start(config.last_dir.as_deref());
+    // Last run's live session becomes the one `/restore` offers — once, and
+    // only here, on the GUI's way up (never from a console verb).
+    crate::sessionfile::rotate_once();
     let saved = crate::sessionsave::saved_count();
     let restore_hint = (saved > 0).then_some(saved);
     // Bind the inter-pane `ask` IPC socket (best-effort — a bind failure just

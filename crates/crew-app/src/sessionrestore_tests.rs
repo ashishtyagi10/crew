@@ -81,7 +81,10 @@ fn session_panes_snapshots_a_crew_chat_pane_by_its_routing_label() {
         zoom: None,
         tab: 0,
     });
-    assert_eq!(app.session_panes(), vec![SavedPane::crew()]);
+    let mut want = SavedPane::crew();
+    let crew = Some("crew".to_string());
+    (want.uid, want.label, want.name) = (app.panes[0].uid, crew.clone(), crew);
+    assert_eq!(app.session_panes(), vec![want]);
     // A label-less chat pane (Cmd+J) is NOT snapshot.
     app.panes[0].label = None;
     assert!(app.session_panes().is_empty());
@@ -209,10 +212,9 @@ fn session_panes_snapshots_a_view_pane_with_its_full_path() {
         ..Default::default()
     };
     app.open_view(&f.to_string_lossy());
-    assert_eq!(
-        app.session_panes(),
-        vec![SavedPane::view(f.to_string_lossy().into_owned())]
-    );
+    let mut want = SavedPane::view(f.to_string_lossy().into_owned());
+    want.uid = app.panes[0].uid;
+    assert_eq!(app.session_panes(), vec![want]);
     let _ = std::fs::remove_file(&f);
 }
 

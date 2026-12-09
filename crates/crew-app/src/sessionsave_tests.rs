@@ -108,12 +108,12 @@ fn save_and_load_both_cap_at_max_panes() {
 }
 
 #[test]
-fn empty_save_removes_the_file() {
+fn empty_save_leaves_nothing_to_restore() {
     let p = tmp("rm");
     save_at(Some(p.clone()), vec![SavedPane::crew()]);
-    assert!(p.exists());
     save_at(Some(p.clone()), Vec::new());
-    assert!(!p.exists());
+    assert!(load_at(Some(p.clone())).is_empty());
+    let _ = std::fs::remove_file(p);
 }
 
 #[test]

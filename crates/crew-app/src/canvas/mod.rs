@@ -28,6 +28,7 @@ use crate::config::CrewConfig;
 
 /// Every open canvas.
 mod ask;
+mod autosave;
 mod events;
 mod life;
 mod paneclose;
@@ -58,6 +59,8 @@ pub struct Crew {
     /// read from ([`events`]).
     events: crate::paneevents::Ring,
     watch: crate::panewatch::Watch,
+    /// The live session save's debounce ([`autosave`]).
+    autosave: autosave::AutoSave,
 }
 
 impl Crew {
@@ -71,6 +74,7 @@ impl Crew {
             restarting: false,
             events: Default::default(),
             watch: Default::default(),
+            autosave: Default::default(),
         }
     }
 
@@ -152,6 +156,7 @@ impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
         self.close_asked(event_loop);
         self.restart_asked(event_loop);
         self.share_config();
+        self.autosave(now);
     }
 
     fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: crate::a11y::UserEvent) {
@@ -168,8 +173,8 @@ impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
     }
 
     /// Fires once when the event loop winds down (any quit path — Cmd+Q, the
-    /// last window closing, `/exit`): snapshot the open shells' directories so
-    /// `/restore` can reopen them next launch.
+    /// last window closing, `/exit`): a last save of the live session, with
+    /// the shells' current directories, for `/restore` next launch.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         if self.restarting {
             return;

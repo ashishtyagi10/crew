@@ -91,7 +91,7 @@ impl Crew {
             }));
         }
         if !all.is_empty() || restorable {
-            crate::sessionsave::save_at(crate::sessionsave::path(), all);
+            crate::sessionsave::save_at(self.session_file(), all);
         }
     }
 }
