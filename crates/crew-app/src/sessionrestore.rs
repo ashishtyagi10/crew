@@ -96,6 +96,7 @@ impl CrewApp {
                 };
                 sp.map(|mut sp| {
                     sp.min = p.hidden;
+                    (sp.uid, sp.label, sp.name) = (p.uid, p.label.clone(), p.name.clone());
                     self.stamp_tab(&mut sp, p.tab);
                     (i, sp)
                 })

@@ -55,10 +55,25 @@ pub(crate) struct SavedPane {
     pub tab: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tab_name: Option<String>,
+    /// Its `pane:N` id when saved — kept so a resumed program can be matched
+    /// to the pane it came from. A restored pane gets a fresh one.
+    #[serde(default, skip_serializing_if = "crate::sessionsave::is_zero_u32")]
+    pub uid: u32,
+    /// Its routing label and its `/name`, put back on restore.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The program to bring back in it ([`crate::sessionresume`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume: Option<crate::sessionresume::SavedResume>,
 }
 
 /// `serde` skip helper: a pane in the first window says nothing about it.
 pub(crate) fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+pub(crate) fn is_zero_u32(n: &u32) -> bool {
     *n == 0
 }
 
@@ -135,13 +150,16 @@ struct Session {
     panes: Vec<SavedPane>,
 }
 
-/// `session.toml` beside the config file.
+/// The session `/restore` reopens: the last run's, `session.prev.toml`
+/// ([`crate::sessionfile`]). This run's live saves go to `session.toml`.
 pub(crate) fn path() -> Option<PathBuf> {
-    dirs::config_dir().map(|d| d.join("crew").join("session.toml"))
+    crate::sessionfile::prev_path()
 }
 
-/// Persist `panes` (deduped in order, capped). An empty list deletes the
-/// file so a pane-less quit never offers a stale restore.
+/// Persist `panes` (deduped in order, capped), atomically and privately.
+/// An empty list writes an empty file rather than none, so a run that closed
+/// all its panes rotates in as "nothing to restore" instead of leaving an
+/// older session on offer.
 pub(crate) fn save_at(p: Option<PathBuf>, panes: Vec<SavedPane>) {
     let Some(p) = p else { return };
     let mut seen = std::collections::HashSet::new();
@@ -151,18 +169,11 @@ pub(crate) fn save_at(p: Option<PathBuf>, panes: Vec<SavedPane>) {
         .filter(per_tab())
         .take(MAX_TOTAL)
         .collect();
-    if panes.is_empty() {
-        let _ = std::fs::remove_file(&p);
-        return;
-    }
-    if let Some(dir) = p.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
     if let Ok(s) = toml::to_string(&Session {
         dirs: Vec::new(),
         panes,
     }) {
-        let _ = std::fs::write(&p, s);
+        let _ = crate::sessionfile::write_private(&p, &s);
     }
 }
 
@@ -197,9 +208,17 @@ pub(crate) fn load_at(p: Option<PathBuf>) -> Vec<SavedPane> {
 /// window and start working in the same project — save as one pane and
 /// restore as one window. Found by planting a two-window session and
 /// counting the windows that came back: there was one.
-fn dedupe_key(sp: &SavedPane) -> (String, Option<String>, bool, bool, usize, usize) {
+///
+/// The RESUME command is part of it too: two Claude panes in one folder are
+/// two sessions to bring back, while two plain shells there are still one.
+type Key = (String, Option<String>, bool, bool, usize, usize);
+fn dedupe_key(sp: &SavedPane) -> (Key, Option<Vec<String>>) {
     let sp = sp.clone();
-    (sp.kind, sp.dir, sp.min, sp.remote, sp.window, sp.tab)
+    let resume = sp.resume.map(|r| r.argv);
+    (
+        (sp.kind, sp.dir, sp.min, sp.remote, sp.window, sp.tab),
+        resume,
+    )
 }
 
 /// How many panes the current snapshot would reopen — drives the welcome
@@ -213,46 +232,5 @@ pub(crate) fn saved_count() -> usize {
 mod tests;
 
 #[cfg(test)]
-mod window_tests {
-    use super::*;
-
-    /// In the temp dir: `load_at` drops panes whose dir is missing (`/tmp` on Windows).
-    fn at(window: usize) -> SavedPane {
-        SavedPane {
-            window,
-            ..SavedPane::shell(std::env::temp_dir().to_string_lossy().into_owned())
-        }
-    }
-
-    /// Two windows, each with a shell in the same directory — what happens the
-    /// moment you open a second window in the same project: two panes, not one.
-    #[test]
-    fn the_same_pane_in_two_windows_is_two_panes() {
-        let dir = std::env::temp_dir().join("crew-session-windows.toml");
-        save_at(Some(dir.clone()), vec![at(0), at(1)]);
-        let back = load_at(Some(dir.clone()));
-        assert_eq!(back.len(), 2, "one of the windows was deduped away");
-        assert_eq!(back[0].window, 0);
-        assert_eq!(back[1].window, 1);
-        let _ = std::fs::remove_file(dir);
-    }
-
-    /// …while the same pane twice in the SAME window is still one pane.
-    #[test]
-    fn the_same_pane_twice_in_one_window_is_still_one() {
-        let dir = std::env::temp_dir().join("crew-session-dedupe.toml");
-        save_at(Some(dir.clone()), vec![at(0), at(0)]);
-        assert_eq!(load_at(Some(dir.clone())).len(), 1);
-        let _ = std::fs::remove_file(dir);
-    }
-
-    /// A file from before windows existed says nothing about them.
-    #[test]
-    fn a_pane_in_the_first_window_writes_no_window_key() {
-        let dir = std::env::temp_dir().join("crew-session-old.toml");
-        save_at(Some(dir.clone()), vec![at(0)]);
-        let text = std::fs::read_to_string(&dir).expect("written");
-        assert!(!text.contains("window"), "wrote: {text}");
-        let _ = std::fs::remove_file(dir);
-    }
-}
+#[path = "sessionsave_window_tests.rs"]
+mod window_tests;

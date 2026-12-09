@@ -1,6 +1,13 @@
 # Programs come back after a restart; agents know they are in crew
 
-Status: planned 2026-12-06. No code yet. The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
+Status: planned 2026-12-06. **A1 done 2026-12-09** (`sessionfile.rs`: live
+`session.toml` + `session.prev.toml` rotated once at GUI launch, skipped on a
+`/restart`; atomic 0600 writes; `canvas/autosave.rs` saves on a pane change at
+most every 2 s; `SavedPane` has uid/label/name/resume, `sessionresume.rs`;
+the dedupe key includes the resume argv). Deviations: an existing config folder
+keeps its mode (only a folder crew creates is 0700); an empty save writes an
+empty file rather than deleting it; a shell `cd` that no OSC 7 reported is
+saved only at quit. Next: A2. The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
 Rex comparison. **This plan needs `docs/plan/pane-control.md`**: stable pane ids
 (step 1), `CREW_PANE` in pane shells (step 2), the `crew pane` verbs (steps 4–6)
 and OSC 7501 (steps 7–9).
