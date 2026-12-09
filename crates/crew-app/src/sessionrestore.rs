@@ -1,5 +1,5 @@
-//! The app side of session restore: the snapshot of restorable
-//! panes at quit (`handler::exiting`), `/restore` replays the snapshot.
+//! The app side of session restore: the snapshot of restorable panes
+//! (saved as they change and at quit), and `/restore`, which replays it.
 //! Persistence format + file I/O live in `sessionsave`.
 use std::path::{Path, PathBuf};
 

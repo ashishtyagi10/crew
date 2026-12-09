@@ -1,6 +1,7 @@
-//! Session snapshot persistence: quitting records each restorable pane
-//! (shell, Far, /crew chat, file viewer) to `session.toml` beside the
-//! config; `/restore` (see `sessionrestore`) reopens them. Pull-based on
+//! Session snapshot persistence: each restorable pane (shell, Far, /crew
+//! chat, file viewer) is saved to `session.toml` as panes change and at quit,
+//! and the next launch moves that file to where `/restore` (see
+//! `sessionrestore`, `sessionfile`) reads it. Pull-based on
 //! purpose — startup keeps the welcome state, and the snapshot is only
 //! spent when asked.
 //!
@@ -59,7 +60,7 @@ pub(crate) struct SavedPane {
     /// to the pane it came from. A restored pane gets a fresh one.
     #[serde(default, skip_serializing_if = "crate::sessionsave::is_zero_u32")]
     pub uid: u32,
-    /// Its routing label and its `/name`, put back on restore.
+    /// Its routing label and its `/name` (saved; not yet put back).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

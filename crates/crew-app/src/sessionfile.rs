@@ -86,12 +86,19 @@ pub(crate) fn rotate_at(live: &Path, prev: &Path) {
 /// [`rotate_at`] on the real files, once per process — a second window builds
 /// a second app, and must not rotate this run's own live file away. Skipped
 /// on a `/restart` relaunch: that run brings its panes back by itself, and
-/// the session `/restore` was keeping must stay the one it was keeping.
+/// the session `/restore` was keeping must stay the one it was keeping. And
+/// skipped while another crew of this instance still answers its socket: the
+/// live file is that crew's, not a last run's.
 pub(crate) fn rotate_once() {
     static DONE: std::sync::Once = std::sync::Once::new();
     DONE.call_once(|| {
         let restarting = crate::restartsnap::path().is_some_and(|p| p.exists());
-        if let (false, Some(live), Some(prev)) = (restarting, live_path(), prev_path()) {
+        #[cfg(unix)]
+        let live_crew = std::os::unix::net::UnixStream::connect(crate::ipc::socket_path()).is_ok();
+        #[cfg(not(unix))]
+        let live_crew = false;
+        if let (false, Some(live), Some(prev)) = (restarting || live_crew, live_path(), prev_path())
+        {
             rotate_at(&live, &prev);
         }
     });

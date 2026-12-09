@@ -173,8 +173,8 @@ impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
     }
 
     /// Fires once when the event loop winds down (any quit path — Cmd+Q, the
-    /// last window closing, `/exit`): snapshot the open shells' directories so
-    /// `/restore` can reopen them next launch.
+    /// last window closing, `/exit`): a last save of the live session, with
+    /// the shells' current directories, for `/restore` next launch.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         if self.restarting {
             return;

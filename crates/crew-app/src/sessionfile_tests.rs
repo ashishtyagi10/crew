@@ -98,3 +98,11 @@ fn saving_this_run_never_spends_the_session_restore_offers() {
     assert_eq!(offered, vec![SavedPane::crew(), SavedPane::shell(here)]);
     let _ = std::fs::remove_dir_all(d);
 }
+
+/// `/restore` and the welcome hint read the last run's file, never the one
+/// this run is saving to.
+#[test]
+fn restore_reads_the_prev_file_and_saves_go_to_the_live_one() {
+    assert_eq!(crate::sessionsave::path(), prev_path());
+    assert_ne!(prev_path(), live_path());
+}
