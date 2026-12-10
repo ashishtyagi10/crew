@@ -52,6 +52,7 @@ mod charrain;
 #[cfg(test)]
 #[path = "chartshot_tests.rs"]
 mod chartshot_tests;
+mod chatlane;
 mod chattrunk;
 mod chordglyph;
 mod codefield;
@@ -134,6 +135,9 @@ mod chatswarmshot_tests;
 #[cfg(test)]
 #[path = "chatswarmwhyshot_tests.rs"]
 mod chatswarmwhyshot_tests;
+#[cfg(test)]
+#[path = "chatturnbarshot_tests.rs"]
+mod chatturnbarshot_tests;
 mod completefuzzy;
 mod composeinput;
 mod configenv;
@@ -149,7 +153,6 @@ mod helpsection_tests;
 mod hintscan;
 mod histhits;
 mod mentionexpand;
-mod metalsheen;
 mod oserr;
 mod popupband;
 #[cfg(test)]
@@ -238,6 +241,8 @@ mod chattoolstrip;
 mod chattoolview;
 mod chattoolwindow;
 mod chattranscript;
+mod chatturnbar;
+mod chatturnsteps;
 mod chattype;
 mod chatusage;
 mod chatview;

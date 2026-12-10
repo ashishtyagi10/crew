@@ -40,8 +40,7 @@ fn prism_is_white_text_glass_on_a_jade_page() {
 }
 
 /// Prism is the theme with a scene of its own; every other palette draws
-/// none unless the user picks one. Mercury had one (pools of chrome) until
-/// the user, 2026-11-17, asked for the panes themselves to be the metal.
+/// none unless the user picks one.
 #[test]
 fn only_prism_brings_a_scene() {
     for id in ALL_THEMES {

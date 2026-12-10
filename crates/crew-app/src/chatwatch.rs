@@ -44,6 +44,8 @@ pub(crate) struct Watch {
     pub(crate) phase: crate::chatphase::PhaseClock,
     /// Where the turn's time has gone, for the receipt's strip (`chatstrip`).
     pub(crate) strip: crate::chatstrip::Clock,
+    /// The same, in order, for the turn bar (`chatlane`).
+    pub(crate) lane: crate::chatlane::Lane,
     /// What the turn's runs prove about its edits (`chatproof`).
     pub(crate) proof: crate::chatproof::Proof,
 }
@@ -55,6 +57,7 @@ impl ChatPane {
         self.watch.last_event = now;
         self.watch.phase.hear(ev, now);
         self.watch.strip.hear(ev, now);
+        self.watch.lane.hear(ev, now);
         self.watch.proof.hear(ev);
         self.rewind_hears(ev);
         match ev {
@@ -71,6 +74,7 @@ impl ChatPane {
                 self.watch.turn_since = Some(now);
                 self.watch.phase = crate::chatphase::PhaseClock::start(now);
                 self.watch.strip = crate::chatstrip::Clock::start(now);
+                self.watch.lane = crate::chatlane::Lane::start(now);
                 self.watch.proof = Default::default();
             }
             (false, Some(since)) => {

@@ -32,19 +32,31 @@ pub(crate) enum Row {
     More(usize),
 }
 
-/// Rows the live region wants: the code line's, and when the agent keeps a
-/// plan, a row a step (at most [`MAX_ROWS`]) and a row of air over them, so
-/// the plan does not read as the last lines of the reply streaming above
-/// it. No line, no plan: the plan is drawn only while its agent works.
+/// Rows the live region wants: the code line's, the turn bar's under it
+/// (`chatturnbar`), and when the agent keeps a plan, a row a step (at most
+/// [`MAX_ROWS`]) and a row of air over them, so the plan does not read as
+/// the last lines of the reply streaming above it. No line, no plan and no
+/// bar: they are drawn only while the agent works.
 pub(crate) fn rows(pane: &ChatPane, cols: u16) -> u16 {
+    let bar = crate::chatturnbar::rows(pane, cols);
     match (
         crate::chatcodeline::code_rows(pane, cols),
         pane.checklist.len(),
     ) {
         (0, _) => 0,
-        (line, 0) => line,
-        (line, n) => line + n.min(MAX_ROWS) as u16 + 1,
+        (line, 0) => line + bar,
+        (line, n) => line + bar + n.min(MAX_ROWS) as u16 + 1,
     }
+}
+
+/// How `n` granted live rows split into `(plan, bar)`, the code line taking
+/// one. A short pane gives up the air first, then the bar, then the plan's
+/// steps, and the line last.
+pub(crate) fn split(pane: &ChatPane, cols: u16, n: u16) -> (u16, u16) {
+    let rest = n.saturating_sub(1);
+    let plan = plan_space(rest, pane.checklist.len());
+    let bar = (rest - plan).min(crate::chatturnbar::rows(pane, cols));
+    (plan, bar)
 }
 
 /// Of `space` rows over the code line, the plan's: as many as its `steps`

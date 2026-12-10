@@ -44,7 +44,7 @@ pub(crate) fn widths(ms: [u64; 4], w: usize) -> [usize; 4] {
 /// A phase's mark. Hue-aware token inks the diff bar and code already use,
 /// so a theme that tuned them tuned these; the model's own time is the
 /// quiet one (the comment ink).
-fn ink(k: Kind) -> Color {
+pub(crate) fn ink(k: Kind) -> Color {
     let t = match k {
         Kind::Think => Token::Comment,
         Kind::Read => Token::Hunk,

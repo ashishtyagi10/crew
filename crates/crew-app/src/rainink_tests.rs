@@ -32,7 +32,7 @@ fn the_rain_wears_the_accent_s_hue_on_every_colour_palette() {
             a.h
         );
     }
-    assert_eq!(seen, 18, "the colour palettes");
+    assert_eq!(seen, 16, "the colour palettes");
 }
 
 /// The tint costs the rain none of its quiet: it reads against the page

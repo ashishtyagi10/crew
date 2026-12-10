@@ -1,6 +1,6 @@
 //! A button on a soft card is a raised key, not a slab of fill.
 //!
-//! On the relief palettes (soft's four, metal's two) every box a pane draws
+//! On the relief palettes (soft's four) every box a pane draws
 //! is pressed in as a well ([`crate::reliefwell`]), the cards and the input
 //! bar are moulded — and the settings form's Save and Cancel were still two
 //! flat bars of fill, square-shouldered and one cell tall, the one thing on

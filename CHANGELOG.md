@@ -8,6 +8,25 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.36
+
+**A turn bar shows progress; sessions survive a crash.**
+
+Chat:
+- While an agent in a chat pane works on a turn, a bar on its own row under the code line shows how the turn is going.
+- With a plan, the bar is a row of steps: done steps fill in the accent colour, the current step breathes in its phase's colour, and a finished step sweeps in.
+- Without a plan, it is the turn's timeline: thinking, reading, editing and running in the same colours as the receipt strip, on a time scale that widens (15 s, 30 s, 1 m…) so it never fills up before the turn ends.
+- A stalled turn dims and stills the bar, and with Motion off it is drawn still. In a short pane the bar gives way before the code line does.
+
+Sessions:
+- The session is now saved within 2 seconds of a pane opening, closing or being renamed, not only when you quit, so a crash, a kill or a power loss no longer loses it. The saved file is private to you.
+- `/restore` and the welcome screen's hint offer the session from your last run, so saves made while you work never replace it. A `/restart` keeps the same offer.
+- Two panes running different programs in the same folder are no longer merged into one when saved.
+
+Themes and fonts:
+- The `metal` theme and its `mercury` and `silver` palettes are gone. A saved `mercury` now opens as `slate`, `silver` as `porcelain`, and `metal`, `liquid-metal` or `chrome` as `soft`. `auto` now walks 20 palettes, a lap of 200 minutes.
+- OpenMono is now a supported font and one of the favourites, and it leads the Tokyo Night and Mist themes.
+
 ## 0.30.35
 
 **Scripts and agents can drive panes; programs can report status.**

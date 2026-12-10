@@ -1,5 +1,5 @@
 //! The code line's row: granted while a turn of the pane's own runs, drawn
-//! directly above the composer.
+//! with the turn bar's under it, directly above the composer.
 use super::*;
 use crate::chat::tests::pane;
 
@@ -24,7 +24,7 @@ fn the_line_has_a_row_only_while_a_turn_of_its_own_runs() {
         1,
         "from the moment the message is sent"
     );
-    assert_eq!(live_rows(&p, COLS), 1, "and it takes the bar's row");
+    assert_eq!(live_rows(&p, COLS), 2, "its row and the turn bar's");
     assert_eq!(code_rows(&p, MIN_COLS - 1), 0, "a pane too narrow drops it");
     let (id, question, since) = ("1".into(), "run it?".into(), 0);
     p.asking.push_back(crate::chatapprove::Asking {
@@ -40,18 +40,18 @@ fn the_line_has_a_row_only_while_a_turn_of_its_own_runs() {
 }
 
 #[test]
-fn a_busy_pane_draws_it_directly_above_the_composer() {
+fn a_busy_pane_draws_it_over_the_turn_bar_above_the_composer() {
     let mut p = pane();
     p.absorb_delta("smith".into(), "hello".into(), false);
     let idle = crate::chatplace::grants(&p, COLS, 20);
     p.awaiting = true;
     let g = crate::chatplace::grants(&p, COLS, 20);
     assert_eq!(
-        (g.prog, g.msg + 1),
-        (1, idle.msg),
-        "one row out of the transcript"
+        (g.prog, g.msg + 2),
+        (2, idle.msg),
+        "the line's row and the bar's out of the transcript"
     );
-    let row = 20 - g.bottom - g.plan - 1;
+    let row = 20 - g.bottom - g.plan - 2;
     let cells: Vec<CellView> = p
         .cells(COLS, 20)
         .into_iter()

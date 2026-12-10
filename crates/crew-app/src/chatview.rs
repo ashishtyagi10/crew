@@ -235,9 +235,9 @@ pub(crate) fn art(
         cells.extend(bar);
         paint.extend(bar_paint);
         // Or, on a turn that is not a swarm run, the agent's plan over the code line.
-        cells.extend(crate::chatchecklistdraw::live_cells(
-            pane, cols, bar_row, prog_rows,
-        ));
+        let live = crate::chatchecklistdraw::live_art(pane, cols, bar_row, prog_rows, aspect);
+        cells.extend(live.0);
+        paint.extend(live.1);
     }
     // The composer anchors to the bottom of the pane MINUS the summary footer,
     // so it ends one row up when the footer shows; the summary then occupies the

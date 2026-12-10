@@ -138,7 +138,6 @@ impl GlassLayer {
             label: Some("glass_vp"),
             contents: f32s_as_bytes(&[
                 1.0_f32, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                0.0, -1.0, 0.0, 0.0,
             ]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -227,8 +226,7 @@ impl GlassLayer {
         let foil = crate::color::target_rgba(t.broadcast, 1.0, self.srgb);
         // …and how far its cards stand in relief, beside it (`neu` in the
         // shader): 0 on every theme but the neumorphic ones.
-        let lin = if self.srgb { 1.0 } else { 0.0 };
-        let mut v = [k, t.relief(), t.metal(), lin, 0.0, 0.0, 0.0, 1.0];
+        let mut v = [k, t.relief(), 0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
         v[4..].copy_from_slice(&foil);
         queue.write_buffer(&self.vp_buf, 32, f32s_as_bytes(&v));
     }
@@ -262,13 +260,6 @@ impl GlassLayer {
                 usage: wgpu::BufferUsages::VERTEX,
             }),
         );
-    }
-
-    /// The metal's light on its own clock (`sweep` in `glass.wgsl`): the
-    /// sheen's drift across the window, a passing glint's place and its
-    /// strength, all fractions of the window's width. `[0, -1, 0, 0]` rests.
-    pub fn set_sweep(&self, queue: &wgpu::Queue, sweep: [f32; 4]) {
-        queue.write_buffer(&self.vp_buf, 64, f32s_as_bytes(&sweep));
     }
 
     /// Update the viewport uniform (call on resize), with the light at rest.
