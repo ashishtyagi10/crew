@@ -231,14 +231,11 @@ fn cycle_next_walks_every_mode_and_wraps() {
     // ...then soft, the neumorphic cards...
     assert_eq!(cycle_next(9), "soft");
     assert_eq!(current_id().mode(), RandomMode::Relief);
-    // ...then metal, the brushed plates...
-    assert_eq!(cycle_next(10), "metal");
-    assert_eq!(current_id().mode(), RandomMode::Metal);
     // ...then auto, which moves straight on to another look...
-    assert_eq!(cycle_next(11), "auto");
-    assert_ne!(current_id().mode(), RandomMode::Metal);
-    // ...and wraps back to dark — eleven stops, no more.
-    assert_eq!(cycle_next(12), "dark");
+    assert_eq!(cycle_next(10), "auto");
+    assert_ne!(current_id().mode(), RandomMode::Relief);
+    // ...and wraps back to dark — ten stops, no more.
+    assert_eq!(cycle_next(11), "dark");
     assert!(dark(current_id()));
     apply_selection(Selection::Fixed(ThemeId::PaperDark), 0);
 }
@@ -259,7 +256,6 @@ fn auto_is_advertised_and_holds_every_palette() {
             RandomMode::Purple,
             RandomMode::Prism,
             RandomMode::Relief,
-            RandomMode::Metal
         ]
     );
     assert!(ALL_THEMES
@@ -366,7 +362,7 @@ fn every_pool_survives_the_cut() {
 /// every one of their names still resolves.
 #[test]
 fn every_retired_theme_name_still_resolves() {
-    const RETIRED: [(&str, ThemeId); 23] = [
+    const RETIRED: [(&str, ThemeId); 25] = [
         ("midnight-ink", ThemeId::Nebula),
         ("graphite", ThemeId::PaperDark),
         ("moss-blotter", ThemeId::PaperDark),
@@ -391,6 +387,10 @@ fn every_retired_theme_name_still_resolves() {
         ("crt-violet", ThemeId::CrtAmber),
         // Dark on purpose: neon is one dark page (the user, 2026-10-22).
         ("neon-light", ThemeId::NeonDark),
+        // Metal, asked out 2026-12-09: each plate lands on the soft page of
+        // its own lightness, the relief look the plates were built on.
+        ("mercury", ThemeId::Slate),
+        ("silver", ThemeId::Porcelain),
     ];
     for (name, want) in RETIRED {
         assert_eq!(
@@ -417,7 +417,7 @@ fn every_retired_theme_name_still_resolves() {
     // its light page retired the same day. The five editor classics and
     // amethyst were drawn on 2026-10-28, prism on 2026-11-08, and the four
     // neumorphic palettes (porcelain, sand, mist, slate) on 2026-11-12, and
-    // mercury and silver on 2026-11-17.
+    // mercury and silver on 2026-11-17, and retired on 2026-12-09.
     assert_eq!(
         RETIRED.len() + ALL_THEMES.len(),
         45,
@@ -889,7 +889,6 @@ fn every_palette_lands_in_exactly_one_of_the_pools() {
         RandomMode::Purple,
         RandomMode::Prism,
         RandomMode::Relief,
-        RandomMode::Metal,
     ];
     for id in ALL_THEMES {
         let n = pools.iter().filter(|m| m.in_pool(id)).count();
@@ -908,7 +907,7 @@ fn every_palette_lands_in_exactly_one_of_the_pools() {
     // …and each rotating pool is wide enough to move: `random_pick` filters
     // out the current theme first. `dark` and `light` are one Ink Reader page
     // each (2026-10-16), and `neon` (2026-10-22), `purple` (2026-10-28) and
-    // `prism` (2026-11-08) and `metal` (2026-11-17) one dark page each, which
+    // `prism` (2026-11-08) one dark page each, which
     // is a page, not a rotation.
     for m in pools {
         let n = ALL_THEMES.into_iter().filter(|id| m.in_pool(*id)).count();
@@ -919,7 +918,6 @@ fn every_palette_lands_in_exactly_one_of_the_pools() {
                 | RandomMode::Neon
                 | RandomMode::Purple
                 | RandomMode::Prism
-                | RandomMode::Metal
         );
         assert!(
             n >= 2 || (page && n == 1),
@@ -1107,7 +1105,6 @@ fn the_ink_reader_pages_are_their_rotations() {
                 | ThemeId::NeonDark
                 | ThemeId::Amethyst
                 | ThemeId::Prism
-                | ThemeId::Mercury
         ) {
             continue;
         }
@@ -1145,4 +1142,18 @@ fn neon_is_one_dark_page() {
         "neon-dark is offered beside `neon`"
     );
     apply_selection(Selection::Fixed(ThemeId::PaperDark), 0);
+}
+
+/// Metal was asked out (2026-12-09, "they don't look good"): no list offers
+/// it, and a config still naming the look lands on soft, not the default.
+#[test]
+fn the_metal_look_is_gone_and_its_names_land_on_soft() {
+    assert!(THEME_MODES.iter().all(|m| m.as_str() != "metal"));
+    for name in ["metal", "liquid-metal", "chrome"] {
+        assert_eq!(
+            parse_selection(name),
+            Some(Selection::Mode(RandomMode::Relief)),
+            "{name}"
+        );
+    }
 }

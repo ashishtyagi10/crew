@@ -12,14 +12,8 @@
 // `holo`: x is how holographic the glass is (crew-theme `holo`, 0 on every
 // theme but neon's); `foil` the violet its rim and frame-light turn to. y is
 // how far the cards stand in RELIEF (crew-theme `LiquidStyle::relief`, 0 on
-// every theme but the neumorphic ones): see `neu`. z is how much those cards
-// are brushed METAL (`metal_face`), w 1 when the target stores linear colour.
-// `sweep`: the metal's light on its own clock (crew-app `metalsheen`): x how
-// far the sheen has drifted across the window (a fraction of its width), y
-// where a passing glint stands (a fraction of the width; off the window when
-// none runs), z that glint's strength 0..1, w the molten surface's clock in
-// seconds (`liquid`: its magnitude; drops fall only while it is positive).
-struct Vp { size: vec2<f32>, tilt: vec2<f32>, page: vec4<f32>, holo: vec4<f32>, foil: vec4<f32>, sweep: vec4<f32> };
+// every theme but the neumorphic ones): see `neu`. z and w are unused.
+struct Vp { size: vec2<f32>, tilt: vec2<f32>, page: vec4<f32>, holo: vec4<f32>, foil: vec4<f32> };
 @group(0) @binding(0) var<uniform> vp: Vp;
 
 // How far outside the card the quad is expanded to give the shadow room. Must
@@ -122,70 +116,6 @@ const NEU_WELL: f32 = 0.6;
 const NEU_RIM: f32 = 1.5;
 const NEU_RIM_LIT: f32 = 0.55;
 const NEU_RIM_SHADE: f32 = 0.2;
-// METAL (`vp.holo.z`, crew-theme `LiquidStyle::metal`): a relief card is a
-// brushed plate. Its face moves from its tint by a signed light `k` in -1..1,
-// and how far depends on which way: TOWARD its ink (a light plate darkening,
-// a dark one lightening) at most METAL_SWING of the way (a dark plate
-// METAL_UP_DARK of that), the floor every ink was set against; AWAY from its
-// ink as far as METAL_SHINE, which costs no word any contrast. So silver
-// burns toward white and mercury falls toward black: the polish. All four are
-// crew-theme's consts of the same names.
-const METAL_SWING: f32 = 0.16;
-const METAL_SHINE: f32 = 0.5;
-// crew-theme's `METAL_REST_DARK` and `METAL_UP_DARK`: a dark plate rests a
-// step lighter than its page (steel at the page's depth reads as black), and
-// takes less of the swing toward white.
-const METAL_REST_DARK: f32 = 0.07;
-const METAL_UP_DARK: f32 = 0.6;
-// The brushing: hairlines one px tall, each a run of grain METAL_RUN px long
-// on average, so the face reads as rubbed along x, not as frost.
-const METAL_RUN: f32 = 140.0;
-// The sheen: brushed metal throws its highlight ACROSS the grain, a soft
-// streak, leaning a little, laid across the WINDOW (one light crossing every
-// plate, as one lamp would, not a stamp repeated on each card), that the
-// pointer slides and `vp.sweep.x` drifts. Beside it a deep dark band (the
-// room's floor in the mirror), then a second light: light, dark, light, as a
-// polished bar shows. Widths are fractions of the window's width.
-const METAL_STREAK: f32 = 0.085;
-const METAL_LEAN: f32 = 0.35;
-const METAL_SLIDE: f32 = 0.25;
-// The passing glint (`vp.sweep.yz`): a narrow hot line run across the window
-// now and then, burning on the bevels and lifting the face as it goes.
-const METAL_GLINT: f32 = 0.04;
-// A pressed-in well (the input bar) is a plate too, sunk: it takes the
-// sheen at this much of a raised plate's, lit from below.
-const METAL_WELL_SHEEN: f32 = 0.7;
-// LIQUID metal (the user, 2026-11-18: "like drop, wave, almost like water but
-// made of molten liquid metal"): the plates are one pool of mercury laid
-// across the window. A height field of slow swells, and now and then a drop
-// falling in and ringing outward, tilts the surface; the tilt BENDS the
-// sheen streak (a mirror shows the lamp where its surface points, so the
-// light, dark, light bands wobble through the waves) and shades each slope
-// by the lamp, a hot crest where it faces it. The clock (`vp.sweep.w`, s)
-// wraps every LIQUID_WRAP s (crew-app `metalsheen::LIQUID_WRAP_MS`); every
-// swell turns a whole number of times in that and the drops' period divides
-// it, so the wrap is seamless.
-const LIQUID_WRAP: f32 = 240.0;
-// How far (px) one unit of slope moves where the mirror finds the streak.
-const LIQUID_BEND: f32 = 240.0;
-// How much a slope facing the lamp lightens the face (and one facing away
-// darkens it), and the hot crest where it faces it squarely.
-const LIQUID_SHADE: f32 = 2.4;
-const LIQUID_CREST: f32 = 0.7;
-// A drop falls every LIQUID_DROP_EVERY s (one of LIQUID_DROPS slots, each its
-// own LIQUID_DROP_EVERY * LIQUID_DROPS s cycle) and its ring runs outward at
-// LIQUID_RING_SPEED px/s, LIQUID_RING_LEN px from crest to crest, dying away
-// over its cycle. Broad and slow, so the ambient pace never strobes it.
-const LIQUID_DROPS: i32 = 3;
-const LIQUID_DROP_EVERY: f32 = 2.0;
-const LIQUID_RING_SPEED: f32 = 150.0;
-const LIQUID_RING_LEN: f32 = 90.0;
-// The chamfer: a machined bevel METAL_BEVEL px wide round the plate, burning
-// on the light's side and dark on the far one, with a dark hairline at the
-// very edge where the bevel meets the page.
-const METAL_BEVEL: f32 = 3.5;
-const METAL_BEVEL_LIT: f32 = 0.95;
-const METAL_BEVEL_SHADE: f32 = 0.6;
 // Inner edge-glow reach (px): how far the frame's light bleeds into the fill.
 const GLOW_W: f32 = 24.0;
 
@@ -328,124 +258,6 @@ fn hash21(p: vec2<f32>) -> f32 {
   return fract(sin(h) * 43758.5453123);
 }
 
-// One brushed hairline's grain at (x, y), signed -0.5..0.5: a row a px tall,
-// its value drifting along x over runs of METAL_RUN px.
-fn brushed(x: f32, y: f32) -> f32 {
-  let row = floor(y);
-  let u = x / METAL_RUN + hash21(vec2<f32>(row, 7.0)) * 13.0;
-  let a = hash21(vec2<f32>(row, floor(u)));
-  let b = hash21(vec2<f32>(row, floor(u) + 1.0));
-  let fine = mix(a, b, smoothstep(0.0, 1.0, fract(u)));
-  // Rows rubbed together in bundles of a few px, so the grain has a weave.
-  let bundle = hash21(vec2<f32>(floor(y / 3.0), 3.0));
-  return 0.65 * (fine - 0.5) + 0.35 * (bundle - 0.5);
-}
-
-// Where the metal's light falls at this pixel, signed: the window-wide
-// streak (light, dark, light) the pointer slides and the clock drifts, plus
-// the passing glint. Also what lights the bevel, so the chamfer catches the
-// same lamp the face does.
-fn metal_light(pos: vec2<f32>) -> vec2<f32> {
-  let w = max(vp.size.x, 1.0);
-  let cx = (0.30 + METAL_SLIDE * vp.tilt.x + vp.sweep.x) * w;
-  let lean = (pos.y - vp.size.y * 0.5) * METAL_LEAN;
-  let dx = (pos.x - cx - lean) / (METAL_STREAK * w);
-  let lite = exp(-dx * dx * 1.4);
-  let dark = exp(-pow(dx - 2.2, 2.0) * 1.2);
-  let echo = exp(-pow(dx - 4.6, 2.0) * 1.5);
-  let g = (pos.x - vp.sweep.y * w - lean) / (METAL_GLINT * w);
-  let glint = vp.sweep.z * exp(-g * g);
-  return vec2<f32>(1.2 * lite - 0.75 * dark + 0.45 * echo, glint);
-}
-
-// One swell of the pool: amplitude `a` px, wavelength `len` px, heading
-// `dir`, turning `n` whole times per LIQUID_WRAP. Returns (d/dx, d/dy).
-fn swell(p: vec2<f32>, t: f32, a: f32, len: f32, dir: vec2<f32>, n: f32, ph: f32) -> vec2<f32> {
-  let f = 6.2831853 / len;
-  let w = 6.2831853 * n / LIQUID_WRAP;
-  return a * f * cos(f * dot(p, dir) - w * t + ph) * dir;
-}
-
-// The molten surface's slope at window pixel `p` at clock `t` (s): four
-// swells crossing (interfering, so no row of waves reads as corrugation),
-// warped by one another, plus the rings of the drops still running when
-// `drops`.
-fn liquid(p: vec2<f32>, t: f32, drops: bool) -> vec2<f32> {
-  // A slow warp so the crests meander rather than march in straight lines.
-  let wp = p + 60.0 * vec2<f32>(
-    sin(p.y / 310.0 + 6.2831853 * 7.0 * t / LIQUID_WRAP),
-    cos(p.x / 270.0 - 6.2831853 * 9.0 * t / LIQUID_WRAP));
-  var g = swell(wp, t, 9.0, 760.0, vec2<f32>(0.80, 0.60), 17.0, 0.0);
-  g = g + swell(wp, t, 7.0, 540.0, vec2<f32>(-0.55, 0.83), 23.0, 1.7);
-  g = g + swell(wp, t, 5.0, 420.0, vec2<f32>(0.96, -0.28), 29.0, 4.1);
-  g = g + swell(wp, t, 3.5, 300.0, vec2<f32>(-0.20, -0.98), 37.0, 2.6);
-  if (!drops) { return g; }
-  let cycle = LIQUID_DROP_EVERY * f32(LIQUID_DROPS);
-  let k = 6.2831853 / LIQUID_RING_LEN;
-  for (var i = 0; i < LIQUID_DROPS; i = i + 1) {
-    let tt = t + LIQUID_DROP_EVERY * f32(i);
-    let epoch = floor(tt / cycle);
-    let age = tt - epoch * cycle;
-    // Where this drop lands: anywhere but hard against the window's edge.
-    let at = vec2<f32>(hash21(vec2<f32>(epoch, f32(i) + 0.5)),
-                       hash21(vec2<f32>(f32(i) + 9.5, epoch))) * 0.8 + 0.1;
-    let v = p - at * vp.size;
-    let r = max(length(v), 0.001);
-    let front = LIQUID_RING_SPEED * age;
-    let behind = front - r;
-    // A packet a few crests long riding the front, fading as it spreads
-    // and as the drop ages, and not yet anywhere the front has not reached.
-    let b = behind / (LIQUID_RING_LEN * 1.6);
-    let env = exp(-b * b)
-      * exp(-age * 0.9) / (1.0 + r / 260.0);
-    var dr = 6.0 * k * env * cos(k * behind);
-    // The splash where it fell: a dimple that rebounds and dies.
-    let s = 26.0;
-    let splash = 9.0 * exp(-r * r / (s * s)) * cos(age * 7.0) * exp(-age * 2.4);
-    dr = dr - splash * 2.0 * r / (s * s);
-    g = g + dr * v / r;
-  }
-  return g;
-}
-
-// The face of a metal plate: `rgb` lit from the top, under the metal's light
-// (`metal_light`) as its molten surface (slope `g`) reflects it. A well
-// (pressed in) is lit from below and takes METAL_WELL_SHEEN of it. How far
-// `k` moves the face: see METAL_SWING.
-fn metal_face(in: VsOut, rgb: vec3<f32>, well: f32, m: f32, g: vec2<f32>) -> vec3<f32> {
-  let x = in.local.x + in.hsize.x;
-  let y = in.local.y + in.hsize.y;
-  let down = clamp(y / max(in.hsize.y * 2.0, 1.0), 0.0, 1.0);
-  let sunk = well > 0.0;
-  let l = metal_light(in.pos.xy + g * LIQUID_BEND);
-  // Molten, not brushed: only a whisper of grain is left, to keep the
-  // gradients from banding.
-  var k = 0.06 * brushed(x, y);
-  k = k + 0.30 * (0.5 - down) * select(1.0, -1.0, sunk);
-  k = k + (l.x + l.y) * select(1.0, METAL_WELL_SHEEN, sunk);
-  // Each slope shaded by the lamp: the surface's normal against the light
-  // (up and to the left, well above the window), level water at zero.
-  let n = normalize(vec3<f32>(-g, 1.0));
-  let lamp = normalize(vec3<f32>(LIGHT, 1.1));
-  let lit = dot(n, lamp) - lamp.z;
-  k = k + LIQUID_SHADE * lit + LIQUID_CREST * smoothstep(0.06, 0.15, lit);
-  k = clamp(k * m, -1.0, 1.0);
-  // The swing is measured in sRGB, as the inks were floored: on a linear
-  // target (`vp.holo.w` 1) the face is lifted out of it and put back.
-  let lin = vp.holo.w > 0.5;
-  var c = select(rgb, pow(max(rgb, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.2)), lin);
-  var up = METAL_SHINE;
-  var dn = METAL_SWING;
-  if (dot(c, vec3<f32>(0.2126, 0.7152, 0.0722)) < 0.5) {
-    c = mix(c, vec3<f32>(1.0), METAL_REST_DARK * m);
-    up = METAL_SWING * METAL_UP_DARK;
-    dn = METAL_SHINE;
-  }
-  c = mix(c, vec3<f32>(1.0), up * max(k, 0.0));
-  c = c * (1.0 - dn * max(-k, 0.0));
-  return select(c, pow(c, vec3<f32>(2.2)), lin);
-}
-
 // A card in relief. Raised (lift >= 0): the two shadows fall OUTSIDE it, the
 // light one on the light's side. Pressed in (lift < 0, the input bar): they
 // fall INSIDE, the other way round, the page's lip shading the well's near
@@ -474,13 +286,6 @@ fn neu(in: VsOut, d: f32, inside: f32, rim_cut: f32, t: f32, face: f32) -> vec4<
     let band = 1.0 - smoothstep(0.0, SCAN_W, abs((across + t) * 0.5 - centre));
     rgb = mix(rgb, in.hl.xyz, 0.10 * band);
   }
-  let metal = vp.holo.z;
-  var g = vec2<f32>(0.0);
-  if (metal > 0.0) {
-    g = liquid(in.pos.xy, abs(vp.sweep.w), vp.sweep.w > 0.0)
-      * select(1.0, METAL_WELL_SHEEN, well > 0.0);
-    rgb = metal_face(in, rgb, well, metal, g);
-  }
   if (well <= 0.0) {
     let g = dot(in.local / max(in.hsize, vec2<f32>(1.0, 1.0)), light) * 0.7071;
     rgb = mix(rgb, in.hl.xyz, NEU_CONVEX * hl_a * clamp(g, 0.0, 1.0));
@@ -505,25 +310,11 @@ fn neu(in: VsOut, d: f32, inside: f32, rim_cut: f32, t: f32, face: f32) -> vec4<
   }
   // The hairline: lit toward the light, shaded away from it (a well's the
   // other way round), cut where a legend stands on the edge.
-  // On metal the hairline is a machined chamfer: wider, burning toward the
-  // light in white, dark away from it, with a dark seam at the very edge.
-  let rim_w = mix(NEU_RIM, METAL_BEVEL, metal);
-  // The chamfer catches the lamp: hottest where the streak or a glint
-  // crosses it, and a glint lights even its far side as it passes.
-  let lamp = metal_light(in.pos.xy + g * LIQUID_BEND);
-  let catch_lit = clamp(0.75 + 0.35 * lamp.x + lamp.y, 0.0, 1.0);
-  let rim_lit = mix(NEU_RIM_LIT * hl_a, METAL_BEVEL_LIT * catch_lit, metal);
-  let rim_shade = mix(NEU_RIM_SHADE * sh_a, METAL_BEVEL_SHADE, metal);
-  let rim_rgb = mix(in.hl.xyz, vec3<f32>(1.0), metal);
-  let band = smoothstep(-rim_w, mix(0.0, 1.0 - rim_w, metal), d) * inside * (1.0 - rim_cut);
+  let band = smoothstep(-NEU_RIM, 0.0, d) * inside * (1.0 - rim_cut);
   let n = sdf_normal(in.local, in.hsize, radius);
   let facing = dot(n, light) * select(1.0, -1.0, well > 0.0);
-  let rim_pow = mix(1.5, 1.2, metal);
-  rgb = mix(rgb, rim_rgb, rim_lit * band * pow(clamp(facing, 0.0, 1.0), rim_pow));
-  rgb = rgb * (1.0 - rim_shade * band * pow(clamp(-facing, 0.0, 1.0), rim_pow));
-  rgb = mix(rgb, vec3<f32>(1.0), metal * band * clamp(lamp.y, 0.0, 1.0) * 0.8);
-  let seam = smoothstep(-1.2, 0.0, d) * inside * (1.0 - rim_cut);
-  rgb = rgb * (1.0 - 0.35 * metal * seam);
+  rgb = mix(rgb, in.hl.xyz, NEU_RIM_LIT * hl_a * band * pow(clamp(facing, 0.0, 1.0), 1.5));
+  rgb = rgb * (1.0 - NEU_RIM_SHADE * sh_a * band * pow(clamp(-facing, 0.0, 1.0), 1.5));
 
   // The card over its shadows, the dark one over the light one, premultiplied.
   let under_a = dark + lite * (1.0 - dark);

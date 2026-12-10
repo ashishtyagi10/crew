@@ -17,20 +17,37 @@ use crate::chatwidth::str_w;
 /// The column the plan starts in, the code line's.
 const INSET: u16 = 1;
 
-/// The live region `top..top + n`: the plan's rows, then the code line on
-/// the last. One row is the code line alone, exactly what it was before
-/// there were plans.
+/// The live region `top..top + n`: the plan's rows, the code line, and the
+/// turn bar on the last. One row is the code line alone, exactly what it
+/// was before there were plans.
+#[cfg(test)]
 pub(crate) fn live_cells(pane: &ChatPane, cols: u16, top: u16, n: u16) -> Vec<CellView> {
-    if n == 0 {
-        return Vec::new();
+    live_art(pane, cols, top, n, 0.0).0
+}
+
+/// [`live_cells`] with the turn bar's paint. `aspect` is the cell's height
+/// over its width, for the drawn bar.
+pub(crate) fn live_art(
+    pane: &ChatPane,
+    cols: u16,
+    top: u16,
+    n: u16,
+    aspect: f32,
+) -> (Vec<CellView>, Vec<crew_render::Paint>) {
+    if n == 0 || crate::chatcodeline::code_rows(pane, cols) == 0 {
+        return (Vec::new(), Vec::new());
     }
-    let line = top + n - 1;
+    let (r, bar) = crate::chatchecklist::split(pane, cols, n);
+    let line = top + n - 1 - bar;
     let mut out = crate::chatcodeline::line_cells(pane, cols, line);
-    let r = crate::chatchecklist::plan_space(n - 1, pane.checklist.len());
-    if r > 0 && crate::chatcodeline::code_rows(pane, cols) > 0 {
+    if r > 0 {
         out.extend(plan_cells(&pane.checklist, cols, line - r, r));
     }
-    out
+    let paint = match bar > 0 && aspect > 0.0 {
+        true => crate::chatturnbar::art(pane, cols, line + 1, crate::anim::now_ms(), aspect),
+        false => Vec::new(),
+    };
+    (out, paint)
 }
 
 /// The plan's `r` rows from `top`, with the tally at the edge of the first.

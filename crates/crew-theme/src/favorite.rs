@@ -41,6 +41,7 @@ pub const FAVORITES: &[&str] = &[
     "Lilex",
     "Noto Sans Mono",
     "Operator Mono",
+    "OpenMono",
 ];
 
 /// How many times more often a favourite comes up in the `/font random`

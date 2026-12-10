@@ -80,6 +80,7 @@ pub const FONT_ALLOWLIST: &[&str] = &[
     "Martian Mono",
     "MonoLisa",
     "Noto Sans Mono",
+    "OpenMono",
     "Operator Mono",
     "Roboto Mono",
     "SF Mono",
@@ -148,8 +149,16 @@ pub fn font_prefs(id: ThemeId) -> &'static [&'static str] {
         // colours and never the font, the bug `theme_leads_are_diverse`
         // was written for. Every lead is a favourite.
         //
-        // Tokyo Night: JetBrains Mono, the face its own screenshots wear.
-        ThemeId::TokyoNight => &["JetBrains Mono", "Fira Code", "SF Mono", "Menlo", "Lilex"],
+        // Tokyo Night: OpenMono (asked for 2026-12-09), then JetBrains Mono,
+        // the face its own screenshots wear.
+        ThemeId::TokyoNight => &[
+            "OpenMono",
+            "JetBrains Mono",
+            "Fira Code",
+            "SF Mono",
+            "Menlo",
+            "Lilex",
+        ],
         // Solarized: IBM Plex Mono, a designer's palette in a designed face.
         ThemeId::Solarized => &["IBM Plex Mono", "Fira Code", "SF Mono", "Menlo", "Lilex"],
         // Everforest is the soft one: Comic Shanns Mono, the user's own pick.
@@ -176,7 +185,7 @@ pub fn font_prefs(id: ThemeId) -> &'static [&'static str] {
         // prism's SF Mono and before the Ink Reader's MonoLisa, so each
         // leads with a favourite its neighbours do not: porcelain the round,
         // friendly Comic Mono (soft cards, soft letters), sand IBM Plex
-        // Mono, mist JetBrains Mono, slate SF Mono.
+        // Mono, mist OpenMono, slate SF Mono.
         ThemeId::Porcelain => &["Comic Mono", "SF Mono", "JetBrains Mono", "Menlo", "Lilex"],
         ThemeId::Sand => &[
             "IBM Plex Mono",
@@ -185,7 +194,10 @@ pub fn font_prefs(id: ThemeId) -> &'static [&'static str] {
             "Menlo",
             "Lilex",
         ],
+        // Mist leads with OpenMono since 2026-12-09, at the
+        // user's asking; the face it led with before stands behind it.
         ThemeId::Mist => &[
+            "OpenMono",
             "JetBrains Mono",
             "SF Mono",
             "IBM Plex Mono",
@@ -196,25 +208,6 @@ pub fn font_prefs(id: ThemeId) -> &'static [&'static str] {
             "SF Mono",
             "JetBrains Mono",
             "IBM Plex Mono",
-            "Menlo",
-            "Lilex",
-        ],
-        // Metal: mercury's engineered, machined face is IBM Plex Mono. Its
-        // `auto` neighbours lead with others (slate SF Mono before, the Ink
-        // Reader's MonoLisa after), so the step changes the font too.
-        ThemeId::Mercury => &[
-            "IBM Plex Mono",
-            "SF Mono",
-            "JetBrains Mono",
-            "Menlo",
-            "Lilex",
-        ],
-        // Silver, its light twin, leads with JetBrains Mono: as engineered,
-        // and a step of the walk from mercury changes the face.
-        ThemeId::Silver => &[
-            "JetBrains Mono",
-            "IBM Plex Mono",
-            "SF Mono",
             "Menlo",
             "Lilex",
         ],

@@ -1,6 +1,6 @@
 //! Crew's color themes. A single `Theme` struct holds every UI colour, and
 //! sixteen `&'static` presets fill it: the Ink Reader pages, the smoked
-//! glass, two phosphor tubes, neon, five classic editor palettes, a purple one, prism's jade and mercury's liquid metal. The active theme lives behind a lock-free `AtomicU8`
+//! glass, two phosphor tubes, neon, five classic editor palettes, a purple one, prism's jade and four soft relief pages. The active theme lives behind a lock-free `AtomicU8`
 //! so the winit render thread can read it every frame without blocking. No
 //! dependencies and no knowledge of the other crates — they import this one.
 //!
@@ -114,7 +114,6 @@ mod presets_classic2;
 mod presets_crt;
 mod presets_glass;
 mod presets_glass_clear;
-mod presets_metal;
 mod presets_modern;
 mod presets_modern_light;
 mod presets_neon;
@@ -134,9 +133,7 @@ pub use glass::{
     style as glass_style, style_at as glass_style_at, style_for as glass_style_for, GlassLevel,
     GlassStyle,
 };
-pub use liquid::{
-    metal_face, LiquidStyle, METAL_REST_DARK, METAL_SHINE, METAL_SWING, METAL_UP_DARK,
-};
+pub use liquid::LiquidStyle;
 pub use modernstyle::ModernStyle;
 pub use syntaxslot::SyntaxSlots;
 
@@ -165,13 +162,6 @@ impl Theme {
     pub fn relief(&self) -> f32 {
         self.liquid.map_or(0.0, |l| l.relief)
     }
-
-    /// How much this palette's relief cards are brushed metal plates
-    /// ([`LiquidStyle::metal`]): 0 on every palette but the metal ones.
-    pub fn metal(&self) -> f32 {
-        self.liquid
-            .map_or(0.0, |l| l.metal * f32::from(l.relief > 0.0))
-    }
 }
 
 pub use presets_classic::{SOLARIZED, TOKYO_NIGHT};
@@ -179,7 +169,6 @@ pub use presets_classic2::{EVERFOREST, GRUVBOX, MONOKAI};
 pub use presets_crt::{CRT_AMBER, CRT_GREEN};
 pub use presets_glass::GLASS_NIGHT;
 pub use presets_glass_clear::GLASS_CLEAR;
-pub use presets_metal::{MERCURY, SILVER};
 pub use presets_modern::NEBULA;
 pub use presets_modern_light::BLOSSOM;
 pub use presets_neon::NEON_DARK;
@@ -235,13 +224,11 @@ pub enum ThemeId {
     Sand,
     Mist,
     Slate,
-    Mercury,
-    Silver,
 }
 
 /// Every theme, in cycle order (used by the `Ctrl+Shift+L` rotation and the
 /// `/theme` completion). Keep in sync with the enum.
-pub const ALL_THEMES: [ThemeId; 22] = [
+pub const ALL_THEMES: [ThemeId; 20] = [
     ThemeId::PaperDark,
     ThemeId::PaperLight,
     ThemeId::Nebula,
@@ -262,8 +249,6 @@ pub const ALL_THEMES: [ThemeId; 22] = [
     ThemeId::Sand,
     ThemeId::Mist,
     ThemeId::Slate,
-    ThemeId::Mercury,
-    ThemeId::Silver,
 ];
 
 impl ThemeId {
@@ -289,8 +274,6 @@ impl ThemeId {
             ThemeId::Sand => "sand",
             ThemeId::Mist => "mist",
             ThemeId::Porcelain => "porcelain",
-            ThemeId::Mercury => "mercury",
-            ThemeId::Silver => "silver",
         }
     }
 
@@ -326,12 +309,6 @@ impl ThemeId {
             }
             ThemeId::Porcelain => {
                 "Porcelain: soft 3D pale-grey cards, no frames, dark ink, indigo accent (neumorphism)"
-            }
-            ThemeId::Mercury => {
-                "Mercury: brushed gunmetal plates, white words, blued-steel accent (metal)"
-            }
-            ThemeId::Silver => {
-                "Silver: polished aluminium plates, engraved dark words, cobalt accent (metal)"
             }
         }
     }
@@ -377,7 +354,6 @@ impl ThemeId {
             | ThemeId::Monokai => RandomMode::Classic,
             ThemeId::Amethyst => RandomMode::Purple,
             ThemeId::Prism => RandomMode::Prism,
-            ThemeId::Mercury | ThemeId::Silver => RandomMode::Metal,
             ThemeId::Porcelain | ThemeId::Sand | ThemeId::Mist | ThemeId::Slate => {
                 RandomMode::Relief
             }
@@ -477,8 +453,11 @@ impl ThemeId {
             "sand" => Some(ThemeId::Sand),
             "mist" => Some(ThemeId::Mist),
             "porcelain" => Some(ThemeId::Porcelain),
-            "mercury" => Some(ThemeId::Mercury),
-            "silver" => Some(ThemeId::Silver),
+            // The metal palettes, asked out 2026-12-09 ("they don't look
+            // good"): a config that still names one lands on the soft page
+            // of the same lightness, the relief look metal was built on.
+            "mercury" => Some(ThemeId::Slate),
+            "silver" => Some(ThemeId::Porcelain),
             _ => None,
         }
     }
@@ -505,8 +484,6 @@ impl ThemeId {
             ThemeId::Sand => &SAND,
             ThemeId::Mist => &MIST,
             ThemeId::Porcelain => &PORCELAIN,
-            ThemeId::Mercury => &MERCURY,
-            ThemeId::Silver => &SILVER,
         }
     }
 
@@ -598,11 +575,6 @@ pub enum RandomMode {
     /// `mist` and `slate` (the user, 2026-11-12: "lots of 3D effect … just an elevated
     /// card … neumorphism").
     Relief,
-    /// Brushed metal plates: `mercury` (gunmetal) and `silver`
-    /// (aluminium), relief cards whose faces are brushed and bevelled (the
-    /// user, 2026-11-17: "add a new liquid metal theme for crew", then
-    /// "actual metal look … some shiny look").
-    Metal,
     /// Every look in turn, a new one each [`ROTATE_MS`] (the user,
     /// 2026-10-25: "rotate through all available theme, irrespective of
     /// time").
@@ -613,7 +585,7 @@ pub enum RandomMode {
 /// This is the whole user-facing theme list (`/theme`, the settings picker,
 /// the `Ctrl+Shift+L` cycle); everything else (legacy `random-*` / `modern*`
 /// names, individual palettes) parses for back-compat but isn't advertised.
-pub const THEME_MODES: [RandomMode; 11] = [
+pub const THEME_MODES: [RandomMode; 10] = [
     // `auto` leads: it is what crew wears until a theme is chosen, so it is
     // the first option every list offers (the user, 2026-11-14: "`/theme
     // auto` should be default option").
@@ -627,7 +599,6 @@ pub const THEME_MODES: [RandomMode; 11] = [
     RandomMode::Purple,
     RandomMode::Prism,
     RandomMode::Relief,
-    RandomMode::Metal,
 ];
 
 impl RandomMode {
@@ -642,7 +613,6 @@ impl RandomMode {
             RandomMode::Purple => "purple",
             RandomMode::Prism => "prism",
             RandomMode::Relief => "soft",
-            RandomMode::Metal => "metal",
             RandomMode::Auto => "auto",
         }
     }
@@ -667,11 +637,8 @@ impl RandomMode {
             RandomMode::Relief => {
                 "neumorphism: porcelain, sand, mist, slate \u{2014} soft 3D cards moulded from the page, no frames"
             }
-            RandomMode::Metal => {
-                "brushed metal: mercury (gunmetal) and silver (aluminium) \u{2014} shiny metal plates, bevelled edges, a sheen that follows the pointer"
-            }
             RandomMode::Auto => {
-                "every look in turn \u{2014} dark, light, crt, glass, neon, all five classics, purple, prism, soft, metal \u{2014} a new one every 10 minutes"
+                "every look in turn \u{2014} dark, light, crt, glass, neon, all five classics, purple, prism, soft \u{2014} a new one every 10 minutes"
             }
         }
     }
@@ -688,7 +655,6 @@ impl RandomMode {
             RandomMode::Purple => 8,
             RandomMode::Prism => 9,
             RandomMode::Relief => 10,
-            RandomMode::Metal => 11,
         }
     }
 
@@ -704,7 +670,6 @@ impl RandomMode {
             8 => Some(RandomMode::Purple),
             9 => Some(RandomMode::Prism),
             10 => Some(RandomMode::Relief),
-            11 => Some(RandomMode::Metal),
             _ => None,
         }
     }
@@ -824,7 +789,9 @@ pub fn parse_selection(s: &str) -> Option<Selection> {
     .iter()
     .any(|n| s.eq_ignore_ascii_case(n))
     {
-        return Some(Selection::Mode(RandomMode::Metal));
+        // Metal was asked out 2026-12-09; its names keep the soft look it
+        // was built on, so an old config still lands on a theme.
+        return Some(Selection::Mode(RandomMode::Relief));
     }
     if s.eq_ignore_ascii_case("auto") {
         return Some(Selection::Mode(RandomMode::Auto));
@@ -939,7 +906,7 @@ pub fn tick_random(now_ms: u64) -> bool {
 
 /// Advance the `Ctrl+Shift+L` cycle one step through [`THEME_MODES`]:
 /// auto → dark → light → crt → glass → neon → classic → purple → prism →
-/// soft → metal → auto, wrapping. Any other state (a pinned palette) enters at `dark`. The order IS `THEME_MODES` — walking the list
+/// soft → auto, wrapping. Any other state (a pinned palette) enters at `dark`. The order IS `THEME_MODES` — walking the list
 /// rather than hand-writing the successors is what keeps a newly added mode
 /// from being silently unreachable by the hotkey (which is exactly what
 /// happened when a fourth pool was added). Returns the status-line label.

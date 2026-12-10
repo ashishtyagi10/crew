@@ -85,17 +85,20 @@ fn the_code_line_keeps_the_last_row_and_the_plan_stacks_over_it() {
     p.checklist = steps();
     assert_eq!(
         crate::chatchecklist::rows(&p, COLS),
-        5,
-        "3 steps, air, line"
+        6,
+        "3 steps, air, line, bar"
     );
-    let cells = live_cells(&p, COLS, 9, 5);
+    let cells = live_cells(&p, COLS, 9, 6);
     assert!(
         cells.iter().all(|c| c.row != 9),
         "row 9 is the air over the plan"
     );
     assert!(text(&cells, 10).contains("read the failing test"));
     assert!(text(&cells, 12).contains("fix it and re-run"));
-    // Two rows short, the air goes, then the first step: the line holds.
+    // The turn bar's row under the line is painted, not lettered.
+    assert!(cells.iter().all(|c| c.row != 14));
+    // Three rows short, the air and the bar go, then the first step: the
+    // line holds.
     let short = live_cells(&p, COLS, 11, 3);
     assert!(
         text(&short, 11).contains("find the root cause"),

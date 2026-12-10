@@ -555,7 +555,7 @@ the command palette write each chord the way that machine presses it.
 | Font bigger / smaller / reset | **Cmd+=** / **Cmd+-** / **Cmd+0** |
 | Copy the selection (or the visible screen) / paste | **Cmd+C** / **Cmd+V** |
 | Open URL / file / dir under cursor | **Cmd+Click** |
-| Cycle themes (auto → dark → light → crt → glass → neon → classic → purple → prism → soft → metal) | **Ctrl+Shift+L** |
+| Cycle themes (auto → dark → light → crt → glass → neon → classic → purple → prism → soft) | **Ctrl+Shift+L** |
 | Toggle chat markdown preview ↔ raw source | **Ctrl+Shift+M** |
 | Toggle the chat's compact transcript view | **Ctrl+O** (falls through to the terminal when the focused pane isn't a chat) |
 | Reverse-search the chat composer's send history | **Ctrl+R** (again steps to the next older match) |
@@ -1223,28 +1223,25 @@ The docked command bar supports:
   the left-nav UPDATE card, and likewise waits for `/restart`. The fresh
   process re-reads `config.toml`, so external config edits ride along too.
 - **`/theme [name]`** — switches the theme live and persists it. There are
-  eleven themes — **`dark`**, **`light`**, **`crt`**, **`glass`**, **`neon`**,
-  **`classic`**, **`purple`**, **`prism`**, **`soft`**, **`metal`** and **`auto`** — and each one *rotates* through a pool of
+  ten themes — **`dark`**, **`light`**, **`crt`**, **`glass`**, **`neon`**,
+  **`classic`**, **`purple`**, **`prism`**, **`soft`** and **`auto`** — and each one *rotates* through a pool of
   palettes every 10 minutes (dark paper palettes, light paper palettes, CRT
   phosphor palettes, the iPhone's light liquid glass over your desktop, five
   editor classics, a royal-purple page, a jade page with its own 3D scene, and `soft`:
   neumorphism — four palettes (`porcelain`, `sand`, `mist`, and the dark
   `slate`) whose cards have no frame at all: each is the page's own colour,
   raised out of it by a light shadow and a dark one, with the input bar
-  pressed in; and `metal`, brushed and polished metal plates (input bar
-  included) in two palettes, gunmetal `mercury` and aluminium `silver`, whose
-  sheen sways across the window on its own with a glint now and then;
-  `auto` **walks every look in turn** —
-  `dark → light → crt → glass → neon → classic → purple → prism → soft → metal` — a new one every 10
+  pressed in; `auto` **walks every look in turn** —
+  `dark → light → crt → glass → neon → classic → purple → prism → soft` — a new one every 10
   minutes, and inside each look every palette one after another (both
   tubes, the four glass palettes, the five classics, the four soft
-  palettes), so a lap shows all 22 themes and takes 220 minutes, whatever the
+  palettes), so a lap shows all 20 themes and takes 200 minutes, whatever the
   clock or the OS appearance). A fresh install with no
   saved theme starts on `auto`. No argument reports the current selection —
   for `auto`, the look on screen and the one coming next.
   Selecting `/theme` in the palette opens an arrow-selectable **picker** of
-  the eleven themes, so you don't have to type the name. `Ctrl+Shift+L` cycles
-  `auto → dark → light → crt → glass → neon → classic → purple → prism → soft → metal`. The old names — `paper-dark` and
+  the ten themes, so you don't have to type the name. `Ctrl+Shift+L` cycles
+  `auto → dark → light → crt → glass → neon → classic → purple → prism → soft`. The old names — `paper-dark` and
   `paper-light` (now simply `dark` and `light`) and the pre-consolidation
   rotation modes (`random-dark`/`random`, `random-light`) — still resolve for
   back-compat but aren't listed. See [Themes](#themes).
@@ -5232,13 +5229,13 @@ dims the desktop a little more than the glass between the lines, so text
 reads over a black or a white desktop alike (a test holds every glass
 palette to it).
 
-Crew offers **nine themes**: **`light`**, **`dark`**, **`glass`**,
-**`crt`**, **`neon`**, **`classic`**, **`purple`**, **`prism`**, **`soft`**, **`metal`** and **`auto`**. `light` and `dark` are one page each.
-`glass`, `crt`, `classic`, `soft` and `metal` are *rotations*, changing palette every 10 minutes. `neon`, `purple` and `prism` are one dark
+Crew offers **ten themes**: **`light`**, **`dark`**, **`glass`**,
+**`crt`**, **`neon`**, **`classic`**, **`purple`**, **`prism`**, **`soft`** and **`auto`**. `light` and `dark` are one page each.
+`glass`, `crt`, `classic` and `soft` are *rotations*, changing palette every 10 minutes. `neon`, `purple` and `prism` are one dark
 page each, whatever the OS appearance or the clock. `auto` **walks every look in
-turn** — `dark → light → crt → glass → neon → classic → purple → prism → soft → metal`, then `dark` again — moving on
+turn** — `dark → light → crt → glass → neon → classic → purple → prism → soft`, then `dark` again — moving on
 every 10 minutes (through the develop-fade), whatever the clock or the OS appearance. Inside
-a look with several palettes (`crt`, `glass`, `classic`, `soft`, `metal`) it shows each in turn rather
+a look with several palettes (`crt`, `glass`, `classic`, `soft`) it shows each in turn rather
 than one at random, so every lap (200 minutes) shows all 20 themes. Switching to it moves off the look on screen at once.
 With no theme saved at all, crew defaults to `auto`.
 
@@ -5355,26 +5352,6 @@ focused frame gets, so it always outshines the unfocused frames (raised to
   of hues (coral, jade, citrine, sky, lilac, ice aqua); code has ice-mint
   keywords, lilac types, sky calls, coral numbers and jade strings. The face
   is SF Mono. `/theme prism` turns it on.
-- **`metal`** — brushed metal plates (the user, 2026-11-17: "actual metal
-  look … some shiny look"), two palettes: `mercury`, gunmetal `(28, 29, 31)`
-  with white words and a rose-gold accent `(214, 164, 156)`, and `silver`,
-  aluminium `(224, 228, 234)` with engraved near-black words and an
-  anodized-titanium violet `(72, 44, 128)`. The cards are relief cards (no
-  frame, a solid slab standing out of the page, as `soft`'s), and
-  `LiquidStyle::metal` makes each a plate: hairline grain along x, a sheen
-  streak across the grain (light, dark, light, as a polished bar shows) that
-  the pointer slides, and a 3 px machined bevel, white toward the light and
-  dark away from it, with a dark seam at the edge. A dark plate rests
-  `METAL_REST_DARK` (7%) of the way from its page toward white, since the
-  ladder pins the page near black; the face then moves at most `METAL_SWING`
-  (12%, in sRGB; 60% of it upward on a dark plate). `crew_theme::metal_face`
-  computes the drawn face: at rest every ink role keeps its floor (7:1 ink,
-  4.5:1 muted, 3:1 the rest), and at the sheen's peak and the darkest grain
-  the ink keeps 7:1, muted 4.5:1 and the quiet roles 2.5:1. There is no 3D
-  scene. Mercury's face is IBM Plex Mono and
-  silver's JetBrains Mono. `/theme metal` turns it on (`liquid-metal`,
-  `liquidmetal` and `chrome` too); `/theme mercury` or `/theme silver` pins
-  one.
 
 **The 3D backdrop** (`/look 3d`, or `/3d`) is a threers scene drawn on
 crew's own GPU device behind the panes, lit in the theme's colours, turning
@@ -5572,7 +5549,7 @@ characters, not its columns.
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `theme` | unset = `auto` | a theme (`dark`, `light`, `crt`, `glass`, `neon`, `classic`, `purple`, `prism`, `soft`, `metal`, `auto`), one of the palette names (pins it), or a legacy `random-*` / `modern*` mode; unset = `auto`, every look in turn |
+| `theme` | unset = `auto` | a theme (`dark`, `light`, `crt`, `glass`, `neon`, `classic`, `purple`, `prism`, `soft`, `auto`), one of the palette names (pins it), or a legacy `random-*` / `modern*` mode; unset = `auto`, every look in turn |
 | `backdrop_3d` | empty = the theme's | the 3D scene behind the panes (`/look 3d`): empty for the theme's own (`prism` has one), `off`, `orbit` or `prism`; also Settings → **3D backdrop** |
 | `accent` | theme default | `"#rrggbb"` override for the accent (chrome only); omit to use the theme's accent |
 | `scrollback` | `10000` | lines a terminal pane keeps above its screen, 100–100 000; Settings → **Scrollback** applies it to open panes at once (a shrink drops the oldest lines) |

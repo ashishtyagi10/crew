@@ -7,15 +7,12 @@ const RELIEF: [ThemeId; 4] = [
     ThemeId::Slate,
 ];
 
-/// Relief's palettes and metal's, which are relief cards brushed: every
-/// palette whose cards stand out of the page.
-const RAISED: [ThemeId; 6] = [
+/// Relief's palettes: every palette whose cards stand out of the page.
+const RAISED: [ThemeId; 4] = [
     ThemeId::Porcelain,
     ThemeId::Sand,
     ThemeId::Mist,
     ThemeId::Slate,
-    ThemeId::Mercury,
-    ThemeId::Silver,
 ];
 
 /// `soft` (neumorphism) is a look of four palettes: its name rotates among them, each
@@ -42,7 +39,7 @@ fn relief_is_a_look_of_four() {
     apply_selection(Selection::Fixed(ThemeId::PaperDark), 0);
 }
 
-/// Only these stand in relief (soft's four and metal's two), and each page leaves both of a card's
+/// Only these stand in relief (soft's four), and each page leaves both of a card's
 /// shadows room: something lighter to throw, and something darker.
 #[test]
 fn only_relief_palettes_stand_in_relief_with_room_for_both_shadows() {

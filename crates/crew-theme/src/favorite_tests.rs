@@ -164,3 +164,16 @@ fn operator_mono_is_weighted_but_never_guessed_for_you() {
         );
     }
 }
+
+#[test]
+fn openmono_is_allowed_and_its_plain_build_keeps_the_pool() {
+    // Asked in 2026-12-09. Its icon build, `OpenMono Nerd`, ships only
+    // Regular and Bold, while the plain family has Medium and SemiBold. The
+    // user reads at weight 500, so the plain build must not lose the tie:
+    // both rank level and the sorted pool keeps the plain name.
+    assert!(FONT_ALLOWLIST.contains(&"OpenMono"));
+    assert_eq!(typeface_key("OpenMono Nerd"), typeface_key("OpenMono"));
+    assert_eq!(spelling_rank("OpenMono Nerd"), spelling_rank("OpenMono"));
+    // Its condensed widths are other typefaces, and none is allowed.
+    assert_ne!(typeface_key("OpenMono Condensed"), typeface_key("OpenMono"));
+}

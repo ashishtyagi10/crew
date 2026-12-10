@@ -1,4 +1,4 @@
-//! The code line: one row above the composer saying agent smith is at work,
+//! The code line: one row over the turn bar saying agent smith is at work,
 //! in the Matrix's own voice — a word decoding out of flickering glyphs, a
 //! streak of code running after it, and the turn's clock on the right.
 //!
@@ -64,8 +64,8 @@ pub(crate) fn code_rows(pane: &ChatPane, cols: u16) -> u16 {
 }
 
 /// The live rows directly above the composer: a swarm run's bar, or the code
-/// line with the agent's plan over it. One grant, because the two never show
-/// at once.
+/// line with the plan over it and the turn bar under it. One grant, because
+/// the two never show at once.
 pub(crate) fn live_rows(pane: &ChatPane, cols: u16) -> u16 {
     crate::chatprog::progress_rows(pane, cols).max(crate::chatchecklist::rows(pane, cols))
 }
