@@ -124,3 +124,18 @@ fn the_gear_is_on_screen_in_both_states() {
         assert!(gear.is_some(), "collapsed={collapsed}");
     }
 }
+
+/// A click on a drawn icon drives the content area too (`navdrive`), open and collapsed: Far on
+/// the bar brings Far on screen, not only its folder list into the panel.
+#[test]
+fn a_click_on_an_icon_drives_the_content_area() {
+    let _g = crate::app::theme_test_guard();
+    for collapsed in [false, true] {
+        let mut a = app(720.0, collapsed, 3);
+        let (x, y) = drawn_icon(&mut a, BarHit::Section(NavSection::Far)).expect("drawn");
+        a.cursor = (x, y);
+        assert!(a.nav_bar_press());
+        let far = matches!(a.panes[a.focused].content, crate::pane::PaneContent::Far(_));
+        assert!(far, "collapsed={collapsed}: Far is on screen");
+    }
+}
