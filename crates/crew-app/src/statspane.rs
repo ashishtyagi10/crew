@@ -27,6 +27,8 @@ pub struct StatsPane {
     pub(crate) explorer: crate::explorer::Explorer,
     /// How far the Inbox and Far lists are scrolled (`navlistscroll`).
     pub(crate) lists: crate::navlistscroll::ListScroll,
+    /// The tab the activity bar last took you from (`navdrive`): where Panes leads back to.
+    pub(crate) home_tab: Option<u32>,
 }
 
 impl StatsPane {
@@ -38,6 +40,7 @@ impl StatsPane {
             cpu_hist: crate::spark::History::new(64),
             explorer: Default::default(),
             lists: Default::default(),
+            home_tab: None,
         }
     }
 

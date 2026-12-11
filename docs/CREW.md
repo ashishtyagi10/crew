@@ -619,7 +619,14 @@ a column-resize arrow on the left nav's edge.
 
 **Sections, and the activity bar.** The nav is laid out like VS Code's left
 edge: a bar of icons down its left side, and beside it the section the bar has
-open. **Panes** holds the tabs and the pane list; **System** the clock, dials,
+open. A click on an icon moves the panes' side too, as VS Code's does: **System**
+brings up `/dash`, **Activity** the activity log in a viewer, **Explorer** `/disk`'s
+map of the working directory, **Inbox** the mail pane and **Far** the file manager
+— the one already open if there is one, else a fresh one in a tab of its own — and
+**Panes** goes back to the tab you were working in, on the tile you used last.
+**Explorer**'s map is of the folder its tree shows. Once both sides already show a
+section, its icon puts the panel away; `/nav <section>` and a restored section
+switch the panel alone. **Panes** holds the tabs and the pane list; **System** the clock, dials,
 load, host, net and git; **Activity** the glance cards with the LOG under them
 (`/nav log` shows the LOG alone); **Explorer** is the working directory as a
 tree — the focused pane's directory, or crew's own when that pane has none:

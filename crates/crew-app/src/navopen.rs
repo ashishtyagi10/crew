@@ -159,11 +159,11 @@ impl CrewApp {
         crate::navbar::at_row(u16::try_from(row).ok()?, rows)
     }
 
-    /// A press on the bar: an icon opens its section — or, already open, puts the panel away,
-    /// as VS Code's do — and the gear opens the settings. `true` when it was the bar's.
+    /// A press on the bar: an icon opens its section and its place on the right (`navdrive`) —
+    /// or, already open, puts the panel away — and the gear opens the settings. `true`: the bar's.
     pub(crate) fn nav_bar_press(&mut self) -> bool {
         match self.bar_at_cursor() {
-            Some(BarHit::Section(s)) => self.pick_nav_section(s),
+            Some(BarHit::Section(s)) => self.press_nav_section(s),
             Some(BarHit::Settings) => self.spawn_settings_pane(),
             None => return false,
         }

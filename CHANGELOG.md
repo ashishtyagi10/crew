@@ -8,6 +8,18 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.37
+
+**The activity bar now opens each section's full-size pane.**
+
+Navigation:
+- A click on a section icon in the activity bar now also brings that section's full-size pane on screen, not only its panel: System opens the dash, Activity the activity log, Explorer the disk map, Inbox the mail pane and Far the file manager.
+- If that pane is already open it is focused, in whatever tab it sits; otherwise it opens in a tab of its own.
+- Panes takes you back to the tab you were working in, on the tile you used last. A viewer standing alone in a tab doesn't count as that tab.
+- Explorer's disk map is of the folder its tree shows.
+- Clicking the open section's icon puts the panel away only once both sides already show that section. If the panel is open but the pane isn't on screen, the click brings the pane up instead.
+- `/nav <section>` and a section restored from your last session still switch the panel alone.
+
 ## 0.30.36
 
 **A turn bar shows progress; sessions survive a crash.**

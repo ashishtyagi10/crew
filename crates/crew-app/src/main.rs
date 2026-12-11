@@ -562,6 +562,7 @@ mod navcardlist;
 #[path = "navcontrast_tests.rs"]
 mod navcontrast_tests;
 mod navcut;
+mod navdrive;
 mod navfar;
 mod navfarrow;
 mod navglance;
