@@ -110,7 +110,11 @@ impl CrewApp {
         }
         let (cw, ch, ..) = self.frame_geometry()?;
         let on_mark = |i: usize, rect| {
-            let p = self.panes.get(i).filter(|p| !p.hidden)?;
+            // A pane in its own size draws no row marks (`paneview`).
+            let p = self
+                .panes
+                .get(i)
+                .filter(|p| !p.hidden && crate::panefont::size(p).is_none())?;
             let PaneContent::Terminal(t) = &p.content else {
                 return None;
             };

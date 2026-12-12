@@ -294,8 +294,10 @@ the command palette write each chord the way that machine presses it.
 | Zoom the focused pane, or put a zoomed one on the grid | **Cmd+Z** (or double-click its top border) |
 | Broadcast input to all panes | `/broadcast` (by name only — **Cmd+S** saves a focused settings form) |
 | Font bigger / smaller / reset | **Cmd+=** / **Cmd+-** / **Cmd+0** |
+| One shell's text at its own size | `/font pane <n>` (`/font pane reset`) |
 | Copy the selection (or the visible screen) / paste | **Cmd+C** / **Cmd+V** (Cmd+V pastes a clipboard image as a temp PNG path, which API models see as a picture) |
 | Open URL / file / dir under cursor | **Cmd+Click** |
+| Move the shell's cursor to a spot on the line you are typing (macOS; zsh shell marks) | **Option+Click** |
 | Label every URL, file and hash on the pane (a letter copies, its capital opens) | **Cmd+E** |
 | Open another crew window | **Cmd+N** |
 | Cycle the theme rotations (dark → light → crt → glass → neon → classic → purple → prism → soft → metal → auto) | **Ctrl+Shift+L** |

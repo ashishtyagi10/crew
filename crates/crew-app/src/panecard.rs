@@ -33,6 +33,9 @@ pub(crate) struct Bar<'a> {
     pub total: usize,
     pub activity: bool,
     pub bell: bool,
+    /// How far a bell that just rang lights the frame, `0.0..=1.0`
+    /// ([`crate::bellring`]).
+    pub ring: f32,
     /// This pane is receiving broadcast (synchronized) input.
     pub broadcast: bool,
     /// Draw the `[-][x]` minimize and close buttons on the top border (full grid

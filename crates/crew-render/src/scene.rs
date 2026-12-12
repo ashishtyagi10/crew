@@ -90,6 +90,10 @@ pub struct PaneScene {
     /// cells carry one more row under the last, and everything is clipped to
     /// the scene's rect.
     pub scroll_px: f32,
+    /// The size this scene's text is set at, when it is not the window's
+    /// (`/font pane`): the scene is measured in its cell, and nothing else
+    /// is. A pane's content scene carries it; its frame never does.
+    pub font: Option<crate::TextSize>,
 }
 
 /// An empty, unfocused, frameless scene with no scan and no lift — what a
@@ -113,6 +117,7 @@ impl Default for PaneScene {
             stretch: false,
             overlay: false,
             scroll_px: 0.0,
+            font: None,
         }
     }
 }
@@ -221,6 +226,11 @@ pub(crate) fn build_scene(
         if pane.overlay != want_overlay {
             continue;
         }
+        // A scene with a size of its own is measured in its own cell, all
+        // the way through: corners, stretch, glass and the cells themselves.
+        let (params, (cell_w, cell_h)) =
+            crate::textsize::resolve(pane.font, params, (cell_w, cell_h));
+        let params = &*params;
         let cols = ((pane.w / cell_w).floor() as usize).max(1);
         let rows = ((pane.h / cell_h).floor() as usize).max(1);
         let split = crate::stretch::split(pane, cell_w, cell_h);
@@ -586,7 +596,7 @@ fn emit_cells(
 
 #[cfg(test)]
 #[path = "scene_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "scene_sig_tests.rs"]

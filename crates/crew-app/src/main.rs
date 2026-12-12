@@ -41,6 +41,7 @@ mod balancewrap;
 #[cfg(test)]
 #[path = "bareusage_tests.rs"]
 mod bareusage_tests;
+mod bellring;
 mod blocked;
 mod blocks;
 mod bordermarks;
@@ -597,6 +598,7 @@ mod navsection;
 mod navsectionhit;
 mod navsectionlayout;
 mod navserving;
+mod navshown;
 mod navslot;
 mod navtext;
 mod navtip;
@@ -644,10 +646,12 @@ mod paneenv;
 mod paneeventkind;
 mod paneevents;
 mod panefit;
+mod panefont;
 mod panegist;
 mod paneglance;
 mod panegutter;
 mod panehome;
+mod panehost;
 mod panehover;
 mod panekeys;
 mod panelabel;
@@ -700,6 +704,7 @@ mod popupshot_tests;
 #[cfg(test)]
 #[path = "popupsweep_tests.rs"]
 mod popupsweep_tests;
+mod promptclick;
 #[cfg(test)]
 #[path = "reliefshot_tests.rs"]
 mod reliefshot_tests;
@@ -779,6 +784,7 @@ mod sessionrestore;
 mod sessionresume;
 mod sessionsave;
 mod settingspane;
+mod settingspreview;
 mod shapecues;
 mod shellargs;
 mod shellprobe;

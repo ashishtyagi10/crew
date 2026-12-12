@@ -5,7 +5,7 @@ use crate::app::CrewApp;
 use crate::navsection::NavSection;
 use crate::pane::{Pane, PaneContent};
 
-pub(super) fn tile() -> Pane {
+pub(crate) fn tile() -> Pane {
     Pane {
         glide: crate::glide::Glide::default(),
         content: PaneContent::Todo(crate::todopane::TodoPane::new()),
@@ -26,7 +26,7 @@ pub(super) fn tile() -> Pane {
 }
 
 /// Two work tiles on screen in the first tab, the nav open on Panes.
-pub(super) fn work() -> (CrewApp, u32) {
+pub(crate) fn work() -> (CrewApp, u32) {
     let mut app = CrewApp {
         panes: vec![tile(), tile()],
         focused: 1,

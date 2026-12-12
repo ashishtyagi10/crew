@@ -20,6 +20,7 @@ pub(crate) fn sheet(r: Rect, cw: f32, ch: f32, lift: f32) -> PaneScene {
     let lc = ((r.w / cw).floor() as u16).saturating_sub(1).max(1);
     let lr = ((r.h / ch).floor() as u16).saturating_sub(1).max(1);
     PaneScene {
+        font: None,
         cells: vec![blank(0, 0), blank(lc, lr)],
         x: r.x,
         y: r.y,

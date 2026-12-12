@@ -16,7 +16,9 @@ impl CrewApp {
         let PaneContent::Terminal(t) = &pane.content else {
             return None;
         };
-        let (x, y) = crate::panefit::content_origin(rect, &pane.content, cw, ch);
+        let own = crate::panefont::cell(pane, cw, ch);
+        let (x, y) = crate::panefit::content_origin(rect, &pane.content, (cw, ch), own);
+        let (cw, ch) = own;
         let (pw, ph) = t.pty.cell_px();
         let axis = |off: f32, cell: f32, per: u32, cells: u16| {
             let scaled = off * per as f32 / cell;

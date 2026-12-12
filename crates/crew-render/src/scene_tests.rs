@@ -5,7 +5,7 @@ use crew_theme::{GlassLevel, GlassStyle};
 use glyphon::FontSystem;
 
 /// A fully transparent style — what paper themes derive; builds no cards.
-pub(super) fn no_glass() -> GlassStyle {
+pub(crate) fn no_glass() -> GlassStyle {
     GlassStyle {
         tint: (0, 0, 0),
         alpha_top: 0.0,
@@ -85,6 +85,7 @@ fn pane(cells: Vec<CellView>, bordered: bool, overlay: bool) -> PaneScene {
         overlay,
         scroll_px: 0.0,
         paint: Vec::new(),
+        font: None,
     }
 }
 

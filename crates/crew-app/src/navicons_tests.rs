@@ -64,7 +64,7 @@ fn no_two_icons_are_alike() {
 fn the_paint_is_where_the_bar_puts_each_icon() {
     let _g = crate::app::theme_test_guard();
     let rows = 30;
-    let paint = bar_paint(Some(NavSection::System), None, rows, 2.0);
+    let paint = bar_paint(Some(NavSection::System), None, 0, rows, 2.0);
     for hit in all() {
         let (cx, cy) = centre(hit, rows).unwrap();
         assert!(
@@ -86,12 +86,41 @@ fn no_icon_leaves_the_bar_at_any_height() {
     let _g = crate::app::theme_test_guard();
     for rows in [10u16, 14, 24, 40] {
         for aspect in [1.8f32, 2.1, 2.4] {
-            for p in bar_paint(None, None, rows, aspect) {
+            for p in bar_paint(None, None, 0, rows, aspect) {
                 assert!(
                     p.y >= 0.0 && p.y + p.h <= f32::from(rows) + 0.01,
                     "rows={rows}: {p:?}"
                 );
             }
         }
+    }
+}
+
+/// The on-screen dot: drawn for exactly the sections in the mask, in its slot's air — below the
+/// icon, above the next one.
+#[test]
+fn the_on_screen_dot_marks_only_the_sections_shown() {
+    let _g = crate::app::theme_test_guard();
+    let rows = 30;
+    let far = crate::navshown::bit(NavSection::Far);
+    let plain = bar_paint(None, None, 0, rows, 2.0);
+    let marked = bar_paint(None, None, far, rows, 2.0);
+    assert_ne!(
+        plain, marked,
+        "the mask is part of the cache key and the picture"
+    );
+    assert_eq!(
+        bar_paint(None, None, 0, rows, 2.0),
+        plain,
+        "and clearing it puts it back"
+    );
+    for aspect in [1.6, 2.0, 2.4] {
+        let (x, row) = centre(BarHit::Section(NavSection::Far), rows).unwrap();
+        let at = (x, row * aspect);
+        let u = SIZE * 0.5;
+        let (_, y, r) = crate::navshown::dot(at, u, row, aspect);
+        assert!(r > 0.1, "visible at {aspect}");
+        assert!(y - r > at.1 + u, "clear of the icon at {aspect}");
+        assert!(y + r < (row + 1.5) * aspect, "inside the slot at {aspect}");
     }
 }

@@ -63,6 +63,8 @@ pub(crate) struct Badges {
     pub waiting: usize,
     /// Unread mail threads, marked on the Inbox icon.
     pub unread: u64,
+    /// Sections whose place is on screen ([`crate::navshown`]): a dot under each icon.
+    pub shown: u8,
 }
 
 /// The loudest mark among `panes`, in the rail's own priority: attention, then work in progress,

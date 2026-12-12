@@ -39,6 +39,7 @@ fn help_shot_at(
         let cols = (iw / cw).floor() as u16;
         let rows = (ih / ch).floor() as u16;
         vec![PaneScene {
+            font: None,
             cells: crate::help::help_cells(cols, rows, scroll, needle, mine),
             x: PAD,
             y: PAD,

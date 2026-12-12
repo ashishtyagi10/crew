@@ -112,7 +112,13 @@ pub(crate) fn focused_stroke(t: &crew_theme::Theme) -> (u8, u8, u8) {
 /// paper theme pass through untouched (hierarchy in light: no nodes on a
 /// quiet trace).
 pub(crate) fn pane_card_glowing(p: &Pane, b: &Bar) -> Vec<CellView> {
-    let mut v = pane_card(crate::panefit::frame_cols(p), p.grid.rows, b);
+    let (cols, rows) = crate::panefit::frame_cells(p);
+    let mut v = pane_card(cols, rows, b);
+    crate::bellring::lit(&mut v, b, |v| glow(p, b, v));
+    v
+}
+
+fn glow(p: &Pane, b: &Bar, v: &mut [CellView]) {
     let theme = crew_theme::theme();
     if b.focused {
         let busy = crate::paneview::pane_animating(p);
@@ -126,25 +132,24 @@ pub(crate) fn pane_card_glowing(p: &Pane, b: &Bar) -> Vec<CellView> {
         // been red on main that whole time saying so.
         if !theme.is_tube() {
             crate::modernring::ring(
-                &mut v,
-                crate::panefit::frame_cols(p) + 2,
-                p.grid.rows + 2,
+                v,
+                crate::panefit::frame_cells(p).0 + 2,
+                crate::panefit::frame_cells(p).1 + 2,
                 busy,
                 ignite_t(),
                 crate::anim::now_ms(),
             );
         } else {
             trace(
-                &mut v,
-                crate::panefit::frame_cols(p) + 2,
-                p.grid.rows + 2,
+                v,
+                crate::panefit::frame_cells(p).0 + 2,
+                crate::panefit::frame_cells(p).1 + 2,
                 busy,
                 ignite_t(),
                 crate::anim::now_ms(),
             );
         }
     }
-    v
 }
 
 /// Recolour the focused frame's stroke cells. Only cells still wearing the

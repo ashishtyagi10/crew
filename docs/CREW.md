@@ -555,6 +555,7 @@ the command palette write each chord the way that machine presses it.
 | Font bigger / smaller / reset | **Cmd+=** / **Cmd+-** / **Cmd+0** |
 | Copy the selection (or the visible screen) / paste | **Cmd+C** / **Cmd+V** |
 | Open URL / file / dir under cursor | **Cmd+Click** |
+| Move the shell's cursor to a spot on the line you are typing (macOS; zsh shell marks) | **Option+Click** |
 | Cycle themes (auto → dark → light → crt → glass → neon → classic → purple → prism → soft) | **Ctrl+Shift+L** |
 | Toggle chat markdown preview ↔ raw source | **Ctrl+Shift+M** |
 | Toggle the chat's compact transcript view | **Ctrl+O** (falls through to the terminal when the focused pane isn't a chat) |
@@ -1182,6 +1183,12 @@ The docked command bar supports:
   run it again to stop and return to the pinned family. Rotation only ever
   touches the live renderer, never the pinned `font_family` in Settings, and
   a manual family pick there also turns rotation back off.
+  **`/font pane <n>`** sets the focused shell's text to its own size (same
+  12–32 bounds) while its card keeps the window's: only the text inside the
+  frame, its grid and its clicks change. `/font pane reset` gives it the
+  window's size again; `/font pane` alone reports it. The chords stay
+  window-wide, the size is not kept across a restart, and a pane in its own
+  size draws no row marks on its border.
   Everything here speaks in TYPEFACES, not spellings. A machine can carry
   `JetBrainsMono NF`, `JetBrainsMono NFM`, `JetBrainsMono Nerd Font` and
   `JetBrainsMono Nerd Font Mono` — one face under four names, which filled the

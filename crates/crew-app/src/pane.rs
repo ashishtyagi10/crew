@@ -124,24 +124,7 @@ impl Pane {
             return name.clone();
         }
         match &self.content {
-            PaneContent::Terminal(t) => {
-                // Folder name, plus the foreground command when one is running
-                // (`crew · claude`); the folder wins over an OSC title.
-                let dir = self.dir.as_deref().and_then(dir_label);
-                match (dir, t.cmd.as_deref()) {
-                    (Some(dir), Some(cmd)) => format!("{dir} · {cmd}"),
-                    (Some(dir), None) => dir,
-                    (None, Some(cmd)) => cmd.to_string(),
-                    (None, None) => {
-                        let ti = t.pty.title();
-                        if ti.is_empty() {
-                            "shell".into()
-                        } else {
-                            ti
-                        }
-                    }
-                }
-            }
+            PaneContent::Terminal(t) => crate::panehost::term_title(self, t),
             PaneContent::Chat(c) => {
                 if c.show_source {
                     "chat · source".into()
@@ -225,7 +208,7 @@ impl Pane {
 /// The folder name to display for a pane opened in `dir`: the last path
 /// component (e.g. `~/code/crew` → `crew`), falling back to the whole path for
 /// roots like `/`. `None` for an empty path.
-fn dir_label(dir: &Path) -> Option<String> {
+pub(crate) fn dir_label(dir: &Path) -> Option<String> {
     if dir.as_os_str().is_empty() {
         return None;
     }

@@ -8,13 +8,15 @@ use crew_term::{GridSize, TermModel};
 /// derived grid changes. Reserves a one-cell border ring (fieldset card).
 pub fn relayout_one(pane: &mut Pane, rect: Rect, cell_w: f32, cell_h: f32) {
     pane.rect = rect;
+    // The frame is in the window's cell; what it holds, in the pane's own.
+    let (pw, ph) = crate::panefont::cell(pane, cell_w, cell_h);
     if let PaneContent::Terminal(t) = &mut pane.content {
         // How big a cell is in pixels decides how many rows a picture the
         // program sends has to reserve (see `crew_term::PlacedImage`).
-        t.pty
-            .set_cell_px(cell_w.round() as u32, cell_h.round() as u32);
+        t.pty.set_cell_px(pw.round() as u32, ph.round() as u32);
     }
-    let (cols, rows) = crate::layout::card_inner_cells(rect.w, rect.h, cell_w, cell_h);
+    let inner = crate::layout::card_inner_cells(rect.w, rect.h, cell_w, cell_h);
+    let (cols, rows) = crate::panefont::fit(pane, inner, (cell_w, cell_h), (pw, ph));
     let cols = cols.saturating_sub(content_inset(&pane.content)).max(1);
     if cols != pane.grid.cols || rows != pane.grid.rows {
         let new_grid = GridSize { cols, rows };
@@ -50,13 +52,14 @@ pub fn content_inset(content: &PaneContent) -> u16 {
     }
 }
 
-/// Columns inside pane `p`'s frame: its grid's, and the column a terminal
-/// gives its pty back ([`content_inset`]). The card is drawn this wide —
-/// built from a shell's grid, its corner buttons and right-hand badges
-/// stood a cell further in than every other pane's (glass survey G4) and
-/// off their click targets (`cardchrome::btn_rect`).
-pub fn frame_cols(p: &Pane) -> u16 {
-    p.grid.cols + content_inset(&p.content)
+/// The frame's inner cells, `(cols, rows)`: the grid's, with the column a
+/// terminal gives its pty back ([`content_inset`]). The card is drawn this
+/// big — built from a shell's grid alone, its corner buttons and right-hand
+/// badges stood a cell further in than every other pane's (glass survey G4)
+/// and off their click targets (`cardchrome::btn_rect`). A pane whose text
+/// has a size of its own (`panefont`) keeps the window's cells instead.
+pub fn frame_cells(p: &Pane) -> (u16, u16) {
+    crate::panefont::frame(p).unwrap_or((p.grid.cols + content_inset(&p.content), p.grid.rows))
 }
 
 /// [`content_inset`] in px for cells `cw` wide.
@@ -76,16 +79,24 @@ pub fn slack(r: Rect, cw: f32, ch: f32) -> (f32, f32) {
 }
 
 /// Where pane content's first cell is drawn in card `r`: a cell past the
-/// frame ([`content_inset`] more for a terminal), plus the card's
-/// [`slack`]. `paneview` draws there and `cursor_rowcol` reads from there.
-pub fn content_origin(r: Rect, content: &PaneContent, cw: f32, ch: f32) -> (f32, f32) {
+/// frame ([`content_inset`] more for a terminal, in the content's own
+/// `cell`), plus the card's [`slack`]. `paneview` draws there and
+/// `cursor_rowcol` reads from there.
+pub fn content_origin(
+    r: Rect,
+    content: &PaneContent,
+    (cw, ch): (f32, f32),
+    cell: (f32, f32),
+) -> (f32, f32) {
     let (ox, oy) = slack(r, cw, ch);
-    (r.x + cw + inset_px(content, cw) + ox, r.y + ch + oy)
+    (r.x + cw + inset_px(content, cell.0) + ox, r.y + ch + oy)
 }
 
-/// [`content_origin`] for pane `p` in its own rect.
+/// [`content_origin`] for pane `p` in its own rect, its content in its own
+/// cell (`panefont`).
 pub fn origin(p: &Pane, cw: f32, ch: f32) -> (f32, f32) {
-    content_origin(p.rect, &p.content, cw, ch)
+    let own = crate::panefont::cell(p, cw, ch);
+    content_origin(p.rect, &p.content, (cw, ch), own)
 }
 
 /// Assign pixel rects to panes (zipped in order). Thin wrapper over `relayout_one`.

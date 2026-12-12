@@ -117,6 +117,9 @@ pub(crate) struct OscScanner {
     commands: u64,
     /// The latest reported directory.
     cwd: Option<PathBuf>,
+    /// The host that report named (`file://<host>/...`), as the program sent it — possibly
+    /// empty. A shell over ssh reports the far machine's name here.
+    host: Option<String>,
     /// `cwd` changed since the last `take`.
     dirty: bool,
     /// Program status records (OSC 7501).
@@ -139,6 +142,11 @@ pub(crate) enum Cut {
 }
 
 impl OscScanner {
+    /// The host the latest OSC 7 named, `None` before any report.
+    pub(crate) fn host(&self) -> Option<&str> {
+        self.host.as_deref()
+    }
+
     /// The reported directory if it changed since the last call, else `None`.
     pub(crate) fn take_cwd(&mut self) -> Option<PathBuf> {
         if self.dirty {
@@ -255,7 +263,8 @@ impl OscScanner {
     }
 
     fn finish_cwd(&mut self) {
-        if let Some(path) = parse_file_uri(&self.buf) {
+        if let Some((host, path)) = parse_file_uri(&self.buf) {
+            self.host = Some(host);
             if self.cwd.as_deref() != Some(path.as_path()) {
                 self.cwd = Some(path);
                 self.dirty = true;
@@ -337,15 +346,19 @@ impl OscScanner {
     }
 }
 
-/// Extract the filesystem path from an OSC 7 `file://<host>/<path>` payload,
-/// percent-decoding it. `None` if it isn't a usable `file://` URI.
-fn parse_file_uri(payload: &[u8]) -> Option<PathBuf> {
+/// Extract the host and the filesystem path from an OSC 7 `file://<host>/<path>`
+/// payload, percent-decoding both. `None` if it isn't a usable `file://` URI.
+fn parse_file_uri(payload: &[u8]) -> Option<(String, PathBuf)> {
     let s = std::str::from_utf8(payload).ok()?;
     let rest = s.strip_prefix("file://")?;
     // After the scheme comes an optional host, then the absolute path beginning at
-    // the first '/'. e.g. `file://host/Users/me` → `/Users/me`.
-    let path = &rest[rest.find('/')?..];
-    Some(PathBuf::from(percent_decode(path)))
+    // the first '/'. e.g. `file://host/Users/me` → `("host", "/Users/me")`.
+    let slash = rest.find('/')?;
+    let path = &rest[slash..];
+    Some((
+        percent_decode(&rest[..slash]),
+        PathBuf::from(percent_decode(path)),
+    ))
 }
 
 /// Minimal percent-decoding (`%20` → space, etc.). Leaves malformed escapes as-is.

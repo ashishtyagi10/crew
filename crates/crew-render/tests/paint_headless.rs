@@ -34,6 +34,7 @@ fn scene(alpha: f32, cols: u16, rows: u16) -> Vec<PaneScene> {
         })
         .collect();
     vec![PaneScene {
+        font: None,
         cells,
         x: 0.0,
         y: 0.0,

@@ -79,6 +79,12 @@ impl Renderer {
         self.cell_grid.set_font_size(font_size);
     }
 
+    /// Text at `px` physical px, measured as the window's is — for a pane
+    /// whose content has a size of its own (`PaneScene::font`).
+    pub fn text_size(&self, px: f32) -> crate::TextSize {
+        self.cell_grid.text_size(px)
+    }
+
     /// Set the cell height as a fraction of the font size — the user's
     /// `/leading`. Idempotent, so callers can set it beside the font size on
     /// every config adoption without re-warming the atlas.

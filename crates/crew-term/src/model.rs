@@ -173,6 +173,10 @@ impl TermCore {
         self.osc7.take_cwd()
     }
 
+    pub(crate) fn host(&self) -> Option<&str> {
+        self.osc7.host()
+    }
+
     pub(crate) fn take_shell(&mut self) -> Vec<crate::osc::ShellMark> {
         self.osc7.take_shell()
     }
@@ -310,6 +314,8 @@ mod modelprompt;
 mod modelrows;
 #[path = "modeltext.rs"]
 mod modeltext;
+#[path = "promptclick.rs"]
+mod promptclick;
 pub use modeltext::TextRead;
 #[path = "modelrqss.rs"]
 mod modelrqss;

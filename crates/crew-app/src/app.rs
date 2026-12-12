@@ -335,6 +335,8 @@ pub struct CrewApp {
     /// The compositor has this window hidden: no frame is asked for until it
     /// says otherwise (`WindowEvent::Occluded`).
     pub(crate) occluded: bool,
+    /// The look from before the open Settings form's preview (`settingspreview`).
+    pub(crate) look_base: Option<crate::settingspreview::Preview>,
 }
 
 impl CrewApp {

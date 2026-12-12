@@ -97,18 +97,24 @@ fn the_code_line_keeps_the_last_row_and_the_plan_stacks_over_it() {
     assert!(text(&cells, 12).contains("fix it and re-run"));
     // The turn bar's row under the line is painted, not lettered.
     assert!(cells.iter().all(|c| c.row != 14));
-    // Three rows short, the air and the bar go, then the first step: the
-    // line holds.
+    // Three rows short, the air goes, then the steps but the one the agent
+    // is on: the turn bar outlasts them — in a quarter tile it is the only
+    // sign of how far the turn has got — and the line holds.
     let short = live_cells(&p, COLS, 11, 3);
     assert!(
         text(&short, 11).contains("find the root cause"),
         "{:?}",
         text(&short, 11)
     );
-    assert!(text(&short, 12).contains("fix it and re-run"));
+    assert!(!short.iter().any(|c| text(&short, c.row).contains("re-run")));
+    let is_line = |row: String| row.ends_with('s') && !row.contains("re-run");
+    assert!(is_line(text(&short, 12)), "the line moved up for the bar");
+    assert!(
+        short.iter().all(|c| c.row != 13),
+        "row 13 is the bar's paint"
+    );
     // Row 13 is the code line: its clock at the edge, no step on it. (Two
     // frames are not compared: the glyphs flick every 90 ms.)
-    let is_line = |row: String| row.ends_with('s') && !row.contains("re-run");
     assert!(is_line(text(&cells, 13)), "{:?}", text(&cells, 13));
     // Granted only one row, the region is the code line alone.
     let one = live_cells(&p, COLS, 13, 1);

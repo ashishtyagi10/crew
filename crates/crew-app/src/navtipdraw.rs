@@ -117,6 +117,7 @@ impl CrewApp {
         let row_top = panel.y + ((self.cursor.1 - panel.y) / ch).floor() * ch;
         let y = (row_top - ch).min(sh - h).max(0.0);
         Some(PaneScene {
+            font: None,
             cells,
             x,
             y,

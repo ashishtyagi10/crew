@@ -102,13 +102,23 @@ pub(crate) fn forward(id: WindowId, event: &WindowEvent) {
     });
 }
 
-/// AccessKit asked for something: the tree (resend it whole), or to stop.
-/// Actions are ignored; the first tree is read-only.
+thread_local! {
+    /// Activity-bar buttons a screen reader pressed, for their window's next tick: this
+    /// handler cannot reach the app, the tick can.
+    static PRESSED: RefCell<Vec<(WindowId, crate::navsection::NavSection)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// AccessKit asked for something: the tree (resend it whole), to stop, or to press a button.
 pub(crate) fn on_user_event(UserEvent(e): UserEvent) {
     let on = match e.window_event {
         Ak::InitialTreeRequested => true,
         Ak::AccessibilityDeactivated => false,
-        Ak::ActionRequested(_) => return,
+        Ak::ActionRequested(req) => {
+            if let Some(s) = pressed(&req) {
+                PRESSED.with_borrow_mut(|p| p.push((e.window_id, s)));
+            }
+            return;
+        }
     };
     SLOTS.with(|s| {
         if let Some(slot) = s.borrow_mut().get_mut(&e.window_id) {
@@ -117,11 +127,29 @@ pub(crate) fn on_user_event(UserEvent(e): UserEvent) {
     });
 }
 
-/// One tick for this canvas: when its window is being read, send what changed.
-pub(crate) fn tick(app: &CrewApp, now_ms: u64) {
+/// The section a request presses: a Click on one of the activity bar's buttons.
+pub(crate) fn pressed(req: &accesskit::ActionRequest) -> Option<crate::navsection::NavSection> {
+    (req.action == accesskit::Action::Click)
+        .then(|| crate::a11ytree::section_at(req.target_node))
+        .flatten()
+}
+
+/// One tick for this canvas: press what a screen reader pressed, and when its window is being
+/// read, send what changed.
+pub(crate) fn tick(app: &mut CrewApp, now_ms: u64) {
     let Some(id) = app.window.as_ref().map(|w| w.id()) else {
         return;
     };
+    let mine: Vec<_> = PRESSED.with_borrow_mut(|p| {
+        let (mine, rest): (Vec<_>, Vec<_>) = p.drain(..).partition(|(w, _)| *w == id);
+        *p = rest;
+        mine
+    });
+    for (_, s) in mine {
+        app.press_nav_section(s);
+        app.redraw();
+    }
+    let app = &*app;
     SLOTS.with(|s| {
         let mut s = s.borrow_mut();
         let Some(slot) = s.get_mut(&id).filter(|s| s.active) else {

@@ -12,6 +12,7 @@ fn bar(title: &'static str) -> Bar<'static> {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: true,
         focus_t: 1.0,

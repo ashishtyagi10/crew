@@ -18,8 +18,8 @@ pub fn card_paint(p: &Pane, b: &Bar, cw: f32, ch: f32, now: u64) -> Vec<Paint> {
     let dy = crate::panefit::slack(p.rect, cw, ch).1 / ch;
     // The card's grid: the content grid plus the ring `pane_card` lays out.
     painted(
-        crate::panefit::frame_cols(p) + 2,
-        p.grid.rows + 2,
+        crate::panefit::frame_cells(p).0 + 2,
+        crate::panefit::frame_cells(p).1 + 2,
         b,
         (dy, cw, ch),
         now,
@@ -31,7 +31,8 @@ pub fn card_paint(p: &Pane, b: &Bar, cw: f32, ch: f32, now: u64) -> Vec<Paint> {
 /// ([`even_brackets`]) and, focused on an Ink page, heavy
 /// ([`crate::inkframe`]), on `ch`-px rows.
 pub fn tinted(p: &Pane, mut cells: Vec<CellView>, b: &Bar, ch: f32) -> Vec<CellView> {
-    let (cols, rows) = (crate::panefit::frame_cols(p) + 2, p.grid.rows + 2);
+    let (cols, rows) = crate::panefit::frame_cells(p);
+    let (cols, rows) = (cols + 2, rows + 2);
     crate::cardpaint::tint(&mut cells, cols, rows, b);
     let below = p.rect.h - f32::from(rows) * ch;
     even_brackets(&mut cells, (cols, rows), b, below > ch / 2.0);

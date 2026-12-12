@@ -21,6 +21,11 @@ impl HeadlessTerm {
         self.core.display_offset()
     }
 
+    /// See [`PtyTerm::prompt_click`](crate::PtyTerm::prompt_click).
+    pub fn prompt_click(&self, col: u16, row: u16) -> Option<i64> {
+        self.core.prompt_click(col, row)
+    }
+
     pub fn title(&self) -> String {
         self.core.title()
     }

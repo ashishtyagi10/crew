@@ -11,6 +11,7 @@ use crate::scriptrun::{RunSpec, Runs};
 use crew_theme::marks::Marks;
 
 /// Font metrics shared across all pane buffers.
+#[derive(Clone)]
 pub(crate) struct FontParams {
     pub font_size: f32,
     pub line_height: f32,

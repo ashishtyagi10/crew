@@ -108,7 +108,7 @@ impl crate::app::CrewApp {
         let action = s.click(grid.cols, grid.rows, row, col);
         if let Some(action) = action {
             if let SettingsAction::Apply(cfg) = action {
-                self.apply_settings(*cfg);
+                self.save_settings(*cfg);
             }
             self.close_pane(i);
         }
