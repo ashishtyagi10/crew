@@ -8,6 +8,14 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.39
+
+**Under the hood: a steadier test; nothing you see changes.**
+
+Maintenance:
+- A check that reads back a shell's wrapped lines now waits for the shell's prompt before it types, so it no longer fails at random on the build machines.
+- Nothing you see changes in this release: the app behaves exactly as in 0.30.38.
+
 ## 0.30.38
 
 **Shells take their own text size; Settings previews before Save.**
