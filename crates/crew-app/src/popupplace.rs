@@ -75,6 +75,7 @@ pub(crate) fn scene(pane: &ChatPane, r: Rect, cw: f32, ch: f32, p: Popup, now: u
     // and columns stay the content's: `popupband` clears beside it by cell.
     let (ox, oy) = crate::panefit::slack(r, cw, ch);
     PaneScene {
+        font: None,
         cells: p.cells,
         x: r.x + ox,
         y: above_composer(pane, r, cw, ch, h) + oy + drop,

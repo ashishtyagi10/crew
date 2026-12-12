@@ -50,13 +50,13 @@ pub(crate) fn rows(pane: &ChatPane, cols: u16) -> u16 {
 }
 
 /// How `n` granted live rows split into `(plan, bar)`, the code line taking
-/// one. A short pane gives up the air first, then the bar, then the plan's
-/// steps, and the line last.
+/// one. A short pane gives up the air first, then the plan's steps, then the
+/// bar, and the line last: in a quarter tile the bar is the only sign of how
+/// far the turn has got, and the plan's step it would keep says less.
 pub(crate) fn split(pane: &ChatPane, cols: u16, n: u16) -> (u16, u16) {
     let rest = n.saturating_sub(1);
-    let plan = plan_space(rest, pane.checklist.len());
-    let bar = (rest - plan).min(crate::chatturnbar::rows(pane, cols));
-    (plan, bar)
+    let bar = rest.min(crate::chatturnbar::rows(pane, cols));
+    (plan_space(rest - bar, pane.checklist.len()), bar)
 }
 
 /// Of `space` rows over the code line, the plan's: as many as its `steps`

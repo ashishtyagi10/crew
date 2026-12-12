@@ -42,6 +42,7 @@ pub fn push_ghost(
 ) {
     let (icols, irows) = crate::layout::card_inner_cells(rect.w, rect.h, cw, ch);
     scenes.push(PaneScene {
+        font: None,
         cells: crate::panecard::pane_card(
             icols,
             irows,
@@ -127,6 +128,7 @@ pub(crate) fn push_framed(
     lift: f32,
 ) {
     scenes.push(PaneScene {
+        font: None,
         cells,
         paint,
         x: rect.x + cw,
@@ -145,6 +147,7 @@ pub(crate) fn push_framed(
         scroll_px: 0.0,
     });
     scenes.push(PaneScene {
+        font: None,
         cells: frame,
         x: rect.x,
         y: rect.y,

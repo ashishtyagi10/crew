@@ -155,6 +155,7 @@ fn pick_shot_key_prompt() {
                 eprintln!("|{l}");
             }
             vec![crew_render::PaneScene {
+                font: None,
                 cells,
                 x: 0.0,
                 y: 0.0,

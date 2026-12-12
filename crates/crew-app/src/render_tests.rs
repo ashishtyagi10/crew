@@ -146,6 +146,7 @@ fn every_overlay_is_held_solid_in_a_sheer_window() {
 
 fn scene(x: f32, y: f32, w: f32, h: f32, overlay: bool) -> crew_render::PaneScene {
     crew_render::PaneScene {
+        font: None,
         cells: Vec::new(),
         x,
         y,

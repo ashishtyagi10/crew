@@ -91,8 +91,10 @@ impl CrewApp {
         // (a terminal a column further, centred in the card's slack; see
         // `panefit::content_origin`). Missing the column inset put every
         // click on the character to the right of the one under the pointer.
-        let content = &self.panes.get(i)?.content;
-        let (x, y) = crate::panefit::content_origin(rect, content, cw, ch);
+        let p = self.panes.get(i)?;
+        let own = crate::panefont::cell(p, cw, ch);
+        let (x, y) = crate::panefit::content_origin(rect, &p.content, (cw, ch), own);
+        let (cw, ch) = own;
         let col = ((self.cursor.0 - x) / cw).floor() as i32;
         let row = ((self.cursor.1 - y) / ch).floor() as i32;
         if col < 0 || row < 0 {

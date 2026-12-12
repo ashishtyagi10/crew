@@ -62,6 +62,7 @@ fn the_card_carries_the_clock_only_while_something_is_running() {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         assemble_t: 1.0,

@@ -383,6 +383,12 @@ impl CellGrid {
         (self.cell_w, self.cell_h)
     }
 
+    /// Text at `px` physical px, measured as the window's is: its leading
+    /// and its face (see [`crate::TextSize`]).
+    pub fn text_size(&self, px: f32) -> crate::TextSize {
+        crate::TextSize::measured(px, self.leading, self.glyph_scale)
+    }
+
     /// Update the text buffer layout bounds on resize (no-op now; sizing per pane).
     pub fn resize(&mut self, _width: f32, _height: f32) {}
 
@@ -410,7 +416,10 @@ impl CellGrid {
             .iter()
             .filter(|p| !p.overlay)
             .flat_map(|p| p.pictures.iter().map(move |pic| (p, pic)))
-            .filter_map(|(p, pic)| crate::picture::place(pic, p.x, p.y, cw, ch))
+            .filter_map(|(p, pic)| {
+                let (w, h) = p.font.map_or((cw, ch), |t| t.cell);
+                crate::picture::place(pic, p.x, p.y, w, h)
+            })
             .collect();
         self.round_border_layer.set_borders(device, &borders);
         self.overlay_round_border_layer

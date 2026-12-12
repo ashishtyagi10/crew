@@ -8,13 +8,12 @@
 //! (`btnpress::docked_press`). The panel's hit paths are unchanged: they are row-based, and
 //! [`CrewApp::nav_hit_geometry`] hands them the panel's rect — the card less the bar — so a
 //! click on the bar never reaches them.
-use crew_render::PaneScene;
-
 use crate::app::CrewApp;
 use crate::chrome;
 use crate::layout::Rect;
 use crate::navbar::{BarHit, BAR_COLS};
 use crate::navsection::NavSection;
+use crew_render::PaneScene;
 
 /// Columns the bar and its rule take from the card's interior.
 pub(crate) const BAR_TAKES: u16 = BAR_COLS + 1;
@@ -42,24 +41,6 @@ impl CrewApp {
         match self.frame_geometry() {
             Some((cw, _, _, _, scale)) => f32::from(BAR_TAKES) * cw / scale.max(0.1),
             None => crate::navrail::FALLBACK_W,
-        }
-    }
-
-    /// The badges the bar carries this frame.
-    pub(crate) fn nav_badges(&self, rows: &[crate::panelist::PaneRow]) -> crate::navbar::Badges {
-        let spin = crate::update::spinner_frame(crate::anim::now_ms());
-        crate::navbar::Badges {
-            panes: crate::navbar::panes_badge(rows, spin),
-            unread: crate::inboxglance::unread_count(),
-            // What waits on YOU: a stopped prompt or a plan. Tasks in flight are not, and
-            // the card's "all quiet" row is not anything.
-            waiting: self.glance().map_or(0, |g| {
-                use crate::navglance::Wait;
-                g.waiting
-                    .iter()
-                    .filter(|w| matches!(w.kind, Wait::Blocked | Wait::Plan))
-                    .count()
-            }),
         }
     }
 
@@ -105,7 +86,8 @@ impl CrewApp {
                 c.col += BAR_TAKES;
                 cells.push(c);
             }
-            let mut paint = crate::navicons::bar_paint(Some(section), hover, rows, aspect);
+            let mut paint =
+                crate::navicons::bar_paint(Some(section), hover, badges.shown, rows, aspect);
             paint.extend(
                 sidebar
                     .panel_paint(section, &l, (pcols, rows), aspect, glance.as_ref())

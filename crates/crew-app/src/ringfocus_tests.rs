@@ -16,6 +16,7 @@ fn bar(focused: bool) -> Bar<'static> {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         // No focus brackets: they are the accent's, not the ring's.

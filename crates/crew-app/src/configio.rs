@@ -11,6 +11,11 @@ impl CrewConfig {
         toml::to_string(self).unwrap_or_default()
     }
 
+    /// What `save` writes: this config less any Settings preview it wears (`settingspreview`).
+    pub(crate) fn disk_str(&self) -> String {
+        crate::settingspreview::persisted(self).to_toml_str()
+    }
+
     pub fn config_path() -> Option<PathBuf> {
         dirs::config_dir().map(|d| d.join("crew").join("config.toml"))
     }
@@ -38,7 +43,7 @@ impl CrewConfig {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if let Err(e) = std::fs::write(&path, self.to_toml_str()) {
+        if let Err(e) = std::fs::write(&path, self.disk_str()) {
             eprintln!("crew: failed to save config: {e}");
         }
     }

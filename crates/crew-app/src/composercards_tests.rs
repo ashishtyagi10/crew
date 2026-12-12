@@ -18,6 +18,7 @@ fn card_shot(name: &str, w: u32, card: impl Fn(u16) -> crate::popupplace::Popup)
             eprintln!("|{l}");
         }
         vec![PaneScene {
+            font: None,
             cells,
             x: 0.0,
             y: 0.0,

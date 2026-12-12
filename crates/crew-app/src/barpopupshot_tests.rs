@@ -39,6 +39,7 @@ fn shot(name: &str, w: u32, text: &str) -> Option<Vec<u8>> {
         let (mx, my) = crate::barpopup::place(ib, mh, crate::app::gap(), cw, ch);
         vec![
             PaneScene {
+                font: None,
                 cells: b.cells(cols, 3, None, None, Some("1 crew")),
                 x: ib_x,
                 y: ib_y,
@@ -57,6 +58,7 @@ fn shot(name: &str, w: u32, text: &str) -> Option<Vec<u8>> {
                 paint: Vec::new(),
             },
             PaneScene {
+                font: None,
                 cells: pop.cells,
                 x: mx,
                 y: my,

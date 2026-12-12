@@ -157,3 +157,17 @@ fn unterminated_payload_does_not_grow_without_bound() {
     assert_eq!(s.take_cwd(), None);
     assert!(s.buf.is_empty());
 }
+
+#[test]
+fn the_report_keeps_its_host() {
+    let mut s = OscScanner::default();
+    assert_eq!(s.host(), None, "before any report");
+    s.feed(b"\x1b]7;file://build-box/srv/app\x07");
+    assert_eq!(s.host(), Some("build-box"));
+    assert_eq!(s.take_cwd(), Some(PathBuf::from("/srv/app")));
+    // Back home: same directory name, a different machine — the host still follows.
+    s.feed(b"\x1b]7;file:///srv/app\x07");
+    assert_eq!(s.host(), Some(""));
+    s.feed(b"\x1b]7;file://my%20mac/tmp\x07");
+    assert_eq!(s.host(), Some("my mac"), "percent-decoded like the path");
+}

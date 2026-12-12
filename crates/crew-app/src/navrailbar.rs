@@ -63,7 +63,13 @@ pub(crate) fn body(b: &RailBody, cols: u16, rows: u16, aspect: f32) -> (Vec<Cell
     let used = LIST_TOP + b.list.rail_len().min(usize::from(room)) as u16;
     let (foot, mut paint) = crate::navrailfoot::foot(b.foot, cols, foot_rows(rows), used, aspect);
     cells.extend(foot);
-    paint.extend(crate::navicons::bar_paint(None, b.hover, rows, aspect));
+    paint.extend(crate::navicons::bar_paint(
+        None,
+        b.hover,
+        b.badges.shown,
+        rows,
+        aspect,
+    ));
     (cells, paint)
 }
 

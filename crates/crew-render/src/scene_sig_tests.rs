@@ -47,6 +47,7 @@ fn pane(cells: Vec<CellView>, bordered: bool, overlay: bool) -> PaneScene {
         overlay,
         scroll_px: 0.0,
         paint: Vec::new(),
+        font: None,
     }
 }
 

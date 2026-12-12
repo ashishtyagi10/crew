@@ -69,6 +69,7 @@ impl CrewApp {
     pub(crate) fn wants_animation_frame(&self, now: u64) -> bool {
         self.panes.iter().any(crate::paneview::pane_animating)
             || crate::attention::any_pulsing(&self.panes, now)
+            || crate::bellring::any(now)
             || self.toasts.any_live(now)
             || self.glide_active
             || crate::navpanememo::live(now)
@@ -348,6 +349,11 @@ impl CrewApp {
                         crate::anim::now_ms(),
                     );
                 }
+            }
+            // Any card that rang pulses its frame — the focused one too, which
+            // had no sign of its own — while the window is in front of you.
+            if rang && self.win_focus != Some(false) {
+                crate::bellring::ring(p.uid, crate::anim::now_ms());
             }
             any_changed |= changed || rang;
             crate::paneevents::note_drained(&mut self.pane_notes, p.uid, rang, asked.as_ref());

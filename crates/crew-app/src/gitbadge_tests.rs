@@ -121,6 +121,7 @@ fn the_card_carries_the_badge_without_disturbing_its_legend() {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         assemble_t: 1.0,

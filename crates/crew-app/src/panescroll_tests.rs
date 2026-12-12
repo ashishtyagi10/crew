@@ -31,6 +31,7 @@ fn bar(scroll: usize, total: usize) -> Bar<'static> {
         total,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         assemble_t: 1.0,

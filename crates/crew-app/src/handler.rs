@@ -168,6 +168,7 @@ impl CrewApp {
     /// One tick for this canvas.
     pub(crate) fn tick(&mut self, event_loop: &ActiveEventLoop) {
         self.poll_panes(event_loop);
+        self.settings_preview_sync();
         // A document window's file is read on a worker; this is the only
         // thing that lands it. Windows asked for elsewhere are opened here
         // too — this is where the active event loop is.

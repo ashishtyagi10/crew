@@ -110,6 +110,7 @@ fn chart_shot_card_indicators() {
             total: 12_000,
             activity: false,
             bell: false,
+            ring: 0.0,
             broadcast: false,
             min_btn: true,
             assemble_t: 1.0,

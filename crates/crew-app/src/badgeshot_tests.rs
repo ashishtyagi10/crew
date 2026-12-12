@@ -66,6 +66,7 @@ fn scene(w: u32, h: u32, cw: f32, ch: f32) -> Vec<PaneScene> {
         row(&mut cells, r, 1 + a.len() as u16 + 3, &b, page);
     }
     vec![PaneScene {
+        font: None,
         cells,
         x: PAD,
         y: PAD,

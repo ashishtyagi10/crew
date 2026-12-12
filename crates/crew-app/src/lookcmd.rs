@@ -28,7 +28,7 @@ use crate::app::CrewApp;
 /// first at the top, the fine typography knobs below it.
 pub(crate) const SUBJECTS: &[(&str, &str)] = &[
     ("theme", "the palette — pick from the list"),
-    ("font", "font size (<n>) or rotation (random)"),
+    ("font", "size (<n>), one shell's (pane <n>), or random"),
     ("weight", "text weight — thicker or lighter"),
     ("leading", "line spacing: air between rows"),
     ("density", "how tightly the canvas packs"),

@@ -56,6 +56,7 @@ mod stage3dscene;
 mod stretch;
 mod textgamma;
 mod textprep;
+mod textsize;
 pub use cellgrid::CellGrid;
 
 /// How far in from a card's rect its frame's `│` and `─` strokes are
@@ -79,6 +80,7 @@ pub use scene::PaneScene;
 pub use smoothing::DEFAULT_SMOOTH;
 pub use solidcard::SolidCardPass;
 pub use textgamma::DEFAULT_TEXT_GAMMA;
+pub use textsize::TextSize;
 
 /// Sorted, de-duplicated names of every installed monospace font family —
 /// flagged/name-matched candidates verified to render fixed-pitch Latin (see

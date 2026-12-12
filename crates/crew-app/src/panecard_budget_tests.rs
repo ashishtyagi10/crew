@@ -17,6 +17,7 @@ fn loaded(git: &GitInfo, cols: u16) -> Vec<crew_render::CellView> {
         total: 4000,
         activity: true,
         bell: true,
+        ring: 0.0,
         broadcast: true,
         min_btn: true,
         assemble_t: 1.0,

@@ -1,7 +1,6 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use super::*;
-
 use crate::panecard::{pane_card, Bar};
 
 fn hash_cells(v: &[CellView]) -> u64 {
@@ -19,6 +18,7 @@ fn bar(focused: bool) -> Bar<'static> {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         focus_t: 1.0,

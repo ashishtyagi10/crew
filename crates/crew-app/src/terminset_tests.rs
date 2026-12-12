@@ -109,7 +109,7 @@ fn a_shells_buttons_sit_in_their_targets() {
     app.build_frame();
     let p = &app.panes[0];
     let (inner, _) = crate::layout::card_inner_cells(p.rect.w, p.rect.h, CELL.0, CELL.1);
-    assert_eq!(crate::panefit::frame_cols(p), inner);
+    assert_eq!(crate::panefit::frame_cells(p).0, inner);
     let bar = crate::panecard::Bar {
         min_btn: true,
         ..Default::default()

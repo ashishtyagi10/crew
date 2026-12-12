@@ -22,6 +22,7 @@ fn the_card_shows_the_count_and_only_when_there_is_one() {
         total: 0,
         activity: true,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         assemble_t: 1.0,

@@ -58,7 +58,7 @@ fn is_place(p: &Pane) -> bool {
 
 impl Place {
     /// Whether `p` is this place.
-    fn holds(self, p: &Pane) -> bool {
+    pub(crate) fn holds(self, p: &Pane) -> bool {
         match (self, &p.content) {
             (Place::Dash, PaneContent::Dash(_)) => true,
             (Place::Disk, PaneContent::Disk(_)) => true,
@@ -172,7 +172,7 @@ impl CrewApp {
 
 #[cfg(test)]
 #[path = "navdrive_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "navdriveback_tests.rs"]

@@ -31,10 +31,12 @@ pub(crate) fn centre(hit: BarHit, rows: u16) -> Option<(f32, f32)> {
 }
 
 /// The bar's icons as paint, in its own cell coordinates. Colours as the glyphs had them: the
-/// open section's in the accent, the hovered one's in ink, the rest muted.
+/// open section's in the accent, the hovered one's in ink, the rest muted. A section in `shown`
+/// (a [`crate::navshown::bit`] mask) has its place on screen: a dot under its icon says so.
 pub(crate) fn bar_paint(
     open: Option<NavSection>,
     hover: Option<BarHit>,
+    shown: u8,
     rows: u16,
     aspect: f32,
 ) -> Vec<Paint> {
@@ -43,6 +45,7 @@ pub(crate) fn bar_paint(
     let key = (
         open,
         hover,
+        shown,
         rows,
         aspect.to_bits(),
         crate::plot::device::sub(),
@@ -55,7 +58,7 @@ pub(crate) fn bar_paint(
             let _ = k;
             return paint.clone();
         }
-        let paint = draw(open, hover, rows, aspect);
+        let paint = draw(open, hover, shown, rows, aspect);
         *last = Some((key, paint.clone()));
         paint
     })
@@ -64,6 +67,7 @@ pub(crate) fn bar_paint(
 type Key = (
     Option<NavSection>,
     Option<BarHit>,
+    u8,
     u16,
     u32,
     usize,
@@ -75,7 +79,13 @@ thread_local! {
     static LAST: std::cell::RefCell<Option<(Key, Vec<Paint>)>> = const { std::cell::RefCell::new(None) };
 }
 
-fn draw(open: Option<NavSection>, hover: Option<BarHit>, rows: u16, aspect: f32) -> Vec<Paint> {
+fn draw(
+    open: Option<NavSection>,
+    hover: Option<BarHit>,
+    shown: u8,
+    rows: u16,
+    aspect: f32,
+) -> Vec<Paint> {
     let t = crew_theme::theme();
     let accent = crate::accentink::accent_ink();
     let mut c = crate::plot::Canvas::new(crate::navbar::BAR_COLS, rows, aspect);
@@ -94,6 +104,9 @@ fn draw(open: Option<NavSection>, hover: Option<BarHit>, rows: u16, aspect: f32)
         let u = SIZE * 0.5;
         let bbox = (at.0 - u - 0.3, at.1 - u - 0.3, 2.0 * u + 0.6, 2.0 * u + 0.6);
         c.fill_sdf(bbox, fg, 1.0, |px, py| shape(hit, (px, py), at, u));
+        if matches!(hit, BarHit::Section(s) if shown & crate::navshown::bit(s) != 0) {
+            crate::navshown::paint_dot(&mut c, at, u, row, aspect, accent);
+        }
     }
     c.paint()
 }

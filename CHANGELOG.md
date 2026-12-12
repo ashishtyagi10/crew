@@ -8,6 +8,26 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.38
+
+**Shells take their own text size; Settings previews before Save.**
+
+Panes:
+- `/font pane <n>` sets the focused shell's text to its own size (12–32) while its card keeps the window's; `/font pane reset` gives it the window's size back and `/font pane` alone reports it. The font chords stay window-wide, the size is not kept across a restart, and such a pane draws no row marks on its border.
+- A bell now pulses the card it rang in, focused or not: its frame lights toward the theme's bell colour in two beats over 600 ms, at most once a second per pane, and keeps a gradient frame's colours. With Motion off there is no pulse; the `!` and the toast remain.
+- A shell on another machine (for example over `ssh`) now leads its legend with the host: `host: dir · cmd`. This machine counts as local under its short or full name.
+- On macOS, Option+Click on the line you are typing moves the shell's cursor there. It works on the typed text only, not the prompt, other lines, a scrolled view or a running command, and a program that reads the mouse still gets the click.
+
+Activity bar:
+- An icon now wears an accent dot when its section's pane is already on screen on the right.
+- A screen reader can now operate the activity bar: each section is a labelled button, the open one marked selected, and activating it does what a click does.
+
+Settings:
+- Theme, accent, glass, motion, density and contrast take effect the moment you change them in the form, before Save. Cancel, Esc, the [x] or any other close puts the old look back; Save keeps it.
+
+Chat:
+- In a short chat tile the turn bar now stays longer than the plan's steps: the pane gives up the spacing first, then every step but the current one, then the bar, and the code line last.
+
 ## 0.30.37
 
 **The activity bar now opens each section's full-size pane.**

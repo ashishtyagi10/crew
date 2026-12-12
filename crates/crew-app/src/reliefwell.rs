@@ -141,6 +141,8 @@ pub(crate) fn press(scenes: &mut Vec<PaneScene>, cw: f32, ch: f32) {
         return;
     }
     let at = scenes.len() - 2;
+    // The content's boxes are in ITS cell: the window's, or its own size's.
+    let (cw, ch) = scenes[at].font.map_or((cw, ch), |t| t.cell);
     let (all, cut) = (boxes(&scenes[at].cells), cut_boxes(&scenes[at].cells));
     // A code block is a well too, read off its tint (`relieffield`).
     let (tint, page) = (crate::chatink::code_bg(), crew_theme::theme().page_bg);

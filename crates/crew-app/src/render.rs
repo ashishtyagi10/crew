@@ -25,6 +25,10 @@ impl CrewApp {
         let Some((cw, ch, sw, sh, scale)) = self.frame_geometry() else {
             return Vec::new();
         };
+        // Panes with a text size of their own, measured for this window.
+        if let Some(r) = self.renderer.as_ref() {
+            crate::panefont::resolve(&self.panes, scale, |px| r.text_size(px));
+        }
         // The `/theme` picker's live preview, settled BEFORE a single cell is
         // built — a theme applied halfway through a frame would draw the top
         // of the window in one palette and the bottom in another. Once per
@@ -289,6 +293,7 @@ impl CrewApp {
             let hx = (content.x + (content.w - hwp) / 2.0).floor();
             let hy = (content.y + (content.h - hhp) / 2.0).floor();
             scenes.push(PaneScene {
+                font: None,
                 cells: crate::help::help_cells(
                     hw,
                     hh,
@@ -344,6 +349,7 @@ impl CrewApp {
             let (mx, my) = crate::barpopup::place(ib, mh, self.gutter().y, cw, ch);
             // Exactly its frame, so it casts its own shadow.
             scenes.push(PaneScene {
+                font: None,
                 cells: p.cells,
                 x: mx,
                 y: my,

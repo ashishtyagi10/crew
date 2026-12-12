@@ -10,6 +10,7 @@ fn bar(focused: bool) -> Bar<'static> {
         total: 0,
         activity: false,
         bell: false,
+        ring: 0.0,
         broadcast: false,
         min_btn: false,
         focus_t: 1.0,

@@ -14,6 +14,8 @@
 //!    the whole frame says it, on every pane it is true of, for as long as it
 //!    is true — the focus brackets still mark which one you are in.
 //! 3. **focus** — the pane your keys reach when nothing is redirecting them.
+//! 4. **a bell** — a short pulse toward the bell colour, over either of the
+//!    plain frames, laid on after the theme's ring ([`crate::bellring::lit`]).
 use crate::panecard::Bar;
 
 /// `(border, legend)` for this card.

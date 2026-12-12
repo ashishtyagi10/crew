@@ -104,6 +104,10 @@ impl CrewApp {
             return false;
         };
         if !drag.moved {
+            // Option-click that never became a block selection (`promptclick`).
+            if drag.block {
+                self.prompt_click(drag.pane, drag.anchor);
+            }
             return false;
         }
         if let Some(text) = self.pane_selection_text(drag.pane) {

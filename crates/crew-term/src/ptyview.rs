@@ -27,6 +27,13 @@ impl PtyTerm {
         self.sync_pty(before);
     }
 
+    /// Arrow presses (negative: Left) that move the shell's cursor to viewport cell
+    /// `(col, row)` — `None` when that cell is not on the command line being typed
+    /// ([`crate::model`]'s `promptclick`).
+    pub fn prompt_click(&self, col: u16, row: u16) -> Option<i64> {
+        self.core.prompt_click(col, row)
+    }
+
     /// Lines of scrollback above the screen.
     pub fn history_lines(&self) -> usize {
         self.core.history_lines()
@@ -116,6 +123,12 @@ impl PtyTerm {
 
     pub fn take_cwd(&mut self) -> Option<std::path::PathBuf> {
         self.core.take_cwd()
+    }
+
+    /// The host the shell's latest OSC 7 named (`file://<host>/…`): the far machine's name in
+    /// a shell over ssh, this one's (or empty) locally. `None` before any report.
+    pub fn host(&self) -> Option<&str> {
+        self.core.host()
     }
 
     /// The spawned shell's own PID (the PTY child) — session restore asks the

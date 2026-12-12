@@ -33,8 +33,10 @@ pub(crate) fn push_pane_scenes(
     git: &crate::gitfleet::GitFleet,
     pinned: bool,
 ) {
-    // Cells and the paint under them, one pass (`Pane::art`, `scrollpx`).
-    let (mut cells, mut paint) = crate::scrollpx::art(p, foc, cw, ch);
+    // Cells and the paint under them, one pass (`Pane::art`, `scrollpx`), in
+    // the content's own cell — the window's unless `/font pane` set one.
+    let (pw, ph) = crate::panefont::cell(p, cw, ch);
+    let (mut cells, mut paint) = crate::scrollpx::art(p, foc, pw, ph);
     // The caret's wake, over this pane's own paint: only the focused pane has
     // one, and it is drawn under the text so the glyph it crosses stays read.
     if foc {
@@ -48,7 +50,7 @@ pub(crate) fn push_pane_scenes(
             t.pty.display_offset(),
             p.grid.cols,
             p.grid.rows,
-            ch / cw,
+            ph / pw,
         ));
     }
     let is_term = matches!(&p.content, PaneContent::Terminal(_));
@@ -83,9 +85,12 @@ pub(crate) fn push_pane_scenes(
     // its own chrome about someone else's output, and a plain frame is a
     // reasonable thing to want.
     let marks = crate::bordermarks::on();
+    // Row marks stand on the frame's rows, which a pane in its own size no
+    // longer shares with its content: it draws none.
+    let rows_marked = marks && crate::panefont::size(p).is_none();
     // Where the commands you ran began, in this window.
     let cmd_rows = match &p.content {
-        PaneContent::Terminal(t) if marks => t.spans.start_rows(
+        PaneContent::Terminal(t) if rows_marked => t.spans.start_rows(
             t.pty.lines_seen(),
             usize::from(p.grid.rows),
             t.pty.display_offset(),
@@ -114,13 +119,13 @@ pub(crate) fn push_pane_scenes(
     };
     // …and which of them the shell said went wrong (OSC 133).
     let fail_rows = match &p.content {
-        PaneContent::Terminal(t) if marks => crate::failmark::rows(t, p.grid.rows),
+        PaneContent::Terminal(t) if rows_marked => crate::failmark::rows(t, p.grid.rows),
         _ => Vec::new(),
     };
     // Rows of this pane's visible output that read as errors. Computed from
     // the cells already built for the frame rather than by re-reading the
     // grid — one pass over what is on screen.
-    let err_rows = match is_term && marks {
+    let err_rows = match is_term && rows_marked {
         true => crate::errscan::error_rows(&text_rows),
         false => Vec::new(),
     };
@@ -192,13 +197,14 @@ pub(crate) fn push_pane_scenes(
     scenes.push(PaneScene {
         cells,
         paint,
-        pictures: crate::panepics::of(p, ch / cw),
+        pictures: crate::panepics::of(p, ph / pw),
         x: cx,
         y: cy,
         w: (r.x + r.w - cw - cx).max(0.0),
         h: (r.y + r.h - ch - cy).max(0.0),
         focused: foc,
-        ..crate::scrollpx::scene(p, ch)
+        font: crate::panefont::size(p),
+        ..crate::scrollpx::scene(p, ph)
     });
     // Border card: the rounded frame + legend + status, drawn over the rect.
     let title = crate::viewpane::pane_legend(p, foc);
@@ -210,6 +216,7 @@ pub(crate) fn push_pane_scenes(
         total,
         activity: p.activity && !foc,
         bell: p.bell && !foc,
+        ring: crate::bellring::level(p.uid, now),
         broadcast: broadcast && is_term,
         min_btn,
         focus_t,

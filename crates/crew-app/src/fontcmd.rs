@@ -11,6 +11,13 @@ impl CrewApp {
     /// `arg` is empty. Out-of-range sizes are clamped (12–32) by `set_font`.
     pub(crate) fn set_font_cmd(&mut self, arg: &str) {
         let arg = arg.trim();
+        // `/font pane …` is the focused pane's own size (`panefont`).
+        if let Some(rest) = arg
+            .strip_prefix("pane")
+            .filter(|r| r.is_empty() || r.starts_with(' '))
+        {
+            return self.pane_font_cmd(rest);
+        }
         if arg.eq_ignore_ascii_case("random") {
             if self.font_rotate.on {
                 // Toggle off: back to the pinned family (or system monospace).

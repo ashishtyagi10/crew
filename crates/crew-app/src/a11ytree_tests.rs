@@ -32,6 +32,8 @@ fn app(names: &[&str], focused: usize) -> CrewApp {
         app.panes.push(far_pane(n));
     }
     app.focused = focused;
+    // The panes alone: the bar's buttons have their own test.
+    app.config.show_nav = false;
     app
 }
 
@@ -78,7 +80,7 @@ fn the_focused_panes_text_is_what_it_draws() {
 
 #[test]
 fn no_panes_focus_the_window() {
-    let u = update(&Snapshot::of(&CrewApp::default()));
+    let u = update(&Snapshot::of(&app(&[], 0)));
     assert_eq!(u.focus, ROOT);
     assert_eq!(u.nodes.len(), 1);
 }
@@ -129,5 +131,54 @@ fn a_shells_text_is_its_screen() {
     assert_eq!(
         node(&u, text_node(0)).value(),
         Some("hello screen\nsecond line")
+    );
+}
+
+/// The activity bar is a toolbar of buttons a screen reader can press, the open section
+/// marked; a Click on one names its section, and nothing else does.
+#[test]
+fn the_activity_bar_is_buttons_a_screen_reader_can_press() {
+    use crate::navsection::NavSection;
+    let mut a = app(&["one"], 0);
+    a.config.show_nav = true;
+    a.config.nav_collapsed = false;
+    a.config.nav_section = "far".into();
+    let u = update(&Snapshot::of(&a));
+    let root = node(&u, ROOT);
+    assert_eq!(root.children()[0], super::BAR, "the bar comes first");
+    assert_eq!(node(&u, super::BAR).role(), Role::Toolbar);
+    for (k, s) in NavSection::ALL.into_iter().enumerate() {
+        let b = node(&u, super::section_node(k));
+        assert_eq!(b.role(), Role::Button);
+        assert!(b.supports_action(accesskit::Action::Click));
+        let open = b.is_selected() == Some(true);
+        assert_eq!(open, s == NavSection::Far, "{s:?}");
+        assert_eq!(super::section_at(super::section_node(k)), Some(s));
+    }
+    assert_eq!(node(&u, super::section_node(1)).label(), Some("System"));
+    assert_eq!(
+        super::section_at(pane_node(0)),
+        None,
+        "a pane is not a button"
+    );
+    let req = |action, k| accesskit::ActionRequest {
+        action,
+        target_tree: TreeId::ROOT,
+        target_node: super::section_node(k),
+        data: None,
+    };
+    assert_eq!(
+        crate::a11y::pressed(&req(accesskit::Action::Click, 4)),
+        Some(NavSection::ALL[4])
+    );
+    assert_eq!(
+        crate::a11y::pressed(&req(accesskit::Action::Focus, 4)),
+        None
+    );
+    a.config.show_nav = false;
+    let hidden = update(&Snapshot::of(&a));
+    assert!(
+        !node(&hidden, ROOT).children().contains(&super::BAR),
+        "no bar, no buttons"
     );
 }
