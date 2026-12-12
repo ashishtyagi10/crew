@@ -63,11 +63,6 @@ fn unwrap_joins_what_the_pane_wrapped() {
     let sh = crate::pane::spawn_pane("/bin/sh", "/bin/sh", grid, None).unwrap();
     let id = crate::paneaddr::format(sh.uid);
     let mut crew = super::tests::crew_of(vec![vec![sh]]);
-    let send = PaneAct::Send {
-        text: "printf 'abcdefghi %s\\n' jklm".into(),
-        submit: true,
-    };
-    ask(&mut crew, Some(&id), send);
     let read = |crew: &mut Crew, unwrap| {
         let what = CaptureWhat::Screen;
         match ask(crew, Some(&id), PaneAct::Capture { what, unwrap }) {
@@ -75,6 +70,21 @@ fn unwrap_joins_what_the_pane_wrapped() {
             other => panic!("want Text, got {other:?}"),
         }
     };
+    // The prompt first: sent before it, the line is echoed ahead of it and
+    // dash then prints `$ ` in front of the OUTPUT, which wraps differently.
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !read(&mut crew, false).contains('$') {
+        assert!(std::time::Instant::now() < end, "no prompt");
+        if let PaneContent::Terminal(t) = &mut crew.canvases[0].panes[0].content {
+            t.pty.try_read();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    let send = PaneAct::Send {
+        text: "printf 'abcdefghi %s\\n' jklm".into(),
+        submit: true,
+    };
+    ask(&mut crew, Some(&id), send);
     let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !read(&mut crew, true).lines().any(|l| l == "abcdefghi jklm") {
         assert!(
