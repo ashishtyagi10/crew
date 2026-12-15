@@ -34,9 +34,10 @@ pub(crate) fn render(r: &Reply) -> (String, i32) {
         // A failure the far side chose to explain — surface its words, not ours.
         Reply::Failed { message } => (format!("FAILED: {message}"), 2),
         Reply::Text { text, .. } => (text.clone(), 0),
-        Reply::Done { pane } | Reply::Running { pane } | Reply::Status { pane, .. } => {
-            (pane.clone(), 0)
-        }
+        Reply::Done { pane }
+        | Reply::Running { pane }
+        | Reply::Status { pane, .. }
+        | Reply::Resume { pane, .. } => (pane.clone(), 0),
         Reply::Ended { code, .. } => (format!("ENDED: {code:?}"), 0),
         Reply::NoPane {
             message,

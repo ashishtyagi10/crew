@@ -22,6 +22,12 @@ impl CrewApp {
                     None => failed("the pane closed".into()),
                 }
             }
+            PaneAct::Resume => {
+                return match self.panes.get_mut(i) {
+                    Some(p) => crate::paneresumecards::reply(p, &self.config.resume),
+                    None => failed("the pane closed".into()),
+                }
+            }
             // The crew acts on these, across its windows (`canvas::paneclose`).
             PaneAct::Close { .. } | PaneAct::Focus => {
                 return failed("close and focus are the crew's to do".into())
@@ -69,6 +75,7 @@ impl CrewApp {
             | PaneAct::Wait
             | PaneAct::Label { .. }
             | PaneAct::Status
+            | PaneAct::Resume
             | PaneAct::Close { .. }
             | PaneAct::Focus => unreachable!("answered above"),
         }

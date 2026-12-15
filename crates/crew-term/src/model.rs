@@ -185,6 +185,14 @@ impl TermCore {
         &mut self.osc7.run
     }
 
+    pub(crate) fn has_resume_bodies(&self) -> bool {
+        self.osc7.has_resume()
+    }
+
+    pub(crate) fn take_resume_bodies(&mut self) -> Vec<Vec<u8>> {
+        self.osc7.take_resume()
+    }
+
     pub(crate) fn run_code(&self) -> Option<Option<i32>> {
         self.osc7.run.code
     }

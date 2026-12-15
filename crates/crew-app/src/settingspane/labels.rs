@@ -37,6 +37,8 @@ pub(crate) fn label_of(f: Field) -> &'static str {
         Field::ShellIntegration => "zsh shell integration",
         Field::Scrollback => "Scrollback",
         Field::ClipboardRead => "Clipboard read",
+        Field::Resume => "Resume programs",
+        Field::ResumeSkipPerms => "Skip perms on resume",
         Field::Notify => "Notifications",
         // Commands AND agent turns since 0.25.32: "cmd done" undersold it.
         Field::NotifyAgentDone => "Notify: done",
@@ -61,6 +63,20 @@ pub(crate) fn label_of(f: Field) -> &'static str {
         Field::TaskBudget => "Cap $/task (0=off)",
         Field::Save | Field::Cancel => "",
     }
+}
+
+/// The skip-permissions choices, each saying what it does to the agent.
+pub(crate) const SKIP_PERMS: [(&str, &str); 3] = [
+    ("keep", "keep (no prompts)"),
+    ("drop", "drop (asks again)"),
+    ("refuse", "refuse (no resume)"),
+];
+
+fn skip_perms_label(action: &str) -> &'static str {
+    SKIP_PERMS
+        .iter()
+        .find(|(a, _)| *a == action)
+        .map_or("refuse (no resume)", |(_, l)| l)
 }
 
 /// The value text shown for a field, and whether it takes a typing cursor.
@@ -142,6 +158,14 @@ pub(crate) fn value_of(p: &SettingsPane, f: Field) -> (String, bool) {
         ),
         Field::Maximized => (onoff(p.draft.maximized), false),
         Field::OptionMeta => (onoff(p.draft.option_as_meta), false),
+        Field::Resume => (onoff(p.draft.resume.enabled), false),
+        Field::ResumeSkipPerms => (
+            format!(
+                "\u{2039} {} \u{203a}",
+                skip_perms_label(p.draft.resume.skip_permissions())
+            ),
+            false,
+        ),
         Field::ShellIntegration => (onoff(p.draft.shell_integration), false),
         Field::Notify => (onoff(p.draft.notify), false),
         Field::NotifyAgentDone => (onoff(p.draft.notify_agent_done), false),

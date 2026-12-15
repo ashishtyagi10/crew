@@ -140,6 +140,10 @@ fn round_trip() {
         option_as_meta: true,
         scrollback: 2500,
         clipboard_read: "allow".to_string(),
+        resume: crate::resumeconf::ResumeConfig {
+            enabled: false,
+            ..Default::default()
+        },
         accent: Some("#112233".to_string()),
         maximized: true,
         last_dir: Some("/tmp".to_string()),

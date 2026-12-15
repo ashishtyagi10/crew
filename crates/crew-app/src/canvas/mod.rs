@@ -179,7 +179,7 @@ impl ApplicationHandler<crate::a11y::UserEvent> for Crew {
         if self.restarting {
             return;
         }
-        self.save_all();
+        self.save_on_quit();
     }
 }
 

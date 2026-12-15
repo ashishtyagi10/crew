@@ -91,6 +91,9 @@ impl CrewConfig {
             model_recents: self.model_recents,
             // Two values, failing closed: anything but `allow` reads as `deny`.
             clipboard_read,
+            // Rules are checked where they are read (`resumecompile`): a
+            // rule with a mistake is left out, so nothing here can widen it.
+            resume: self.resume,
         }
     }
 }

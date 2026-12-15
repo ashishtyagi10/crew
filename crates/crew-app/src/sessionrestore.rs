@@ -7,7 +7,7 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 use crate::app::CrewApp;
 use crate::pane::PaneContent;
-use crate::sessionsave::{load_at, path, SavedPane};
+use crate::sessionsave::SavedPane;
 
 /// The tracked cwd to restore `sp` into for its spawn iteration: a
 /// dir-backed entry's own directory, or `kept` for anything whose `dir`
@@ -56,6 +56,7 @@ impl CrewApp {
                 ProcessRefreshKind::nothing().with_cwd(UpdateKind::Always),
             );
         }
+        let mut resumes = self.resume_picks();
         self.panes
             .iter()
             .enumerate()
@@ -68,7 +69,11 @@ impl CrewApp {
                         .and_then(|proc| proc.cwd())
                         .map(|c| c.to_path_buf())
                         .or_else(|| p.dir.clone())
-                        .map(|d| SavedPane::shell(d.to_string_lossy().into_owned())),
+                        .map(|d| SavedPane::shell(d.to_string_lossy().into_owned()))
+                        .map(|sp| SavedPane {
+                            resume: resumes[i].take(),
+                            ..sp
+                        }),
                     PaneContent::Far(f) => {
                         let loc = f.active_loc();
                         if loc.is_remote() {
@@ -104,25 +109,6 @@ impl CrewApp {
             .collect()
     }
 
-    /// `/restore` — reopen the saved panes, consuming the snapshot (so a
-    /// second `/restore` can't double the panes; the next quit re-saves
-    /// from the live panes anyway).
-    pub(crate) fn restore_session(&mut self) {
-        let panes = load_at(path());
-        if !panes.is_empty() {
-            if let Some(p) = path() {
-                let _ = std::fs::remove_file(p);
-            }
-        }
-        self.restore_hint = None;
-        // A session can have been more than one WINDOW. This canvas takes the
-        // first window's panes; the rest are handed to `canvas`, which is the
-        // only thing that can make a window (see `crate::canvas`).
-        let (mine, others) = split_windows(panes);
-        self.pending_windows.extend(others);
-        self.restore_from(mine);
-    }
-
     /// Reopen ONE saved pane through its normal spawn path (grid sizing,
     /// notify patterns, focus, error status all included) — shells and Far
     /// panes by steering the tracked cwd, `/crew` by its own spawner. A
@@ -153,7 +139,7 @@ impl CrewApp {
         self.cwd = restore_cwd_for(sp, kept);
         let count = self.panes.len();
         match sp.kind.as_str() {
-            "shell" => self.spawn_new_pane(),
+            "shell" => self.open_shell_saved(sp),
             "far" => self.spawn_far_pane(),
             "crew" => self.spawn_crew_pane(),
             "todo" => drop(self.spawn_todo_pane()),
@@ -227,13 +213,12 @@ impl CrewApp {
         // set_status, and a blanket "restored n" would overwrite the error
         // with a lie.
         let opened = self.panes.len() - before;
+        let tail = crate::sessionresumeopen::summary(&std::mem::take(&mut self.restore_notes));
         if opened == n {
-            self.set_status(format!(
-                "restored {n} pane{}",
-                if n == 1 { "" } else { "s" }
-            ));
+            let s = if n == 1 { "" } else { "s" };
+            self.set_status(format!("restored {n} pane{s}{tail}"));
         } else if opened > 0 {
-            self.set_status(format!("restored {opened} of {n} panes"));
+            self.set_status(format!("restored {opened} of {n} panes{tail}"));
         }
     }
 }

@@ -159,6 +159,15 @@ mod popupband;
 #[cfg(test)]
 #[path = "quotestyle_tests.rs"]
 mod quotestyle_tests;
+mod resumecompile;
+mod resumeconf;
+mod resumeflags;
+mod resumeoverlay;
+mod resumepath;
+mod resumerule;
+mod resumeshipped;
+mod resumetrust;
+mod resumewords;
 mod scrollback;
 mod segment;
 mod shellback;
@@ -666,6 +675,7 @@ mod paneopen;
 mod paneops;
 mod panepics;
 mod panerecord;
+mod paneresumecards;
 mod panerun;
 mod panes_roster;
 mod panescenes;
@@ -782,7 +792,10 @@ mod session;
 mod sessionfile;
 mod sessionrestore;
 mod sessionresume;
+mod sessionresumeopen;
+mod sessionresumepick;
 mod sessionsave;
+mod sessiontried;
 mod settingspane;
 mod settingspreview;
 mod shapecues;
@@ -977,7 +990,7 @@ usage:
   crew ask <agent> <task>  ask a RUNNING crew, print the reply
   crew panes               list a running crew's panes
   crew pane VERB           drive a pane: ls, send, keys, capture, run, wait, events,
-                           status, focus, label, close (crew pane --help)
+                           status, resume, focus, label, close (crew pane --help)
   crew exec \"<prompt>\"  one headless run: answer on stdout (--yes allows edits)
   crew todo                the /todo list: list, add, done, undone (crew todo help)
   crew status STATE [MSG]  tell this terminal what its program is doing (OSC 7501)

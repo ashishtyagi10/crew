@@ -68,6 +68,33 @@ pub struct StatusCard {
     pub msg: Option<String>,
 }
 
+/// One OSC 7577 resume record in `crew pane resume`: what a program asked
+/// to be started again as. A request only: trust rules decide (resume A5).
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone, Default)]
+pub struct ResumeCard {
+    /// The process that made the report; the record ends with it.
+    pub owner: u32,
+    /// The first argv element.
+    pub program: String,
+    pub argv: Vec<String>,
+    /// The folder the program named, if it named one.
+    pub cwd: Option<String>,
+    /// The owner has exited: the record goes about 2 s after.
+    pub exited: bool,
+    /// The trust rule that names the command, if one does.
+    #[serde(default)]
+    pub rule: Option<String>,
+    /// The rules let it run.
+    #[serde(default)]
+    pub trusted: bool,
+    /// Why it would not run (`no_rule`, `flag_not_listed`, ...).
+    #[serde(default)]
+    pub untrusted_reason: Option<String>,
+    /// What would run, rebuilt from the rule; empty when untrusted.
+    #[serde(default)]
+    pub run: Vec<String>,
+}
+
 /// One session in a [`Reply::Sessions`] listing.
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 pub struct SessionCard {

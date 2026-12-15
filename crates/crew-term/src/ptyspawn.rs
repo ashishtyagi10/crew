@@ -61,6 +61,9 @@ impl PtyTerm {
         for (k, v) in env {
             cmd.env(k, v);
         }
+        // After `env`, so only this pane's own resume token gets through.
+        let token = crate::ptytoken::Token::fresh();
+        crate::ptytoken::hand(&mut cmd, token.as_ref());
         // Last, so a ZDOTDIR the caller passed is the one handed back.
         crate::shellint::inject(&mut cmd, command, args);
         let child = pair.slave.spawn_command(cmd)?;
@@ -102,6 +105,8 @@ impl PtyTerm {
             child,
             focus_told: None,
             fg_last: Default::default(),
+            token,
+            resume: Default::default(),
         })
     }
 }

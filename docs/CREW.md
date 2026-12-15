@@ -65,7 +65,7 @@ Crew runs as a GUI by default; these command-line modes offer headless operation
 - `crew install-app` — create or refresh the OS app menu entry (macOS ~/Applications, Spotlight, Windows Start menu, Linux applications menu)
 - `crew install-app --remove` — remove the OS app menu entry
 - `crew panes` — list the running instance's addressable panes (for inter-pane ask)
-- `crew pane ls|send|keys|capture|run|wait|events|status|focus|label|close` — drive a pane from a script or an agent (see "Driving panes"; `crew pane --help`)
+- `crew pane ls|send|keys|capture|run|wait|events|status|resume|focus|label|close` — drive a pane from a script or an agent (see "Driving panes"; `crew pane --help`)
 - `crew status STATE [MSG]` — tell the terminal you run in what your program is doing (see "When a program says something itself")
 - `crew todo [list|add|done|undone]` — the /todo list from any shell or agent pane (see /todo)
 - `crew ask <id|label> "<question>"` — ask the agent in another pane (see below)
@@ -129,6 +129,22 @@ A script, or an agent in one pane, can type into another pane and read it back:
   per record, `id` (`-` for the root), `state`, then `kind`, `progress`, `app`
   (inherited from the parent record when the report named none) and `msg`, each
   only when said. Nothing printed means no program has said anything
+- `crew pane resume [PANE] [--json]` — what the pane's programs asked to be
+  started again as after a restart (OSC 7577, signed with the pane's
+  `OSC7577_TOKEN`): one line per record, the owner pid, `live` or `exited`,
+  the folder (`-` when the program named none), then the command, each word
+  quoted for `sh` when it has to be. A record is kept only for a process that
+  is the pane's first process or below it and runs as your user; it goes about
+  2 s after that process exits, and with the pane when the pane closes. Two
+  more columns say what the trust rules make of each request: `trusted` or the
+  reason it would not run (Rex's names: `no_rule`, `program_differs`,
+  `wrapped`, `dir_not_allowed`, `flag_not_listed`, `flag_value`,
+  `word_excepted`, `launch_unreadable`, or `resume_off`), then the command that
+  would run (`-` when none). That command is rebuilt from the rule: the
+  program, the words of the report the rule matched, then the flags the
+  program was started with that the rule keeps, read from the OS, never from
+  the report. `--json` adds `rule`, `trusted`, `untrusted_reason` and `run`.
+  Nothing re-runs them yet (`/restore` will)
 - `crew pane focus PANE` — bring PANE forward and give it the keyboard: its
   window is raised, its tab comes on, a pane minimized to the nav comes back.
   PANE must be named; it is never `$CREW_PANE` or the focused pane by default
@@ -5063,6 +5079,12 @@ value.
   output **patterns** as a one-per-line text area.
 - **USAGE** — **5h budget (M)** and **7d budget (M)**: the token budgets, in
   millions, the footer's two rolling usage bars are drawn against.
+- **RESUME** — **Resume programs** (on: `/restore` may bring a pane back with
+  the program it was running, if the trust rules allow it; off: panes come
+  back as shells in their folders) and **Skip perms on resume** (`keep (no
+  prompts) · drop (asks again) · refuse (no resume)`): what a resumed Claude
+  Code does when it was started with `--dangerously-skip-permissions`. The
+  rules themselves are config-only: see `[resume]` below.
 
 Number fields (**Font size**, **Nav width**, **Scrollback**, **Min secs**, the two
 budgets) step with **↑ / ↓** — one notch each (nav width 10, scrollback 1000), **Shift** for ten — clamped to the same range a
@@ -5568,3 +5590,4 @@ characters, not its columns.
 | `accent` | theme default | `"#rrggbb"` override for the accent (chrome only); omit to use the theme's accent |
 | `scrollback` | `10000` | lines a terminal pane keeps above its screen, 100–100 000; Settings → **Scrollback** applies it to open panes at once (a shrink drops the oldest lines) |
 | `clipboard_read` | `deny` | whether a terminal program may READ the clipboard with OSC 52 (`deny` or `allow`; anything else, `ask` included, is `deny`); when allowed any program in the focused pane of a focused window can read it (no prompt), at most ~4 reads a second, text only, up to 1 MiB (past it: no answer). Settings → **Clipboard read** |
+| `[resume]` | `enabled = true`, `defaults = true` | whether `/restore` re-runs the programs panes reported with OSC 7577, and the trust rules that decide which (resume plan A5; Rex's rule language, a subset). crew ships rules for `claude` (`claude --resume <uuid>`, with Claude Code 2.1.346's flags sorted into keep and drop; any other flag, `-p` included, means not resumed) and `codex` (`codex resume <uuid>`, its start flags never read). `[resume.trust.NAME]` with `command` is a whole rule and replaces a built-in one; without `command` it changes the built-in rule part by part (`dir`, `except`, and one flag at a time in `[resume.trust.NAME.flags]`, each `"keep"`, `"drop"`, `"refuse"` or `{ action = "keep", values = 1 / "optional" / "many" }`). Command words: literals, a list of literals, `<uuid>`, `<id>`, `<name>`, `<under:DIR>`. `defaults = false` drops crew's rules. A rule with a mistake is left out. `crew pane resume` shows each verdict. Settings → **Resume** |

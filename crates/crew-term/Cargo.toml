@@ -6,7 +6,13 @@ license.workspace = true
 
 [dependencies]
 base64 = { workspace = true }
+getrandom = { workspace = true }
+sha2 = { workspace = true }
+sysinfo = { workspace = true }
 alacritty_terminal.workspace = true
 portable-pty = "=0.9.0"
 anyhow.workspace = true
 crew-theme = { path = "../crew-theme" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

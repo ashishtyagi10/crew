@@ -15,7 +15,7 @@
 //! whole window that is three columns and no scrolling at all.
 use ratatui::layout::Rect;
 
-use super::cards::{appearance, canvas, notifications, usage, window};
+use super::cards::{appearance, canvas, notifications, resume, usage, window};
 use super::Field;
 
 /// Columns a card column needs before it is worth having: narrower than this
@@ -51,12 +51,13 @@ impl FormLayout {
 /// The cards, longest first — which is both the order a stacked form reads in
 /// and what makes the shortest-column rule below pack well (a tall card placed
 /// last can only stick out).
-const CARDS: [(&str, Build); 5] = [
+const CARDS: [(&str, Build); 6] = [
     ("appearance", appearance),
     ("canvas", canvas),
     ("notifications", notifications),
     ("window", window),
     ("usage", usage),
+    ("resume", resume),
 ];
 
 /// Width of one column when the form uses `n` of them: a one-column margin

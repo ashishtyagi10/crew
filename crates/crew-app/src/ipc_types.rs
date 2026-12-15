@@ -4,7 +4,9 @@
 //! bytes in a future federated build (see docs/vision/sentinel-network.md).
 use serde::{Deserialize, Serialize};
 
-pub use crate::ipc_cards::{CastAnswer, IntentCard, NoAnswer, PaneCard, SessionCard, StatusCard};
+pub use crate::ipc_cards::{
+    CastAnswer, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard, StatusCard,
+};
 pub use crate::ipc_reply::Reply;
 
 /// Protocol version, bumped on any incompatible envelope change.

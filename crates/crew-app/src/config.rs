@@ -202,6 +202,10 @@ pub struct CrewConfig {
     /// (see `clipread`). Anything else is `deny` — reading is a privacy risk.
     #[serde(default = "default_clipboard_read")]
     pub clipboard_read: String,
+    /// `[resume]`: whether `/restore` re-runs programs, and the trust
+    /// rules that decide which (`resumeconf`). Set in Settings → RESUME.
+    #[serde(default)]
+    pub resume: crate::resumeconf::ResumeConfig,
 }
 
 impl Default for CrewConfig {
@@ -219,6 +223,7 @@ impl Default for CrewConfig {
             option_as_meta: false,
             scrollback: default_scrollback(),
             clipboard_read: default_clipboard_read(),
+            resume: Default::default(),
             accent: None,
             maximized: false,
             last_dir: None,
