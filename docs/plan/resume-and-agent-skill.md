@@ -13,7 +13,7 @@ onto this build leaves the old build's `session.toml` unrotated, and the first
 live save overwrites it, losing one pending `/restore` offer once; (2) **A6
 must revisit keep-the-newer**: writing `tried = true` bumps prev's mtime, so
 the rule would then delete the crashed restore run's live file, the opposite
-of what "Restoring" above wants. Next: A2. The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
+of what "Restoring" above wants. **A2 done 2026-12-13** (crew-term `ptytoken.rs`: every `PtyTerm::spawn_with_env` makes a fresh 128-bit base64url token, 22 chars, drops any `OSC7577_TOKEN` from crew's env or the caller's `env`, hands the pane its own, and holds it on `PtyTerm.token` for A3; no `Debug`/`Display`; RNG failure = no token). Deviation: crew's own process env is not scrubbed with `remove_var` (racy across threads); non-pty children such as git may still inherit an outer terminal's token, which was never crew's. **A3 done 2026-12-13** (crew-term `osc7577.rs` check, `osc7577parse.rs` strict half, `pty/ptyresume.rs` records on `PtyTerm`, `PtyTerm::resume_records()`; the sniffer queues up to 16 raw bodies and `try_read` checks them with the pane's token, so the token never reaches `TermCore`). Spec re-read 2026-12-13: still rev 0.6; corrections below are folded into the check order. Choices: a 17th owner is not stored (a flood cannot push records out); the replay guard keeps the last accepted time for 64 pids and survives `clear`; no length cap past the sniffer's 4608-byte payload (the spec's 2048 is a minimum); `.`/`..` are not bare names; paths follow the host OS. A follow-up stamps a signed reject's time too (no replay of the report it replaced), keeps the newest bodies when the sniffer queue is full, and checks per chunk. Nothing reads the records yet (A4 adds owner checks and lifetime, A6 restore). **A4 done 2026-12-14** (crew-term `ptyowner.rs`: an owner must be alive, run as crew's real uid, and be the pane's first process or within 64 parent hops of it, read afresh per lookup through sysinfo behind a `Procs` trait; a process is pid + start time, so a reused pid is a new owner; zombies count as gone. `ptyresume.rs`: an owner that fails is **ignored** like a bad `mac` (nothing changes, no time stamped), crew's own choice, since the spec only says the pid check "should" happen and it is not a parse error; once vetted, an owner stays trusted while it is the same process, even reparented under pid 1; dead owners are pruned before the 16 cap; a record goes 2 s (`LINGER`) after crew first sees its owner gone, swept by the GUI's 1/s poll and before `crew pane resume` reads; root crew drops every report. crew-app `paneresumecards.rs` + `crew pane resume [PANE] [--json]`: owner, live/exited, cwd, argv, with no `rule`/`trusted` until A5 adds them as defaulted fields. Close discards for free: records live on the `PtyTerm`, and `/reopen` spawns a new pane). The GUI's sweep has no unit test (checked live: a killed owner's record was gone at the first read 5 s later); A6's saver must call `sweep_resume` before it reads. macOS's sysinfo never lists zombies, so the explicit zombie check only matters on Linux, where the unreaped-first-process test covers it. Consequence for B3: a reporter must outlive crew's next read of the pty, so a hook reports for a long-lived owner pid (the agent), never for itself. **A5 done 2026-12-14** (crew-app `resumeconf.rs` `[resume]` schema, `resumeshipped.rs` built-in rules, `resumecompile.rs` overlay + checks, `resumetrust.rs`/`resumeflags.rs`/`resumewords.rs`/`resumepath.rs` the pure matcher, a RESUME card in Settings, `crew pane resume` gains `trusted`/reason and the would-run command; crew-term `ptylaunch.rs` reads the owner's command line, name, exe, cwd and parent's name ONCE, when its first record is accepted, so a record lingering after its owner died still has it). Rex's `customize/resume-rules.md` re-read 2026-12-14 (no revision on the page); the design below was moved to its shape: `flags` is a map of flag → `keep`/`drop`/`refuse` with `values` (1, none, optional = next unless it starts with `-`, many), not keep/drop lists; a rule without `flags` never reads the start line (the codex rule: Codex is not installed, so its flags were not read and none is trusted); a table without `command` changes a built-in rule part by part, `defaults = false` drops them; a report that does not fit a rule whole is `no_rule` (Rex), not `extra_argument`/`flag_value`; added `launch_unreadable` and crew's own `resume_off`. The claude rule's flags are Claude Code 2.1.346's `--help` (45 keep, 14 drop). Program identity: `argv[0]`, the process name or exe basename is the program, or `node`/`bun`/`deno` running a script of that name; a reported absolute path must be argv[0]/the script/the exe as text (no symlink resolution: fails closed). `wrapped` = the parent is neither a shell nor the program itself, unless crew started it. The Settings switch writes `resume.trust.claude.flags."--dangerously-skip-permissions"`, and setting it back to keep removes the change. 21 mutations all red. A hand-written table of the wrong shape is kept raw and left out with a `warning:` line in `crew pane resume`, never failing the config load; a bare action keeps the built-in flag's value count; the switch leaves a whole user rule without `flags` alone. Verified a real `claude --model opus --verbose` shows its flags in the OS command line (no title rewrite). Checked live in a dev crew with a stand-in `claude` binary: trusted rebuild with flags from the OS and the prompt dropped, `-p` → `flag_not_listed`, a killed owner's record still trusted while it lingers, a config `drop` override honoured. The Settings card was NOT seen on screen (no Screen Recording permission); a test draws it off-screen. **A6 done 2026-12-14** (crew-app `sessionresumepick.rs` saver half: the OUTERMOST owner of a pane's records speaks for it — earliest start time, then the pane's first process, then pid; an untrusted outermost owner saves a plain shell, never a trusted descendant in its place; the saved `resume` holds the rule's rebuilt `argv` plus the report's own words as `asked`; `save_all` sweeps first, and the autosave signature hashes each pane's records, so a record accepted or dropped is written within 2 s. `sessionresumeopen.rs` restore half: the saved `argv` is judged AGAIN under the rules in force, standing in as its own launch line (identity and wrapper were checked at save time), so a flag set to `drop` since is dropped and `refuse`/`enabled = false` give a shell; it runs under `panerun::run_command` (the `crew pane run` wrapper: words as positional parameters, a shell left after), with the pane's label and `/name` put back and a fresh token. `sessiontried.rs`: `/restore` writes `tried = true` on every resume in `session.prev.toml` before ANY pane spawns (all at once, not per pane), and deletes the file after this window's panes spawn; if the mark can't be written nothing resumes. Keep-the-newer revisited: a prev holding a `tried` mark is spent, and the live file rotates over it whatever the mtimes. Restored-argv guard kept in memory (`CrewApp.resumed`, no hash in the file): a pane whose program reports the very command it was resumed with in its first 60 s saves `tried = true`. Status line: `restored 3 panes, 1 resumed, 2 as shells (dir_gone, tried)`. `/restart` strips `resume` (it reopens shells, as before; resuming on `/restart` is a possible follow-up for the user to decide), and `/reopen` never had it (close discards). Deviations: the owner's cwd is the one read when its record came in (A5's launch read), not at save time; a pane whose own folder is gone is still dropped by `load_at` rather than opened in `$HOME` (`dir_gone` applies to the resume's `cwd`); other windows of a multi-window session spawn on the next tick, after the file is deleted. 17 mutations all red, including a real-pty test that `a;b c` reaches the program as one argument. Checked live in a dev crew with the stand-in `claude`: a signed report reached `session.toml` with `argv`/`asked` within the debounce, left it ~5 s after the owner was killed, and after `kill -9` of crew the relaunch rotated it into `session.prev.toml`. `/restore` itself was NOT typed live: the key-injection PID guard aborted because the user's own crew took the front, and macOS will not hand focus to the dev window; `restore_session_at` (file marked tried during replay, deleted after) and the spawn path are covered by tests, the spawn on a real pty. A clean quit clears the in-memory restored-argv guard, so only a crash saves a fresh resume `tried`; `/restart` strips `resume` both when snapshotting and in `resume_window`. Next: B1 (or A7). The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
 Rex comparison. **This plan needs `docs/plan/pane-control.md`**: stable pane ids
 (step 1), `CREW_PANE` in pane shells (step 2), the `crew pane` verbs (steps 4–6)
 and OSC 7501 (steps 7–9).
@@ -73,16 +73,21 @@ OSC 7577 ; pid=…:time=…:clear=1:mac=… ST
 - **Check order** (spec 2.1):
   1. `mac` and `time` first. A failure is *ignored*, with nothing changed.
      `time` must be within 60 s of now, and not older than the last report
-     accepted for that `pid`.
+     accepted for that `pid`. Also ignored (spec, re-read 2026-12-13): a body of
+     `?`, a missing `mac` or `mac` not last, a missing `time`, a report the
+     parser cannot hold whole.
   2. Then strict parsing. Any error *rejects* the report, which **removes every
      record of that owner**:
      - a malformed pair, or a key that appears twice
-     - a missing `pid`/`time`/`mac`, or `mac` not last
+     - a missing `pid` (rejects with no owner, so it removes nothing)
      - both `argv` and `clear`, or neither
-     - a first argv element that starts with `-` or is a relative path
+     - a first argv element that starts with `-` or is a relative path, or a
+       relative `cwd` (Windows: `C:\` / `C:/` / `\\server` are absolute; `\x`,
+       `/x`, `C:x` are not)
      - an empty first element
-     - argv over 64 elements, or a report over 2048 bytes
-     - bad base64, or control characters
+     - argv over 64 elements (2048 bytes is the spec's minimum, not a cap)
+     - bad base64 (standard alphabet, padding optional but correct), not
+       UTF-8, or control characters (C0, DEL, C1)
      - an unknown key named in `need`
 - **`pid` check.** Required here, though the spec only says "should". The pid
   must be alive, owned by the same user, and **a descendant of the pane's first
@@ -108,32 +113,41 @@ from a rule. Crew does the same, but keeps a smaller version of Rex's rule
 language (`customize/resume-rules.md`, read 2026-12-06):
 
 ```toml
-# ~/.config/crew/config.toml (CrewConfig; also a section in /settings)
+# config.toml (CrewConfig.resume, `resumeconf.rs`); built-in rules live in code
 [resume]
 enabled = true            # false: panes restore as shells in their folders, nothing re-runs
+defaults = true           # false: drop crew's built-in claude/codex rules
 
+# A table without `command` changes a built-in rule part by part:
 [resume.trust.claude]
-command = ["claude", "--resume", "<uuid>"]
-dir     = []              # empty = any folder; else only under these
-flags.keep = ["--model=1", "--permission-mode=1", "--add-dir=many", "--dangerously-skip-permissions", "--verbose"]
-flags.drop = ["--continue", "-c", "--resume", "-r"]
-except  = ["mcp", "ultrareview", "attach", "agents"]   # subcommands never resumed (Rex's list)
+dir = "~/code"            # one folder or a list; absent = anywhere
+[resume.trust.claude.flags]
+"--dangerously-skip-permissions" = "drop"   # a bare action keeps the flag's value count
 
-[resume.trust.codex]
-command = ["codex", "resume", "<uuid>"]
+# A table with `command` is a whole rule, replacing any built-in one:
+[resume.trust.opencode]
+command = ["opencode", "--session", "<id>"]
 ```
 
-How matching works:
+As built in A5 (Rex's `customize/resume-rules.md`, re-read 2026-12-14):
 
 - **Matchers in `command`.** `<uuid>`, `<id>` (1–128 characters of
-  `[A-Za-z0-9_]`), and `<under:DIR>` (an absolute path inside DIR). Literal
-  words must match exactly.
-- **Flags.**
-  - A flag in `keep` comes back, and `drop` leaves it out.
-  - The **value count** follows `=1` / `=many` / `=optional`, as in Rex.
-  - A flag in neither list means **the program is not resumed**. This stays
-    strict, as in Rex.
-  - A prompt or other positional, or anything after `--`, never comes back.
+  `[A-Za-z0-9_]`), `<name>`, `<under:DIR>` (an absolute path inside DIR,
+  compared by component; `.`/`..` never match), a literal, or a list of
+  literals. The first word is the program: a name or absolute path, or a list.
+  A report must fit a rule whole, or it is `no_rule`.
+- **Flags.** `flags` maps each flag to `"keep"`, `"drop"`, `"refuse"` (or
+  `false`), or `{ action, values }`, where `values` is `1` (the next argument,
+  even one starting with `-`), `"none"`, `"optional"` (the next unless it
+  starts with `-`) or `"many"` (up to the next that starts with `-`).
+  `--flag=value` works for long flags. A flag that isn't listed, or is
+  refused, gives `flag_not_listed`. A prompt or other positional, or anything
+  after `--`, never comes back. `except` checks the first plain argument.
+  A rule **without** `flags` never reads the start line (the shipped codex
+  rule). A launch line that starts with the rule's own words skips them.
+- **A rule with a mistake is left out**, and `crew pane resume` prints a
+  `warning:` line for it. Hand-written tables are kept as raw TOML, so a wrong
+  shape never makes the whole config fail to load.
 - **Crew's own agent panes must pass.** Todo runs start `claude "<task>"` and
   `codex "<task>"` (`agentpick::invocation`). They have no flags, and the
   prompt is positional, so it is dropped on resume. The shipped rules resume
@@ -156,13 +170,12 @@ How matching works:
   any report. That is useful, but the rule language for it (`run`,
   `rex.match.any`) is where "re-run anything" mistakes happen. It's left for a
   later plan.
-- **Debugging.**
-  - `crew pane resume [TARGET] [--json]` prints each record. The output has
-    `owner`, `program`, `cwd`, `rule`, `trusted`, `untrusted_reason`, and the
-    command that **would** run.
-  - Reasons use Rex's names, so their docs explain crew's output too:
-    `no_rule`, `dir_not_allowed`, `flag_not_listed`, `flag_value`,
-    `word_excepted`, `extra_argument`, `program_differs`, `wrapped`.
+- **Debugging.** `crew pane resume [TARGET] [--json]` prints each record with
+  its verdict and the command that would run; `--json` has `rule`, `trusted`,
+  `untrusted_reason`, `run` and `warnings`. Reasons: `no_rule`,
+  `program_differs`, `wrapped`, `dir_not_allowed`, `flag_not_listed`,
+  `flag_value`, `word_excepted`, `launch_unreadable` (Rex's names), and
+  `resume_off`.
 
 ### Saving: often, not only at quit
 
@@ -389,7 +402,8 @@ nothing.
     it is within 60 s.
 - **argv safety.** No rule trusts `sh`, so the injection attempt goes through
   the claude rule, with a session id argument of `$(touch /tmp/pwned)`.
-  - It must fail `<uuid>`: reason `extra_argument`/`flag_value`.
+  - It must fail `<uuid>`: reason `no_rule` (as built; Rex's name for a
+    report no rule fits).
   - A **trusted** argv element containing `;` must arrive as one argument.
     Spawn `printf '%s\n' "$@"` and read the grid.
 - **Flag rebuild.** The launch line

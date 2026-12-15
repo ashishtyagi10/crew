@@ -39,7 +39,7 @@ impl Crew {
             return;
         }
         if self.canvases.len() <= 1 {
-            self.save_all();
+            self.save_on_quit();
             event_loop.exit();
             return;
         }
@@ -78,11 +78,24 @@ impl Crew {
         }
     }
 
+    /// The last save, on a clean quit. A resumed program's first minute
+    /// only marks it `tried` against a CRASH; quitting on purpose is not
+    /// one, so the next `/restore` runs it again.
+    pub(super) fn save_on_quit(&mut self) {
+        for c in &mut self.canvases {
+            c.resumed.clear();
+        }
+        self.save_all();
+    }
+
     /// Save every canvas's panes as one session, each stamped with the window
     /// it was in — so a session with two windows comes back as two windows.
     pub(super) fn save_all(&mut self) {
         let mut all = Vec::new();
         let mut restorable = false;
+        for c in &mut self.canvases {
+            c.sweep_resumes();
+        }
         for (i, c) in self.canvases.iter().enumerate() {
             restorable |= c.had_restorable;
             all.extend(c.session_panes().into_iter().map(|mut p| {

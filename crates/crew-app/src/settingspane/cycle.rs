@@ -17,6 +17,18 @@ pub(crate) fn cycle_value(p: &mut SettingsPane, back: bool) {
         Field::Ligatures => d.font_ligatures = !d.font_ligatures,
         Field::Maximized => d.maximized = !d.maximized,
         Field::OptionMeta => d.option_as_meta = !d.option_as_meta,
+        Field::Resume => d.resume.enabled = !d.resume.enabled,
+        Field::ResumeSkipPerms => {
+            let all = super::labels::SKIP_PERMS;
+            let now = d.resume.skip_permissions();
+            let cur = all.iter().position(|(a, _)| *a == now).unwrap_or(0);
+            let next = if back {
+                (cur + all.len() - 1) % all.len()
+            } else {
+                (cur + 1) % all.len()
+            };
+            d.resume.set_skip_permissions(all[next].0);
+        }
         Field::ShellIntegration => d.shell_integration = !d.shell_integration,
         Field::Notify => d.notify = !d.notify,
         Field::NotifyAgentDone => d.notify_agent_done = !d.notify_agent_done,
@@ -133,3 +145,7 @@ pub(crate) fn cycle_value(p: &mut SettingsPane, back: bool) {
         _ => {}
     }
 }
+
+#[cfg(test)]
+#[path = "cycle_resume_tests.rs"]
+mod resume_tests;

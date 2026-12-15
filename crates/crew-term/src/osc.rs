@@ -35,6 +35,9 @@ use std::path::PathBuf;
 /// kitty's largest OSC 99 chunk (4096 base64 chars) plus its metadata.
 const MAX_PAYLOAD: usize = 4608;
 
+/// OSC 7577 bodies held between reads (a headless model never drains).
+const MAX_RESUME: usize = 16;
+
 const ESC: u8 = 0x1b;
 const BEL: u8 = 0x07;
 
@@ -126,6 +129,10 @@ pub(crate) struct OscScanner {
     pub(crate) status: crate::progstatus::StatusSet,
     /// A `crew pane run` pane's report ([`crate::runmark`]).
     pub(crate) run: crate::runmark::RunWatch,
+    /// OSC 7577 bodies not yet checked: the token lives on the pane, so
+    /// `PtyTerm` checks them ([`crate::osc7577`]). Past the cap the oldest
+    /// drops, which is the spec's "not received": ignored.
+    resume: Vec<Vec<u8>>,
 }
 
 /// Which mark ended at a cut offset.
@@ -142,6 +149,15 @@ pub(crate) enum Cut {
 }
 
 impl OscScanner {
+    pub(crate) fn has_resume(&self) -> bool {
+        !self.resume.is_empty()
+    }
+
+    /// OSC 7577 bodies since the last call, oldest first.
+    pub(crate) fn take_resume(&mut self) -> Vec<Vec<u8>> {
+        std::mem::take(&mut self.resume)
+    }
+
     /// The host the latest OSC 7 named, `None` before any report.
     pub(crate) fn host(&self) -> Option<&str> {
         self.host.as_deref()
@@ -208,7 +224,7 @@ impl OscScanner {
                     .ok()
                     .and_then(|n| n.parse().ok())
                 {
-                    Some(n @ (7 | 9 | 99 | 133 | 777 | 7501)) => {
+                    Some(n @ (7 | 9 | 99 | 133 | 777 | 7501 | 7577)) => {
                         self.which = n;
                         self.buf.clear();
                         self.state = State::Payload;
@@ -252,6 +268,13 @@ impl OscScanner {
     fn finish(&mut self, term: usize) {
         match self.which {
             7501 => self.status.accept(&self.buf, term),
+            7577 => {
+                // Full: the oldest goes, since the newest may be the final `clear`.
+                if self.resume.len() >= MAX_RESUME {
+                    self.resume.remove(0);
+                }
+                self.resume.push(self.buf.clone());
+            }
             7 => self.finish_cwd(),
             9 => self.finish_osc9(),
             133 => self.finish_osc133(),

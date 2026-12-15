@@ -51,6 +51,10 @@ pub struct CrewApp {
     /// Panes a `/restore` found belonging to windows this canvas is not —
     /// handed to [`crate::canvas`], which opens a window for each group.
     pub(crate) pending_windows: Vec<Vec<crate::sessionsave::SavedPane>>,
+    /// Panes `/restore` resumed in the last minute ([`crate::sessionresumeopen`]).
+    pub(crate) resumed: Vec<crate::sessionresumeopen::Resumed>,
+    /// What each resume in the `/restore` under way did, for its status line.
+    pub(crate) restore_notes: Vec<&'static str>,
     /// This canvas's window was closed. Closing the LAST one quits; closing
     /// any other just removes it.
     pub(crate) closing: bool,

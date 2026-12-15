@@ -24,6 +24,8 @@ pub enum PaneAct {
     Wait,
     /// The pane's program status records (OSC 7501).
     Status,
+    /// The pane's resume records (OSC 7577).
+    Resume,
     /// Close the pane and every pane `also` names. All are found before any
     /// closes: closing shifts positions, so `p0 p1` would close p0 and p2.
     Close { also: Vec<String> },

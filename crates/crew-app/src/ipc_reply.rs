@@ -1,7 +1,9 @@
 //! The GUI's and the daemon's replies, split from `ipc_types` for the line cap.
 use serde::{Deserialize, Serialize};
 
-use crate::ipc_cards::{CastAnswer, IntentCard, NoAnswer, PaneCard, SessionCard, StatusCard};
+use crate::ipc_cards::{
+    CastAnswer, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard, StatusCard,
+};
 
 /// The GUI's reply to a `Request`.
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
@@ -100,6 +102,15 @@ pub enum Reply {
     Status {
         pane: String,
         records: Vec<StatusCard>,
+    },
+    /// `crew pane resume`: what the pane's programs asked to be restarted
+    /// as (OSC 7577), oldest first.
+    Resume {
+        pane: String,
+        records: Vec<ResumeCard>,
+        /// One line per `[resume.trust]` rule left out for a mistake.
+        #[serde(default)]
+        warnings: Vec<String>,
     },
     /// `crew pane wait`: the run goes on.
     Running {

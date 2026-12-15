@@ -43,6 +43,7 @@ fn edits(f: Field) -> &'static str {
         Field::NotifyMinSecs => "notify_min_secs",
         Field::Scrollback => "scrollback",
         Field::ClipboardRead => "clipboard_read",
+        Field::Resume | Field::ResumeSkipPerms => "resume",
         Field::NotifyPatterns => "notify_patterns",
         Field::Budget5h => "usage_budget_5h",
         Field::Budget7d => "usage_budget_7d",

@@ -8,6 +8,28 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.40
+
+**/restore can bring panes back running their programs.**
+
+Sessions:
+- A program in a pane (Claude Code or Codex, for example) can now ask to be started again after a restart. `/restore` brings such a pane back running that program in its folder, instead of a plain shell; when the program exits, a shell is left in the folder.
+- Nothing runs on trust from the saved file: each saved command is judged again under the trust rules in force when you restore. A flag you have since set to drop is dropped; one set to refuse, or resume turned off, brings the pane back as a plain shell.
+- Each resume is tried once. If a resumed program crashes within its first minute it is not tried again on the next launch, so a broken resume can't loop. Quitting on purpose during that minute doesn't count against it.
+- `/restart` still reopens panes as shells.
+
+Trust rules:
+- The command that would run is rebuilt from a rule — the program, the words the rule matched, then the flags it was started with that the rule keeps, read from the system — never taken as-is from what the program said.
+- Crew ships rules for `claude` and `codex`. A `[resume]` section in the config can turn resume off, drop crew's rules, or add and adjust your own, one flag at a time.
+- A hand-written rule with a mistake is left out with a warning; it no longer stops the config from loading.
+- Each pane gets its own secret token, and only signed, fresh requests from a program you own running inside that pane are kept. A request goes about 2 s after its program exits.
+
+Settings:
+- A new RESUME card: **Resume programs** turns the feature on or off, and **Skip perms on resume** picks what a resumed Claude Code started with skip-permissions does: keep (no prompts), drop (asks again) or refuse (no resume).
+
+Command line:
+- `crew pane resume [PANE] [--json]` lists what a pane's programs asked to be started again as: the owner, whether it is still running, its folder and command, whether the rules trust it (or why not), and the command that would run.
+
 ## 0.30.39
 
 **Under the hood: a steadier test; nothing you see changes.**

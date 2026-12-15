@@ -46,6 +46,7 @@ pub(crate) fn signature(app: &CrewApp, h: &mut impl Hasher) {
         std::mem::discriminant(&p.content).hash(h);
         (p.uid, &p.label, &p.name, &p.dir, p.hidden).hash(h);
         (app.tabs.pos(p.tab), app.tabs.name(p.tab)).hash(h);
+        crate::sessionresumepick::signature(app, p, h);
     }
 }
 

@@ -45,6 +45,10 @@ pub struct PtyTerm {
     focus_told: Option<bool>,
     /// The last foreground answer, kept when the OS can't say (`fgpid`).
     fg_last: std::cell::Cell<Option<u32>>,
+    /// This pane's `OSC7577_TOKEN` (`ptytoken`); `None` if the RNG failed.
+    pub(crate) token: Option<crate::ptytoken::Token>,
+    /// OSC 7577 resume records (`ptyresume`).
+    resume: ptyresume::ResumeSet,
 }
 
 impl PtyTerm {
@@ -92,6 +96,8 @@ impl PtyTerm {
                 Ok(chunk) => {
                     total += chunk.len();
                     self.core.feed(&chunk);
+                    // Per chunk, so a burst cannot outrun the sniffer's queue.
+                    self.take_resume_reports();
                     if let Some(buf) = &mut self.capture {
                         buf.push_str(&String::from_utf8_lossy(&chunk));
                     }
@@ -178,6 +184,8 @@ mod focusreport;
 mod promptmodes;
 #[path = "ptyimage.rs"]
 mod ptyimage;
+#[path = "ptyresume.rs"]
+mod ptyresume;
 #[path = "ptyrun.rs"]
 mod ptyrun;
 #[path = "ptyscan.rs"]

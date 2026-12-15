@@ -82,6 +82,13 @@ pub(crate) enum Field {
     /// or `allow` (see `clipread`). In the Window card: it is how crew sits
     /// on this machine, a permission rather than a look.
     ClipboardRead,
+    /// Whether `/restore` re-runs the programs panes were running
+    /// (`resume.enabled`). In the Window card beside Clipboard read: both
+    /// are what crew lets programs do on this machine.
+    Resume,
+    /// What a resumed Claude Code does with `--dangerously-skip-permissions`:
+    /// keep, drop or refuse (`ResumeConfig::skip_permissions`).
+    ResumeSkipPerms,
     Notify,
     NotifyAgentDone,
     NotifyBell,
@@ -102,7 +109,7 @@ pub(crate) enum Field {
 
 /// Every focusable field, for the coverage guards and as `tab_order`'s
 /// backstop — a field the layout does not place still has to be reachable.
-pub(crate) const FIELDS: [Field; 38] = [
+pub(crate) const FIELDS: [Field; 40] = [
     Field::FontFamily,
     Field::FontSize,
     Field::Smooth,
@@ -129,6 +136,8 @@ pub(crate) const FIELDS: [Field; 38] = [
     Field::OptionMeta,
     Field::Scrollback,
     Field::ClipboardRead,
+    Field::Resume,
+    Field::ResumeSkipPerms,
     Field::Notify,
     Field::NotifyAgentDone,
     Field::NotifyBell,

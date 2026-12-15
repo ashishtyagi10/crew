@@ -1,4 +1,4 @@
-//! `crew pane ls|send|keys|capture|run|wait|events|status|focus|label|close`:
+//! `crew pane ls|send|keys|capture|run|wait|events|status|resume|focus|label|close`:
 //! drive a pane from a script or an agent (docs/plan/pane-control.md, Part 1).
 //! Each call sends one request to the running crew and exits:
 //! 0 ok, 1 the act failed, 2 bad command line, 3 no such pane (or more than

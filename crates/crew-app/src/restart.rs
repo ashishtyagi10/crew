@@ -19,6 +19,7 @@
 //! across the death of the terminal it ran in.
 use crate::app::CrewApp;
 use crate::restartsnap::Win;
+use crate::sessionsave::SavedPane;
 
 impl CrewApp {
     /// This window's panes for the restart snapshot, and which had the focus.
@@ -30,7 +31,12 @@ impl CrewApp {
         };
         Win {
             focus,
-            panes: saved.into_iter().map(|(_, sp)| sp).collect(),
+            // A restart reopens panes as shells: re-running programs is
+            // `/restore`'s, with its try-once guard (resume plan A6).
+            panes: saved
+                .into_iter()
+                .map(|(_, sp)| SavedPane { resume: None, ..sp })
+                .collect(),
         }
     }
 
@@ -42,7 +48,9 @@ impl CrewApp {
             return 0;
         }
         let before = self.panes.len();
-        self.restore_from(win.panes);
+        // Stripped here too, so no snapshot file can carry one past this.
+        let strip = |sp| SavedPane { resume: None, ..sp };
+        self.restore_from(win.panes.into_iter().map(strip).collect());
         let opened = self.panes.len() - before;
         // The saved index only means something when every pane opened; a
         // failed spawn shifts the ones after it, and a guess would focus a

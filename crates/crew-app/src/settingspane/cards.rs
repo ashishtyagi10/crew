@@ -97,6 +97,19 @@ pub(super) fn window(rects: &mut Vec<(Field, Rect)>, x: u16, y: u16, w: u16) -> 
     cy + 1 - y
 }
 
+/// Resume card fields: whether `/restore` re-runs programs, and what a
+/// resumed Claude Code does with skip-permissions. The trust rules
+/// themselves are config-file only (`[resume.trust]`); returns the height.
+pub(super) fn resume(rects: &mut Vec<(Field, Rect)>, x: u16, y: u16, w: u16) -> u16 {
+    let (ix, iw) = inner(x, w);
+    let mut cy = y + 1;
+    rects.push((Field::Resume, Rect::new(ix, cy, iw, 1)));
+    cy += 1;
+    lone(rects, ix, iw, cy, Field::ResumeSkipPerms);
+    cy += 3;
+    cy + 1 - y
+}
+
 /// Notifications card fields; returns the card height.
 pub(super) fn notifications(rects: &mut Vec<(Field, Rect)>, x: u16, y: u16, w: u16) -> u16 {
     let (ix, iw) = inner(x, w);

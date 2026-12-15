@@ -33,13 +33,14 @@ pub(crate) fn request(l: &Line) -> Result<Request, String> {
                 keys: l.words.clone(),
             }
         }
-        "capture" | "status" if l.words.len() > 1 => {
+        "capture" | "status" | "resume" if l.words.len() > 1 => {
             return Err(format!("{} takes one PANE", l.verb))
         }
-        "capture" | "status" => {
+        "capture" | "status" | "resume" => {
             let pane = l.words.first().cloned().or(pane);
             let act = match l.verb.as_str() {
                 "status" => PaneAct::Status,
+                "resume" => PaneAct::Resume,
                 _ => PaneAct::Capture {
                     what: l.what.unwrap_or(CaptureWhat::Screen),
                     unwrap: l.unwrap,

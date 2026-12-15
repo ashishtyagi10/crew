@@ -107,3 +107,20 @@ fn a_restart_leaves_the_file_to_the_fresh_process() {
     crew.autosave(0);
     assert!(!file.exists());
 }
+
+/// Quitting on purpose inside a resume's first minute is not the crash
+/// the `tried` mark guards against: the quit save forgets the resume.
+#[test]
+fn a_clean_quit_forgets_a_fresh_resume() {
+    let (mut crew, file) = crew_at("quit");
+    crew.canvases[0]
+        .resumed
+        .push(crate::sessionresumeopen::Resumed {
+            uid: 1,
+            argv: vec!["claude".into()],
+            at: std::time::Instant::now(),
+        });
+    crew.save_on_quit();
+    assert!(crew.canvases[0].resumed.is_empty());
+    let _ = std::fs::remove_file(file);
+}

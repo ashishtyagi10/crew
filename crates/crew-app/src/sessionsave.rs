@@ -60,7 +60,7 @@ pub(crate) struct SavedPane {
     /// to the pane it came from. A restored pane gets a fresh one.
     #[serde(default, skip_serializing_if = "crate::sessionsave::is_zero_u32")]
     pub uid: u32,
-    /// Its routing label and its `/name` (saved; not yet put back).
+    /// Its routing label and its `/name` (put back on a resumed pane).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -143,12 +143,12 @@ impl SavedPane {
 }
 
 #[derive(Serialize, Deserialize, Default)]
-struct Session {
+pub(crate) struct Session {
     /// v1 (v0.5.73–74): bare shell cwds. Read-only compat — never written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    dirs: Vec<String>,
+    pub dirs: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    panes: Vec<SavedPane>,
+    pub panes: Vec<SavedPane>,
 }
 
 /// The session `/restore` reopens: the last run's, `session.prev.toml`

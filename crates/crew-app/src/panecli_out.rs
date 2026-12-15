@@ -15,6 +15,7 @@ pub(crate) const USAGE: &str = "usage:
   crew pane wait PANE [--for DUR] [--json]      (exits with CMD's code; 124 on --for)
   crew pane events [-p PANE] [--all] [--json]   (until Ctrl+C; --all adds focus moves)
   crew pane status [PANE] [--json]              (what its programs said, OSC 7501)
+  crew pane resume [PANE] [--json]              (what its programs asked to restart as, OSC 7577)
   crew pane focus PANE                          (its window, its tab, the keyboard)
   crew pane label -p PANE TEXT… | --clear       (a pane's /name still titles it)
   crew pane close PANE…                         (no busy confirm; all found or none closed)
@@ -66,6 +67,20 @@ pub(crate) fn outcome(got: Result<Reply, Miss>, l: &Line) -> (String, i32) {
             0,
         ),
         Reply::Status { records, .. } => (status_lines(&records), 0),
+        Reply::Resume {
+            pane,
+            records,
+            warnings,
+        } if l.json => (
+            json(&serde_json::json!({"pane": pane, "records": records, "warnings": warnings})),
+            0,
+        ),
+        Reply::Resume {
+            records, warnings, ..
+        } => {
+            let warned: String = warnings.iter().map(|w| format!("warning: {w}\n")).collect();
+            (warned + &crate::paneresumecards::lines(&records), 0)
+        }
         Reply::NoPane {
             message,
             candidates,

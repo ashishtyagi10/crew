@@ -70,7 +70,7 @@ pub(crate) fn run_command(
 }
 
 /// A nonce no output will match by accident: 16 hex digits.
-fn nonce() -> String {
+pub(crate) fn nonce() -> String {
     use std::hash::{BuildHasher, Hasher};
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);

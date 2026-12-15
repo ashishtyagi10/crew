@@ -72,10 +72,13 @@ pub(crate) fn rotate_at(live: &Path, prev: &Path) {
         return;
     };
     let newer = |m: &std::fs::Metadata| m.modified().ok();
-    let keep_prev = std::fs::metadata(prev)
-        .ok()
-        .and_then(|pm| Some(newer(&pm)? > newer(&live_meta)?))
-        .unwrap_or(false);
+    // A prev a `/restore` already started on (`tried`) is spent: the mark
+    // made it the newer file, but the run that crashed is the live one.
+    let keep_prev = !crate::sessiontried::spent(prev)
+        && std::fs::metadata(prev)
+            .ok()
+            .and_then(|pm| Some(newer(&pm)? > newer(&live_meta)?))
+            .unwrap_or(false);
     if keep_prev {
         let _ = std::fs::remove_file(live);
     } else {
