@@ -79,6 +79,7 @@ fn live_terminal_pane_answers_through_the_full_pipeline() {
             trail: Default::default(),
             find: None,
             copy: None,
+            claude_file: None,
             images: Default::default(),
         })),
         grid: GridSize { cols: 80, rows: 24 },

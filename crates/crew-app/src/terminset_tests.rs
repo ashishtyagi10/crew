@@ -24,6 +24,7 @@ fn term_pane() -> Pane {
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     }));
     Pane {

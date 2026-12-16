@@ -34,6 +34,10 @@ pub enum PaneAct {
     Focus,
     /// Set the pane's label; `None` takes it off.
     Label { text: Option<String> },
+    /// One OSC 7501 or 7577 sequence a program in the pane would have
+    /// written to its terminal, had it one (`crew hook`: Claude Code runs
+    /// hooks with no controlling tty). Checked as a written one is.
+    Report { seq: String },
 }
 
 /// What `crew pane run` opens.

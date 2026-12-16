@@ -182,8 +182,12 @@ mod fgpid;
 mod focusreport;
 #[path = "promptmodes.rs"]
 mod promptmodes;
+#[path = "ptyforeground.rs"]
+pub(crate) mod ptyforeground;
 #[path = "ptyimage.rs"]
 mod ptyimage;
+#[path = "ptyreport.rs"]
+mod ptyreport;
 #[path = "ptyresume.rs"]
 mod ptyresume;
 #[path = "ptyrun.rs"]

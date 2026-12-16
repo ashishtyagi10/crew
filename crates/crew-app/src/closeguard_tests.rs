@@ -156,6 +156,7 @@ fn a_terminal_with_no_foreground_program_closes_at_once() {
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     }));
     let mut app = CrewApp::default();

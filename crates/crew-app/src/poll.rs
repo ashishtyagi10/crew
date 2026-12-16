@@ -414,10 +414,10 @@ impl CrewApp {
         // Name the foreground command in each terminal pane (claude/codex/…), so
         // it rides the title beside the directory. Throttled to ~1×/s.
         if self.procnames.due() {
-            // Resume records outlive their program by 2 s, idle pane or not.
+            // Resume records outlive their program by 2 s; a claude's own files.
             for p in &mut self.panes {
                 if let PaneContent::Terminal(t) = &mut p.content {
-                    t.pty.sweep_resume();
+                    crate::claudesessionfile::sweep(t, self.config.resume.claude_files);
                 }
             }
             // Foreground PID per pane (None = idle shell or non-terminal).

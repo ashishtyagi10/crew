@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. No code yet. The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); go/no-go is with the user. The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -124,6 +124,133 @@ ring of raw bytes since the last full reset or clear, and replays it on attach.
 It is simpler and exact while the size is unchanged, but wrong after a resize
 and unbounded for long sessions. Use it only with a size cap and a "history
 trimmed" marker.
+
+## Phase 0 spike results (2026-12-16)
+
+The spike code is on the unmerged branch `spike/pane-server`, commits
+72cf8072 and e1e67b01:
+- `vendor/alacritty_terminal` (0.26.0 with six read-only accessors)
+- crew-term `modelsnap.rs`, `modelsnaptail.rs` and `modelsnapstate.rs`
+- the ignored tests in `modelsnap_tests.rs`
+
+It was measured in release builds on this Mac (arm64), with the tests run
+one at a time.
+
+**(a) Serialiser round trip: passes, on four conditions.**
+
+The corpus had 19 streams:
+- 12 synthetic: SGR (every attribute, named/indexed/direct colour,
+  underline style and colour), wide and combining text, 400 lines of
+  scrollback, alt screen with a saved cursor, scroll region with custom
+  tabs and origin mode, G0/G1 line drawing, OSC 8 links, palette and title
+  stack, soft wraps, cursor style and modes, a kitty stack left on the
+  hidden alt screen, and synchronized updates.
+- 7 recordings from a 100×30 pty: vim (help, vsplit, numbers), less, top,
+  `ls -laG /usr/bin`, an interactive zsh, a Claude Code 2.1.348 start-up
+  (slash menu, typing, Ctrl+C exit), and a Python traceback.
+
+The harness cut each stream at about 400 offsets (about 5k cuts in all).
+At each cut it snapshotted into a fresh core and compared everything:
+- every cell (glyph, colours, flags, zero-width marks, underline colour,
+  link) of the scrollback, the primary screen and the alt screen
+- both cursors and both saved cursors (template, charsets, pending wrap)
+- the modes, region, tab stops, active charset, both kitty stacks, palette,
+  title and title stack, and cursor style
+- crew's own 2031, 2048 and 1016 flags and its pointer shape
+
+It then fed the rest of the stream and a probe to both cores and compared
+again. The probe leaves the alt screen, restores the saved cursor, tabs,
+line-feeds past the region bottom, pops kitty modes and shifts in G0. Last,
+it resized both cores to 93×25 and back (reflow) and compared again.
+
+Result: **0 differences at every cut.** Three mutations each turn the
+harness red: dropping the colours from SGR, dropping the alt-screen switch,
+and dropping the pending tail.
+
+The conditions:
+1. **A patched alacritty.** `Term` keeps private what a snapshot must write
+   back: the inactive grid (the primary under the alt screen), the scroll
+   region, tab stops, the active charset, the title stack and both kitty
+   keyboard stacks. The spike vendors 0.26.0 the way `vendor/glyphon` is
+   vendored and adds read-only getters, about 35 lines and no behaviour
+   change. `swap_alt` is no way around this: entering alt resets the
+   screen it swaps in.
+2. **Carry the parser's unfinished tail.** A cut inside an escape sequence or
+   a UTF-8 character failed. The parser holds those bytes without having
+   applied them. A small scanner (`pending_tail`) returns them, and the
+   snapshot appends them; with it, mid-sequence cuts are clean.
+3. **Flush a held synchronized update before a snapshot.** A cut inside
+   `?2026h … ?2026l` lost the held frame. The server calls
+   `Processor::stop_sync` first (which `modelsync` already does for a stale
+   update), and then it is clean.
+4. **What the snapshot does not carry** (each needs its own path, or is lost
+   on attach):
+   - OSC 133 prompt marks: prompt jumps, `/out` spans
+   - placed images (kitty, sixel, iTerm)
+   - OSC 7 cwd and the `evicted` counter
+   - a `None` entry in the title stack after a `Some` (it comes back as `""`)
+   
+   Anonymous OSC 8 link ids come from a process-wide counter, so the two
+   cores number them differently. That is harmless (only grouping matters),
+   and the comparison normalises it. The 7501 status and 7577 resume
+   records live on the server's `PtyTerm` anyway.
+
+**(b) Echo latency: passes easily.** A byte through a raw `cat` in a pty,
+3000 keystrokes, blocking reads:
+
+| Path | p50 | p99 | max |
+|---|---|---|---|
+| Direct | 8 µs | 19 µs | 67 µs |
+| Through a Unix socket hop (9-byte frame each way, a server thread per direction) | 16 µs | 25 µs | 108 µs |
+
+That is about +6 µs at p99, against a budget of +2 ms.
+
+**(c) Snapshot of 50k lines: typical passes, worst case fails.**
+
+| Case | Size | Write | Feed into a fresh core |
+|---|---|---|---|
+| Typical (coloured words, about 60 columns) | 3.7 MB | 30 ms | 116 ms |
+| Worst (a colour change on every cell of every full-width line) | 111 MB | 0.55 s | 3.0 s |
+
+The worst case is as big as the output that made it, so no encoding gets
+it under 20 MB. Feeding costs about 60 µs per worst-case line, against
+about 2.3 µs per typical one. Choices for phase 1, **for the user**:
+- **(i)** Cap the attach snapshot by bytes (about 20 MB / 150 ms) and keep
+  only the newest scrollback that fits, with a "history trimmed" marker.
+- **(ii)** Send the screen and the newest lines first, then stream the rest
+  behind them. This needs the GUI core to accept history above what it
+  already shows, which alacritty can't do.
+- **(iii)** Accept a slow attach in the rare worst case.
+
+Recommendation: (i).
+
+**(d) Two cores, one stream: passes with the planned design.** Every reply
+the parser and crew's sniffers make goes through one queue: DSR/CPR, DA,
+OSC 10/11, DECRQSS, DECRQM 2031/1016, CSI 16 t, the kitty `?u` query. So:
+- the server's core answers exactly what one core answers today (tested)
+- the GUI's core, fed the same bytes, answers every query a second time
+  unless its queue is a sink (tested; so it must be one)
+- a GUI core fed a snapshot owes nothing (checked at every cut in (a))
+- OSC 11 answers whichever theme was set last in the process, so the server
+  calls `set_theme` for each palette a GUI pushes and keeps the last one
+  with no GUI attached (tested: dark, then light)
+
+Writers that start in the GUI must reach the pty once, through the server:
+- typed and mouse input, and focus reports
+- the 2031 scheme push on a theme change (two attached GUIs would each push
+  it, so the server should send it when the palette changes)
+- OSC 52 read answers (focus-gated, as planned)
+- `crew ask` injection
+
+In-band resize reports (2048) already go out where the pty is resized, so
+the server sends them. The byte-replay fallback would re-fire OSC 52
+writes, bells and notifications on every attach. It is not needed: (a)
+passed.
+
+**Verdict proposed to the user: GO for phase 1**, on two decisions:
+- vendor and patch `alacritty_terminal` (a pin that has to be re-applied on
+  each alacritty upgrade)
+- pick (c)(i), (ii) or (iii)
 
 ## Design (option A)
 

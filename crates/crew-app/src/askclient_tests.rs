@@ -20,3 +20,11 @@ fn no_reply_exits_4_and_no_crew_exits_3() {
     let ok = Reply::Answered { text: "hi".into() };
     assert_eq!(outcome(Ok(ok)).1, 0);
 }
+
+/// `crew hook …` is what installed Claude Code hooks run on every event: it
+/// must be a CLI word, or it falls through to launching the GUI.
+#[test]
+fn crew_hook_is_a_quiet_cli_word_not_a_gui_launch() {
+    let args: Vec<String> = ["hook", "claude", "Stop"].map(String::from).to_vec();
+    assert_eq!(dispatch_args(&args), Some(0));
+}

@@ -16,7 +16,7 @@ pub(crate) fn fits(m: &Matcher, w: &str, host: &Host) -> bool {
 }
 
 /// 8-4-4-4-12 hex digits.
-fn uuid(w: &str) -> bool {
+pub(crate) fn uuid(w: &str) -> bool {
     let groups: Vec<&str> = w.split('-').collect();
     let sizes = [8, 4, 4, 4, 12];
     groups.len() == 5

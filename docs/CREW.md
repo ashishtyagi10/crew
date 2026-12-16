@@ -67,6 +67,8 @@ Crew runs as a GUI by default; these command-line modes offer headless operation
 - `crew panes` — list the running instance's addressable panes (for inter-pane ask)
 - `crew pane ls|send|keys|capture|run|wait|events|status|resume|focus|label|close` — drive a pane from a script or an agent (see "Driving panes"; `crew pane --help`)
 - `crew status STATE [MSG]` — tell the terminal you run in what your program is doing (see "When a program says something itself")
+- `crew skill show` — print the guide crew gives agents in its panes: the `crew pane` recipes, etiquette, and which pane you are in
+- `crew skill setup|status|remove` — install that guide as Claude Code's `crew-panes` skill, with crew's hooks in its settings.json (`--project` for this repo's `.claude/`, `--dry-run` to see the change)
 - `crew todo [list|add|done|undone]` — the /todo list from any shell or agent pane (see /todo)
 - `crew ask <id|label> "<question>"` — ask the agent in another pane (see below)
 - `crew ask --all|--any "<question>"` — broadcast to every pane (see below)
@@ -131,7 +133,8 @@ A script, or an agent in one pane, can type into another pane and read it back:
   only when said. Nothing printed means no program has said anything
 - `crew pane resume [PANE] [--json]` — what the pane's programs asked to be
   started again as after a restart (OSC 7577, signed with the pane's
-  `OSC7577_TOKEN`): one line per record, the owner pid, `live` or `exited`,
+  `OSC7577_TOKEN`): one line per record, the owner pid, `live` or `exited`
+  (`file` for a `claude` found through `resume.claude_files`, below),
   the folder (`-` when the program named none), then the command, each word
   quoted for `sh` when it has to be. A record is kept only for a process that
   is the pane's first process or below it and runs as your user; it goes about
@@ -171,6 +174,48 @@ instead (modulo 256), or 1 when it ended without reporting one (killed, or its
 pane closed first). The code comes from a report crew's wrapper prints with a
 secret only it knows, so output that imitates a shell's "command done" mark
 cannot fake it. None of these cross the federation relay.
+
+**`crew skill show`** prints a short guide to all of this for an agent
+running in a pane: where it is (`$CREW_PANE`), recipes (run tests beside
+you and read the result, a hidden dev server, reading another pane, typing
+into a REPL, `crew status`), and etiquette (close only what you opened,
+never take the focus). It ends with the pane it ran in. The guide is built
+into crew, so an update changes it without reinstalling anything.
+
+**`crew skill setup`** teaches Claude Code about it. It writes
+`~/.claude/skills/crew-panes/SKILL.md` (under `$CLAUDE_CONFIG_DIR` if set),
+a stub that says to run `crew skill show`, and adds one hook group per event
+(`SessionStart`, `SessionEnd`) to `settings.json`, each running
+`crew hook claude <event>`.
+Every other setting keeps its value and key order, and `crew skill remove`
+gives back the same values in the same order. The file is written in Claude
+Code's own two-space layout, and an empty `hooks` table or event list that
+was there before setup is gone after remove. `--project` uses the current repo's
+`.claude/` instead, `--dry-run` prints the change without writing it, and a
+`crew-panes` skill crew didn't write is reported `foreign` and left alone
+unless you pass `--force`. `crew skill status` says `current`, `outdated`,
+`missing` or `foreign` for each part. Nothing is installed unless you run
+setup. Claude Code reads hooks when a session starts, and asks before it
+runs them in a folder you haven't trusted; crew never edits trust settings.
+
+**`crew hook claude <event>`** is what those hooks run. Outside a crew pane
+(`$CREW_PANE` unset) it does nothing. Inside one:
+
+- On `SessionStart` it tells Claude which pane it is in and points it at
+  `crew skill show`. It also signs an OSC 7577 resume report,
+  `claude --resume <session>` in the session's folder, for the nearest
+  `claude` process above the hook. `/clear` starts a new session, and the
+  report follows it.
+- On `SessionEnd` after `/exit` or a logout it clears that report. A pane
+  closing or crew quitting sends Claude a hangup, which Claude reports as
+  `other`, so the session is still there for `/restore`.
+
+Claude Code runs hooks with no terminal, so the hook can't write the
+sequence to `/dev/tty`. It hands crew the sequence over `$CREW_SOCKET`
+instead, and the pane checks it exactly as it checks one a program writes:
+the pane's token, the time, and an owner inside the pane. The hook always
+exits 0 and prints nothing but that first line. Working, waiting and done
+need no hook: Claude Code reports them itself with OSC 7501.
 
 ## Headless: `crew exec`
 
@@ -5590,4 +5635,4 @@ characters, not its columns.
 | `accent` | theme default | `"#rrggbb"` override for the accent (chrome only); omit to use the theme's accent |
 | `scrollback` | `10000` | lines a terminal pane keeps above its screen, 100–100 000; Settings → **Scrollback** applies it to open panes at once (a shrink drops the oldest lines) |
 | `clipboard_read` | `deny` | whether a terminal program may READ the clipboard with OSC 52 (`deny` or `allow`; anything else, `ask` included, is `deny`); when allowed any program in the focused pane of a focused window can read it (no prompt), at most ~4 reads a second, text only, up to 1 MiB (past it: no answer). Settings → **Clipboard read** |
-| `[resume]` | `enabled = true`, `defaults = true` | whether `/restore` re-runs the programs panes reported with OSC 7577, and the trust rules that decide which (resume plan A5; Rex's rule language, a subset). crew ships rules for `claude` (`claude --resume <uuid>`, with Claude Code 2.1.346's flags sorted into keep and drop; any other flag, `-p` included, means not resumed) and `codex` (`codex resume <uuid>`, its start flags never read). `[resume.trust.NAME]` with `command` is a whole rule and replaces a built-in one; without `command` it changes the built-in rule part by part (`dir`, `except`, and one flag at a time in `[resume.trust.NAME.flags]`, each `"keep"`, `"drop"`, `"refuse"` or `{ action = "keep", values = 1 / "optional" / "many" }`). Command words: literals, a list of literals, `<uuid>`, `<id>`, `<name>`, `<under:DIR>`. `defaults = false` drops crew's rules. A rule with a mistake is left out. `crew pane resume` shows each verdict. Settings → **Resume** |
+| `[resume]` | `enabled = true`, `defaults = true`, `claude_files = false` | whether `/restore` re-runs the programs panes reported with OSC 7577, and the trust rules that decide which (resume plan A5; Rex's rule language, a subset). crew ships rules for `claude` (`claude --resume <uuid>`, with Claude Code 2.1.346's flags sorted into keep and drop; any other flag, `-p` included, means not resumed) and `codex` (`codex resume <uuid>`, its start flags never read). `[resume.trust.NAME]` with `command` is a whole rule and replaces a built-in one; without `command` it changes the built-in rule part by part (`dir`, `except`, and one flag at a time in `[resume.trust.NAME.flags]`, each `"keep"`, `"drop"`, `"refuse"` or `{ action = "keep", values = 1 / "optional" / "many" }`). Command words: literals, a list of literals, `<uuid>`, `<id>`, `<name>`, `<under:DIR>`. `defaults = false` drops crew's rules. A rule with a mistake is left out. `claude_files = true` (off by default) resumes a `claude` that sent no report (no `crew skill setup` hook) from Claude Code's own files: `$CLAUDE_CONFIG_DIR` or `~/.claude`, `sessions/<pid>.json` for the pane's foreground `claude` (its pid and start time must match) and that session's transcript under `projects/`; the command, `claude --resume <id>`, goes through the claude rule like a report. It needs a session with at least one message (no transcript, no resume) and follows a `/clear`. A `claude` started through `node` is not found. These files are Claude Code's internals: a change to their layout should mean no resume rather than a wrong one, since the file must name the very pid. A resume saved while this was on still comes back once after it is turned off. `crew pane resume` shows each verdict. Settings → **Resume** |

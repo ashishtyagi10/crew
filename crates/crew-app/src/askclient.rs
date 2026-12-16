@@ -158,6 +158,11 @@ fn federate_status(token: Option<&str>, bind: &str, port: u16) -> String {
 /// the GUI); `None` when they are not ours and startup should continue.
 pub(crate) fn dispatch_cli() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    dispatch_args(&args)
+}
+
+/// [`dispatch_cli`] for given args (without the program name).
+pub(crate) fn dispatch_args(args: &[String]) -> Option<i32> {
     match args.first().map(String::as_str) {
         Some("ask") if args.len() >= 3 && (args[1] == "--all" || args[1] == "--any") => {
             let mode = if args[1] == "--any" {
@@ -179,6 +184,8 @@ pub(crate) fn dispatch_cli() -> Option<i32> {
         Some("pane") => Some(crate::panecli::run(&args[1..])),
         Some("todo") => Some(crate::todocli::run(&args[1..])),
         Some("status") => Some(crate::statuscli::run(&args[1..])),
+        Some("skill") => Some(crate::skillcli::run(&args[1..])),
+        Some("hook") => Some(crate::hookcli::run(&args[1..])),
         Some("instances") => Some(run_instances()),
         Some("federate") => Some(run_federate()),
         _ => None,

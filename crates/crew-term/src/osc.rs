@@ -33,7 +33,7 @@ use std::path::PathBuf;
 
 /// Cap on one payload, against an unterminated sequence growing without bound: room for
 /// kitty's largest OSC 99 chunk (4096 base64 chars) plus its metadata.
-const MAX_PAYLOAD: usize = 4608;
+pub(crate) const MAX_PAYLOAD: usize = 4608;
 
 /// OSC 7577 bodies held between reads (a headless model never drains).
 const MAX_RESUME: usize = 16;

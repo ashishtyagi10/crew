@@ -29,17 +29,8 @@ fn app_with(text: &str) -> (CrewApp, Arc<Mutex<Vec<u8>>>) {
     app.panes.push(Pane {
         glide: crate::glide::Glide::default(),
         content: PaneContent::Terminal(Box::new(TermPane {
-            pty,
             input: Box::new(Tap(sent.clone())),
-            cmd: None,
-            cmd_since: None,
-            tail: Default::default(),
-            read_at: 0,
-            spans: Default::default(),
-            trail: Default::default(),
-            find: None,
-            copy: None,
-            images: Default::default(),
+            ..TermPane::new(pty)
         })),
         grid,
         rect: crate::spawn::PLACEHOLDER_RECT,

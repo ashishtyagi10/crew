@@ -13,7 +13,7 @@ onto this build leaves the old build's `session.toml` unrotated, and the first
 live save overwrites it, losing one pending `/restore` offer once; (2) **A6
 must revisit keep-the-newer**: writing `tried = true` bumps prev's mtime, so
 the rule would then delete the crashed restore run's live file, the opposite
-of what "Restoring" above wants. **A2 done 2026-12-13** (crew-term `ptytoken.rs`: every `PtyTerm::spawn_with_env` makes a fresh 128-bit base64url token, 22 chars, drops any `OSC7577_TOKEN` from crew's env or the caller's `env`, hands the pane its own, and holds it on `PtyTerm.token` for A3; no `Debug`/`Display`; RNG failure = no token). Deviation: crew's own process env is not scrubbed with `remove_var` (racy across threads); non-pty children such as git may still inherit an outer terminal's token, which was never crew's. **A3 done 2026-12-13** (crew-term `osc7577.rs` check, `osc7577parse.rs` strict half, `pty/ptyresume.rs` records on `PtyTerm`, `PtyTerm::resume_records()`; the sniffer queues up to 16 raw bodies and `try_read` checks them with the pane's token, so the token never reaches `TermCore`). Spec re-read 2026-12-13: still rev 0.6; corrections below are folded into the check order. Choices: a 17th owner is not stored (a flood cannot push records out); the replay guard keeps the last accepted time for 64 pids and survives `clear`; no length cap past the sniffer's 4608-byte payload (the spec's 2048 is a minimum); `.`/`..` are not bare names; paths follow the host OS. A follow-up stamps a signed reject's time too (no replay of the report it replaced), keeps the newest bodies when the sniffer queue is full, and checks per chunk. Nothing reads the records yet (A4 adds owner checks and lifetime, A6 restore). **A4 done 2026-12-14** (crew-term `ptyowner.rs`: an owner must be alive, run as crew's real uid, and be the pane's first process or within 64 parent hops of it, read afresh per lookup through sysinfo behind a `Procs` trait; a process is pid + start time, so a reused pid is a new owner; zombies count as gone. `ptyresume.rs`: an owner that fails is **ignored** like a bad `mac` (nothing changes, no time stamped), crew's own choice, since the spec only says the pid check "should" happen and it is not a parse error; once vetted, an owner stays trusted while it is the same process, even reparented under pid 1; dead owners are pruned before the 16 cap; a record goes 2 s (`LINGER`) after crew first sees its owner gone, swept by the GUI's 1/s poll and before `crew pane resume` reads; root crew drops every report. crew-app `paneresumecards.rs` + `crew pane resume [PANE] [--json]`: owner, live/exited, cwd, argv, with no `rule`/`trusted` until A5 adds them as defaulted fields. Close discards for free: records live on the `PtyTerm`, and `/reopen` spawns a new pane). The GUI's sweep has no unit test (checked live: a killed owner's record was gone at the first read 5 s later); A6's saver must call `sweep_resume` before it reads. macOS's sysinfo never lists zombies, so the explicit zombie check only matters on Linux, where the unreaped-first-process test covers it. Consequence for B3: a reporter must outlive crew's next read of the pty, so a hook reports for a long-lived owner pid (the agent), never for itself. **A5 done 2026-12-14** (crew-app `resumeconf.rs` `[resume]` schema, `resumeshipped.rs` built-in rules, `resumecompile.rs` overlay + checks, `resumetrust.rs`/`resumeflags.rs`/`resumewords.rs`/`resumepath.rs` the pure matcher, a RESUME card in Settings, `crew pane resume` gains `trusted`/reason and the would-run command; crew-term `ptylaunch.rs` reads the owner's command line, name, exe, cwd and parent's name ONCE, when its first record is accepted, so a record lingering after its owner died still has it). Rex's `customize/resume-rules.md` re-read 2026-12-14 (no revision on the page); the design below was moved to its shape: `flags` is a map of flag → `keep`/`drop`/`refuse` with `values` (1, none, optional = next unless it starts with `-`, many), not keep/drop lists; a rule without `flags` never reads the start line (the codex rule: Codex is not installed, so its flags were not read and none is trusted); a table without `command` changes a built-in rule part by part, `defaults = false` drops them; a report that does not fit a rule whole is `no_rule` (Rex), not `extra_argument`/`flag_value`; added `launch_unreadable` and crew's own `resume_off`. The claude rule's flags are Claude Code 2.1.346's `--help` (45 keep, 14 drop). Program identity: `argv[0]`, the process name or exe basename is the program, or `node`/`bun`/`deno` running a script of that name; a reported absolute path must be argv[0]/the script/the exe as text (no symlink resolution: fails closed). `wrapped` = the parent is neither a shell nor the program itself, unless crew started it. The Settings switch writes `resume.trust.claude.flags."--dangerously-skip-permissions"`, and setting it back to keep removes the change. 21 mutations all red. A hand-written table of the wrong shape is kept raw and left out with a `warning:` line in `crew pane resume`, never failing the config load; a bare action keeps the built-in flag's value count; the switch leaves a whole user rule without `flags` alone. Verified a real `claude --model opus --verbose` shows its flags in the OS command line (no title rewrite). Checked live in a dev crew with a stand-in `claude` binary: trusted rebuild with flags from the OS and the prompt dropped, `-p` → `flag_not_listed`, a killed owner's record still trusted while it lingers, a config `drop` override honoured. The Settings card was NOT seen on screen (no Screen Recording permission); a test draws it off-screen. **A6 done 2026-12-14** (crew-app `sessionresumepick.rs` saver half: the OUTERMOST owner of a pane's records speaks for it — earliest start time, then the pane's first process, then pid; an untrusted outermost owner saves a plain shell, never a trusted descendant in its place; the saved `resume` holds the rule's rebuilt `argv` plus the report's own words as `asked`; `save_all` sweeps first, and the autosave signature hashes each pane's records, so a record accepted or dropped is written within 2 s. `sessionresumeopen.rs` restore half: the saved `argv` is judged AGAIN under the rules in force, standing in as its own launch line (identity and wrapper were checked at save time), so a flag set to `drop` since is dropped and `refuse`/`enabled = false` give a shell; it runs under `panerun::run_command` (the `crew pane run` wrapper: words as positional parameters, a shell left after), with the pane's label and `/name` put back and a fresh token. `sessiontried.rs`: `/restore` writes `tried = true` on every resume in `session.prev.toml` before ANY pane spawns (all at once, not per pane), and deletes the file after this window's panes spawn; if the mark can't be written nothing resumes. Keep-the-newer revisited: a prev holding a `tried` mark is spent, and the live file rotates over it whatever the mtimes. Restored-argv guard kept in memory (`CrewApp.resumed`, no hash in the file): a pane whose program reports the very command it was resumed with in its first 60 s saves `tried = true`. Status line: `restored 3 panes, 1 resumed, 2 as shells (dir_gone, tried)`. `/restart` strips `resume` (it reopens shells, as before; resuming on `/restart` is a possible follow-up for the user to decide), and `/reopen` never had it (close discards). Deviations: the owner's cwd is the one read when its record came in (A5's launch read), not at save time; a pane whose own folder is gone is still dropped by `load_at` rather than opened in `$HOME` (`dir_gone` applies to the resume's `cwd`); other windows of a multi-window session spawn on the next tick, after the file is deleted. 17 mutations all red, including a real-pty test that `a;b c` reaches the program as one argument. Checked live in a dev crew with the stand-in `claude`: a signed report reached `session.toml` with `argv`/`asked` within the debounce, left it ~5 s after the owner was killed, and after `kill -9` of crew the relaunch rotated it into `session.prev.toml`. `/restore` itself was NOT typed live: the key-injection PID guard aborted because the user's own crew took the front, and macOS will not hand focus to the dev window; `restore_session_at` (file marked tried during replay, deleted after) and the spawn path are covered by tests, the spawn on a real pty. A clean quit clears the in-memory restored-argv guard, so only a crash saves a fresh resume `tried`; `/restart` strips `resume` both when snapshotting and in `resume_window`. Next: B1 (or A7). The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
+of what "Restoring" above wants. **A2 done 2026-12-13** (crew-term `ptytoken.rs`: every `PtyTerm::spawn_with_env` makes a fresh 128-bit base64url token, 22 chars, drops any `OSC7577_TOKEN` from crew's env or the caller's `env`, hands the pane its own, and holds it on `PtyTerm.token` for A3; no `Debug`/`Display`; RNG failure = no token). Deviation: crew's own process env is not scrubbed with `remove_var` (racy across threads); non-pty children such as git may still inherit an outer terminal's token, which was never crew's. **A3 done 2026-12-13** (crew-term `osc7577.rs` check, `osc7577parse.rs` strict half, `pty/ptyresume.rs` records on `PtyTerm`, `PtyTerm::resume_records()`; the sniffer queues up to 16 raw bodies and `try_read` checks them with the pane's token, so the token never reaches `TermCore`). Spec re-read 2026-12-13: still rev 0.6; corrections below are folded into the check order. Choices: a 17th owner is not stored (a flood cannot push records out); the replay guard keeps the last accepted time for 64 pids and survives `clear`; no length cap past the sniffer's 4608-byte payload (the spec's 2048 is a minimum); `.`/`..` are not bare names; paths follow the host OS. A follow-up stamps a signed reject's time too (no replay of the report it replaced), keeps the newest bodies when the sniffer queue is full, and checks per chunk. Nothing reads the records yet (A4 adds owner checks and lifetime, A6 restore). **A4 done 2026-12-14** (crew-term `ptyowner.rs`: an owner must be alive, run as crew's real uid, and be the pane's first process or within 64 parent hops of it, read afresh per lookup through sysinfo behind a `Procs` trait; a process is pid + start time, so a reused pid is a new owner; zombies count as gone. `ptyresume.rs`: an owner that fails is **ignored** like a bad `mac` (nothing changes, no time stamped), crew's own choice, since the spec only says the pid check "should" happen and it is not a parse error; once vetted, an owner stays trusted while it is the same process, even reparented under pid 1; dead owners are pruned before the 16 cap; a record goes 2 s (`LINGER`) after crew first sees its owner gone, swept by the GUI's 1/s poll and before `crew pane resume` reads; root crew drops every report. crew-app `paneresumecards.rs` + `crew pane resume [PANE] [--json]`: owner, live/exited, cwd, argv, with no `rule`/`trusted` until A5 adds them as defaulted fields. Close discards for free: records live on the `PtyTerm`, and `/reopen` spawns a new pane). The GUI's sweep has no unit test (checked live: a killed owner's record was gone at the first read 5 s later); A6's saver must call `sweep_resume` before it reads. macOS's sysinfo never lists zombies, so the explicit zombie check only matters on Linux, where the unreaped-first-process test covers it. Consequence for B3: a reporter must outlive crew's next read of the pty, so a hook reports for a long-lived owner pid (the agent), never for itself. **A5 done 2026-12-14** (crew-app `resumeconf.rs` `[resume]` schema, `resumeshipped.rs` built-in rules, `resumecompile.rs` overlay + checks, `resumetrust.rs`/`resumeflags.rs`/`resumewords.rs`/`resumepath.rs` the pure matcher, a RESUME card in Settings, `crew pane resume` gains `trusted`/reason and the would-run command; crew-term `ptylaunch.rs` reads the owner's command line, name, exe, cwd and parent's name ONCE, when its first record is accepted, so a record lingering after its owner died still has it). Rex's `customize/resume-rules.md` re-read 2026-12-14 (no revision on the page); the design below was moved to its shape: `flags` is a map of flag → `keep`/`drop`/`refuse` with `values` (1, none, optional = next unless it starts with `-`, many), not keep/drop lists; a rule without `flags` never reads the start line (the codex rule: Codex is not installed, so its flags were not read and none is trusted); a table without `command` changes a built-in rule part by part, `defaults = false` drops them; a report that does not fit a rule whole is `no_rule` (Rex), not `extra_argument`/`flag_value`; added `launch_unreadable` and crew's own `resume_off`. The claude rule's flags are Claude Code 2.1.346's `--help` (45 keep, 14 drop). Program identity: `argv[0]`, the process name or exe basename is the program, or `node`/`bun`/`deno` running a script of that name; a reported absolute path must be argv[0]/the script/the exe as text (no symlink resolution: fails closed). `wrapped` = the parent is neither a shell nor the program itself, unless crew started it. The Settings switch writes `resume.trust.claude.flags."--dangerously-skip-permissions"`, and setting it back to keep removes the change. 21 mutations all red. A hand-written table of the wrong shape is kept raw and left out with a `warning:` line in `crew pane resume`, never failing the config load; a bare action keeps the built-in flag's value count; the switch leaves a whole user rule without `flags` alone. Verified a real `claude --model opus --verbose` shows its flags in the OS command line (no title rewrite). Checked live in a dev crew with a stand-in `claude` binary: trusted rebuild with flags from the OS and the prompt dropped, `-p` → `flag_not_listed`, a killed owner's record still trusted while it lingers, a config `drop` override honoured. The Settings card was NOT seen on screen (no Screen Recording permission); a test draws it off-screen. **A6 done 2026-12-14** (crew-app `sessionresumepick.rs` saver half: the OUTERMOST owner of a pane's records speaks for it — earliest start time, then the pane's first process, then pid; an untrusted outermost owner saves a plain shell, never a trusted descendant in its place; the saved `resume` holds the rule's rebuilt `argv` plus the report's own words as `asked`; `save_all` sweeps first, and the autosave signature hashes each pane's records, so a record accepted or dropped is written within 2 s. `sessionresumeopen.rs` restore half: the saved `argv` is judged AGAIN under the rules in force, standing in as its own launch line (identity and wrapper were checked at save time), so a flag set to `drop` since is dropped and `refuse`/`enabled = false` give a shell; it runs under `panerun::run_command` (the `crew pane run` wrapper: words as positional parameters, a shell left after), with the pane's label and `/name` put back and a fresh token. `sessiontried.rs`: `/restore` writes `tried = true` on every resume in `session.prev.toml` before ANY pane spawns (all at once, not per pane), and deletes the file after this window's panes spawn; if the mark can't be written nothing resumes. Keep-the-newer revisited: a prev holding a `tried` mark is spent, and the live file rotates over it whatever the mtimes. Restored-argv guard kept in memory (`CrewApp.resumed`, no hash in the file): a pane whose program reports the very command it was resumed with in its first 60 s saves `tried = true`. Status line: `restored 3 panes, 1 resumed, 2 as shells (dir_gone, tried)`. `/restart` strips `resume` (it reopens shells, as before; resuming on `/restart` is a possible follow-up for the user to decide), and `/reopen` never had it (close discards). Deviations: the owner's cwd is the one read when its record came in (A5's launch read), not at save time; a pane whose own folder is gone is still dropped by `load_at` rather than opened in `$HOME` (`dir_gone` applies to the resume's `cwd`); other windows of a multi-window session spawn on the next tick, after the file is deleted. 17 mutations all red, including a real-pty test that `a;b c` reaches the program as one argument. Checked live in a dev crew with the stand-in `claude`: a signed report reached `session.toml` with `argv`/`asked` within the debounce, left it ~5 s after the owner was killed, and after `kill -9` of crew the relaunch rotated it into `session.prev.toml`. `/restore` itself was NOT typed live: the key-injection PID guard aborted because the user's own crew took the front, and macOS will not hand focus to the dev window; `restore_session_at` (file marked tried during replay, deleted after) and the spawn path are covered by tests, the spawn on a real pty. A clean quit clears the in-memory restored-argv guard, so only a crash saves a fresh resume `tried`; `/restart` strips `resume` both when snapshotting and in `resume_window`. **B1 done 2026-12-15** (crew-app `skillcli.rs` + `skillguide.md`, `include_str!` into the binary: `crew skill show` prints the guide, then `You are in crew pane pane:N ($CREW_PANE).` or that `$CREW_PANE` is unset; `crew skill`/`help`/`-h` print usage, anything else exits 64; `crew skill show` in `crew --help` and CREW.md). Two recipe corrections from trying them live in a dev crew: `run --wait` prints no pane id unless `--json` (`{"code":C,"pane":"pane:N"}`), so the test recipe uses `--json`; `capture --last-command` needs the pane's shell to report command marks and says so otherwise, so the recipe reads `capture PANE --trim --lines 80` and names `--last-command` as the exact cut when marks exist. A test checks every `crew pane` verb, every flag and every `crew status` state the guide names against the commands' usage texts, and the exit codes against `crew pane`'s; 6 mutations all red. **B2 done 2026-12-15** (crew-app `skillsetup.rs` targets, command line and `status`; `skillchange.rs` setup/remove; `skillfiles.rs` reads and the atomic write; `skillhooks.rs`/`skillhookstate.rs` the settings.json merge; `skillstub.rs` the stub; `skilljson.rs` an ordered JSON value; `skilldiff.rs` the `--dry-run` diff; `hookcli.rs` a `crew hook` that exits 0 and prints nothing until B3, needed because an unknown first word falls through to launching the GUI). Choices: key order is kept by crew's own ordered value type, not by turning on serde_json's `preserve_order`, which would change key order for every crate; crew's hooks are one group per event appended after the user's groups, each `crew hook claude <Event> 2>/dev/null || true` with `timeout: 5` (Rex's shape without the `/bin/sh -c` wrapper), found again by the `crew hook claude ` lead; setup strips crew's old entries and appends, so twice = once; remove drops only groups, lists and the `hooks` key that removal emptied; a file that isn't JSON, or whose root/`hooks`/event list has another shape, is refused and nothing is written, and a refusal of either part writes neither file; a symlinked settings.json is written where it points and an existing file keeps its mode; the stub carries a marker line (`current` = exactly this crew's text, marker with other text = `outdated`, no marker or a folder of other files = `foreign`); `--force` replaces or deletes only SKILL.md and remove deletes the folder only when empty; `status` exits 0 only when both parts are current; `--agent codex` exits 64 (B4); `--project` uses the nearest folder up with `.git` and ignores `CLAUDE_CONFIG_DIR`. All six B3 events are installed now, so a later change to the set shows as `outdated`. 10 mutations all red (append instead of replace, sorted keys, dropping lists it did not empty, keeping an emptied `hooks`, status ignoring entry text, no foreign, replacing a symlink, dropping the mode, writing despite a refusal, `--project` ignoring `.git`). Checked live with the debug binary against a copy of the real `~/.claude/settings.json` in a temp `CLAUDE_CONFIG_DIR`: setup, status `current`, setup again writes nothing, remove gives the file back byte for byte, `crew hook claude Stop` exits 0 in 9 ms without opening the GUI. Setup was NOT run on the real account (the user's opt-in), and must not be until a crew with the `hook` word is the one on PATH (`~/.local/bin/crew`): an older crew opens the GUI for `crew hook`. A test holds `crew hook claude Stop` to exit 0 through the CLI dispatch (mutation: delete the arm). The round trip is by value and key order, not bytes: a file in another layout (compact, four spaces, CRLF) is reprinted in two-space form, and an empty `hooks` table or event list that existed before setup is gone after remove (tested by value with a compact file). Next: B3. **B4 done 2026-12-15** (crew-app `hookagent.rs`: an `Agent` (claude, codex) gives crew's hook lead `crew hook <agent> `, the hooked events, the resume command (`claude --resume <id>`, `codex resume <id>`) and the owner's process name; `skill setup|status|remove --agent codex` writes `~/.agents/skills/crew-panes/SKILL.md` (whatever `CODEX_HOME` says) and `$CODEX_HOME/hooks.json` (else `~/.codex`), `--project` the repo's `.agents/skills` and `.codex/hooks.json`; `crew hook codex SessionStart` prints the context and signs `codex resume <session_id>` for the nearest process named `codex`). Open question 3 closed from Codex's docs (developers.openai.com/codex/hooks, now learn.chatgpt.com/docs/hooks and build-skills), read 2026-12-15: hooks.json has Claude Code's event → groups → hooks shape, `timeout` in seconds; `SessionStart` gets `session_id`, `cwd`, `source`, `model` on stdin and its plain stdout becomes developer context; hooks are on by default (`[features] hooks = false` turns them off) and a new or changed hook is skipped until trusted in `/hooks`, which setup now says (it never edits config.toml or trust). Choice: Codex hooks only `SessionStart`. Its `SessionEnd` exists but its `reason` is always `other`, so a quit cannot be told from a closing pane, and a closing pane must keep the record; when Codex exits the record goes with its owner after the 2 s linger. Session ids are UUIDv7 (seen in this Mac's `~/.codex/session_index.jsonl`), which the built-in codex rule's `<uuid>` takes; a test runs the hook's own codex and claude argv through the shipped rules to a trusted rebuild. Setup's round trip is tested with this Mac's real Codex hooks.json shape (Rex's `/bin/sh -c` group with `statusMessage`). Checked live: `skill setup/status/remove --agent codex` on a scratch copy of this Mac's `~/.codex/hooks.json` (scratch `HOME` and `CODEX_HOME`): setup appends one group after Rex's, status `current`, setup again writes nothing, remove gives the file back byte for byte; and in a dev crew a stand-in `codex` binary (C, runs `printf payload | sh -c 'crew hook codex SessionStart …'` then sleeps) got the context line on stdout and a record `codex resume <v7 id>` that `crew pane resume` shows `trusted`, gone 5 s after the stand-in was killed. Test trap: `crew_hook_is_a_quiet_cli_word_not_a_gui_launch` (B3) runs the real env, so inside a crew pane (`CREW_PANE` set) it waits on stdin; run tests with `< /dev/null`. NOT verified: no Codex is installed here (`which codex` finds nothing), so no Codex has run the hook. Unknown: whether Codex hands `CREW_PANE`/`CREW_SOCKET`/`OSC7577_TOKEN` to hooks (if not, the hook does nothing, harmlessly), whether hooks have a tty (the socket needs none), and the running process's name (`codex` is assumed: the native binary; a node-only launcher would mean no owner, so no report). Known gap, pinned by a test: an npm Codex probably starts a `node` launcher that spawns the native `codex`; that owner's parent is `node`, which A5 calls `wrapped`, so it is not resumed (a Homebrew Codex run from a shell is). A fix would sign for the node launcher when its script is `codex`, but that needs a real install to confirm. First thing to check on a real Codex: whether its `shell_environment_policy` also filters hook env; a filter on names with `TOKEN` would drop `OSC7577_TOKEN`, so the context prints but no report goes. The skills folder was confirmed on this Mac: Rex's Codex skill is `~/.agents/skills/rex` (none in `~/.codex/skills`). Setup was not run on the real `~/.codex` or `~/.agents`. **A7 done 2026-12-16** (crew-term `ptyforeground.rs`: `PtyTerm::foreground_owner()` vets the foreground pid as an owner, `same_process` re-checks a vetted one in one lookup; crew-app `claudesessionfile.rs` find/refresh/sweep, cached on `TermPane.claude_file` by the 1 s poll's sweep loop; the saver and `crew pane resume` use it only for a pane with no record). Not a guess after all: Claude Code's `sessions/<pid>.json` maps the very pid to its session (see the section above). Off by default (`resume.claude_files`), no Settings switch. `TermPane` moved to `termpane.rs` with a `TermPane::new` (pane.rs fell under the line cap). The start-time check is one-sided (a file may be written any time after the process starts). 16 mutations all red, including "a report wins" in refresh, the saver and the cards, and the cached owner having to be the foreground pid (real-pty tests with a `cc`-built stand-in `claude` under `zsh -f -i`; macOS kills a copied `/bin/sleep`, and a symlink runs as `sleep`). Checked live with a REAL Claude Code 2.1.348 in a dev crew (`CLAUDE_CONFIG_DIR=~/.claude` for crew only; the pane's claude ran with it unset, or it shows first-run onboarding): its file appears at start (`startedAt` ~1 s after the OS start), nothing is listed until the first message writes the transcript, then `file ... trusted claude --resume <id>` and `session.toml` got it; `/clear` switched both to the new id within 5 s; `/exit` cleared them. Also checked with a stand-in: a `startedAt` 60 s early finds nothing. The user decided open questions 1 and 4 on 2026-12-06 (see below). Items 3 and 4 of the
 Rex comparison. **This plan needs `docs/plan/pane-control.md`**: stable pane ids
 (step 1), `CREW_PANE` in pane shells (step 2), the `crew pane` verbs (steps 4–6)
 and OSC 7501 (steps 7–9).
@@ -241,22 +241,39 @@ meant to bring back. So there are two files:
 ### A fallback that needs no hook: Claude Code's own session files
 
 If no hook is installed, crew can still restore a Claude Code pane without any
-report:
+report (A7, built 2026-12-16):
 
-- Claude Code keeps each session as `~/.claude/projects/<cwd-slug>/<uuid>.jsonl`.
-- At save time, for a pane whose foreground program is `claude`, crew picks
-  the newest `.jsonl` in that folder's slug directory that was modified while
-  the pane was alive.
-- It then builds a **synthetic record** that goes through the same trust rule.
+- Claude Code 2.1.348 writes `<config>/sessions/<pid>.json` for each running
+  process (`pid`, `sessionId`, `cwd`, `startedAt` in ms, `procStart`, ...;
+  seen on this Mac, where `<config>` is `$CLAUDE_CONFIG_DIR` or `~/.claude`),
+  and keeps each session as `<config>/projects/<cwd-slug>/<uuid>.jsonl`.
+- So this is not a guess. The 1 s poll reads the file named after the pane's
+  **foreground** pid, vetted like an owner (crew's user, below the pane's
+  first process). It uses the file only when its `pid` matches and its
+  `startedAt` is no more than 2 s before the OS start time (an older
+  process's file for a reused pid is ignored; a later one is fine, since
+  Claude Code writes it once it is up, about 1 s after start). It also needs a UUID `sessionId`, an absolute
+  `cwd`, and an existing transcript, since a session with no message cannot
+  be resumed. Two Claude panes in one folder can't swap sessions, and a
+  `/clear` inside Claude Code is followed: checked with a real Claude Code
+  2.1.348, where `/clear` rewrites `sessionId` at once (`startedAt` kept)
+  and the new transcript exists right away.
+- It builds a **synthetic record**, `claude --resume <id>`, judged by the
+  same trust rule with the process's own launch line, so its flags are
+  rebuilt and a wrapper still means no resume.
 
-This is a guess. Two Claude panes in the same folder can swap sessions, so:
-
-- it is **off by default** (`resume.claude_guess = false`)
-- it is marked `guessed` in `crew pane resume`
-- the hook makes it unnecessary
-
-The slug format is Claude Code's internal detail and may change, so a test
-pins it, and the code fails closed.
+It is used only when the pane holds no OSC 7577 record (a report always
+wins). It is **off by default** (`resume.claude_files = false`), because the
+files are Claude Code's internals and the hook makes it unnecessary. It is
+marked `file` (state column) / `from_file` (JSON) in `crew pane resume`. The
+slug rule (every character that is not an ASCII letter or digit becomes `-`)
+is pinned by a test against a folder name seen on this Mac. Very long paths
+get another name, so their transcript is not found and the pane is not
+resumed: the code fails closed. Known gaps: a `claude` started through
+`node` (an npm install) is never found, because the lookup wants the process
+named `claude`, though the trust rule would accept it. A resume saved while
+the switch was on still comes back once after it is turned off (the saved
+argv is judged by the rules, not by the switch).
 
 ## Part B: the agent skill and hook
 
@@ -271,7 +288,7 @@ pins it, and the code fails closed.
 | Agent | Skill | Hook |
 |---|---|---|
 | Claude Code (`--agent claude`) | `~/.claude/skills/crew-panes/SKILL.md` (honours `CLAUDE_CONFIG_DIR`) | `hooks` entries in `~/.claude/settings.json` |
-| Codex (`--agent codex`) | `~/.agents/skills/crew-panes/SKILL.md` | `~/.codex/hooks.json` (honours `CODEX_HOME`); schema to be confirmed (open question 3) |
+| Codex (`--agent codex`) | `~/.agents/skills/crew-panes/SKILL.md` | `~/.codex/hooks.json` (honours `CODEX_HOME`); `SessionStart` only (B4) |
 
 **How the files behave:**
 
@@ -317,28 +334,57 @@ The content, kept short so it costs few tokens:
 
 ### The hook (`crew hook claude <event>`)
 
-One small subcommand. It reads the hook's JSON from stdin and exits 0 at once
-if `$CREW_PANE` is unset, so it's harmless outside crew. When it runs it never
-prints anything except context text, and finishes in under 50 ms.
+One small subcommand. It exits 0 at once if `$CREW_PANE` or `$CREW_SOCKET`
+is unset, so it's harmless outside crew. When it runs it prints nothing
+except context text, and always exits 0.
+
+**As built (B3, 2026-12-15).** Only two events are hooked:
 
 | Claude Code hook | What `crew hook` does |
 |---|---|
-| `SessionStart` | Prints context: "You are in crew pane pane:N (label L, tab T). `crew skill show` lists the pane commands." Reports resume with `argv = claude --resume <session_id>`, signed with `$OSC7577_TOKEN`. The `pid` is the **nearest `claude` ancestor**, not the hook's parent, which may be `/bin/sh` (Rex's own entry runs through `/bin/sh -c`). |
-| `UserPromptSubmit` | `crew status working --app claude-code` |
-| `PostToolUse` | `crew status working --app claude-code`. This moves the pane **out of `blocked`** after you approve a permission. Without it, the pane stays "waiting" until the turn ends. |
-| `Notification` (permission / idle prompt) | `crew status blocked --kind permission --app claude-code --msg <message>` |
-| `Stop` | `crew status done --app claude-code` |
-| `SessionEnd` (user quit with `/exit` or Ctrl+D) | Resume `clear=1`. **Not** sent when the reason is SIGHUP or a closed terminal, per the spec. |
+| `SessionStart` | Prints context: "You are running in crew pane pane:N ($CREW_PANE). Run `crew skill show` …" (no label or tab: that would cost a socket round trip). Signs a resume report, `argv = claude --resume <session_id>`, `cwd` = the payload's `cwd`, with `$OSC7577_TOKEN`. The `pid` is the **nearest ancestor named `claude`**; with none (an npm install shows as `node`) no report is sent, never the parent's pid. |
+| `SessionEnd` | `reason` `prompt_input_exit` or `logout`: a resume `clear=1`. Anything else (`clear`, `resume`, `other`) sends nothing. |
 
-**Unverified Claude Code facts.** These were checked against neither the
-Claude Code docs nor a spike. Confirm them before B3, using the
-claude-code-guide agent and a throwaway hook that logs its stdin:
+**Deviation from the table this plan had:** the status rows (`UserPromptSubmit`
+and `PostToolUse` → working, `Notification` → blocked, `Stop` → done) were
+dropped, and B2's event list shrank to these two. Claude Code 2.1.348 writes
+OSC 7501 itself. A bare `claude` with no crew hooks, in a dev crew pane, went
+idle → working → blocked → done. Its blocked record carried
+`approve Bash: sleep 3; touch …` about 3 s after the prompt. At about 6 s the
+`Notification` hook replaced it with "Claude needs your permission". The
+status hooks were redundant, made the card worse, and cost a process on
+every tool call. Claude Code does **not** send OSC 7577, so the resume pair
+is the hook's whole job.
 
-- the `session_id` field in the `SessionStart` payload
-- the `Notification` subtypes for permission and idle prompts
-- `PostToolUse` firing after an approved tool runs
-- the `SessionEnd` `reason` values
-- whether hooks have a controlling tty
+**Claude Code facts, verified 2026-12-15.** Checked with the hooks reference
+(code.claude.com/docs/en/hooks) and with a hook that logged its stdin in a
+dev crew pane, on Claude Code 2.1.348:
+
+- **`SessionStart` payload.** It has `session_id`, `transcript_path`, `cwd`,
+  `source` (`startup`, `resume`, `clear`, `compact`, `fork`) and `model`.
+  After `/clear`, a new `SessionStart` comes with a new `session_id`. Seen
+  live: the record moved to the new id.
+- **`Notification`.** `notification_type` is `permission_prompt`,
+  `idle_prompt`, `elicitation_dialog` and others. `permission_prompt` comes
+  only after the prompt has waited about 6 s. `idle_prompt` comes about 60 s
+  after `Stop`. `PermissionRequest` fires at once, but it is not needed now.
+- **`PostToolUse`** fires after a tool the user approved runs. Seen live.
+- **`SessionEnd` reasons.** `/exit` gives `prompt_input_exit`, `/clear` gives
+  `clear`, and `kill -HUP` gives `other`. A pane closing or crew quitting
+  sends SIGHUP, so restore keeps the record. After `/exit`, `crew pane resume`
+  was empty within 1 s, which is the clear, not the 2 s linger.
+- **No controlling tty.** The docs say: "command hooks run in their own
+  session without a controlling terminal. The hook process and any child
+  processes can't open `/dev/tty`." The spike showed `tty: not a tty` and
+  `/dev/tty` failing. `crew status` cannot work from a hook.
+- **The hook's parent.** It is `sh -c` when the command has `|| true`, as
+  crew's does. When `sh` execs a bare command, the parent is `claude`
+  itself. Claude's parent was the pane's `/bin/bash` wrapper.
+- **Stdout.** Only `SessionStart` and `UserPromptSubmit` stdout reaches the
+  conversation.
+- **Timing.** `SessionEnd` hooks get 1.5 s by default. The hook takes about
+  20 ms on a debug build: 16 ms of that is process start, plus the socket.
+  The owner-name walk is checked on macOS only.
 
 **What Rex does, as installed on this Mac (2026-12-06).** Rex.app is installed
 here, and `rex skill setup` has been run:
@@ -356,14 +402,19 @@ here, and `rex skill setup` has been run:
   The guide text itself wasn't read. `rex` isn't on `PATH`, and running Rex's
   CLI would start Rex's server.
 
-**Where the hook writes.** It writes escape sequences to `/dev/tty`, so they go
-through the same token-checked OSC path as any program's. Hooks may run without
-a controlling tty (open question 2). If opening `/dev/tty` fails, the hook
-falls back to the crew socket: `PaneStatus{pane: $CREW_PANE, …}` and
-`PaneResume{pane, report}`.
+**Where the hook writes.** Over the crew socket only: `$CREW_SOCKET` as the
+pane exported it, never a path derived from `HOME`, which a program in the
+pane may have changed. The request is
+`Pane{pane: $CREW_PANE, act: Report{seq}}`, and `seq` is the exact
+`ESC ] 7577 ; … ESC \` sequence a program would have written.
 
-- The socket path still verifies the `mac` with the token, so it is no weaker.
-- It is local only: D7 in file 1 keeps it off the relay.
+- The pane checks it with the same code as a written one: `mac` with the
+  pane's token, the time window, and an owner in the pane's tree. So it is
+  no weaker. It never reaches the terminal's parser.
+- A 7501 `?` is refused there, because its answer would go into the
+  program's input.
+- It is local only: the `Pane` op never crosses the relay (D7 in file 1).
+- An older crew answers "does not know"; the hook ignores that and exits 0.
 
 **Token handling.** The hook must never print or log `OSC7577_TOKEN`. The
 spec's "remove it from children" doesn't apply to it, because the hook execs
@@ -381,9 +432,9 @@ nothing.
 | A6 | `/restore` resumes: tried-once, wrapper, fallbacks, reasons | A1, A5, file 1 step 5 |
 | B1 | `crew skill show` guide (from the binary) | file 1 steps 4–6 |
 | B2 | `crew skill setup/status/remove` for Claude Code, settings.json merge | B1 |
-| B3 | `crew hook claude <event>`: context, status, resume report, socket fallback | B2, A3, file 1 step 9 |
+| B3 | `crew hook claude <event>`: context and resume report over the socket (status dropped: Claude Code sends OSC 7501 itself) | B2, A3, file 1 step 9 |
 | B4 | Codex skill + hook | B3, open question 3 |
-| A7 | (optional, off by default) Claude session-file guess | A6 |
+| A7 | (optional, off by default) resume a hookless `claude` from Claude Code's `sessions/<pid>.json` | A6 |
 
 ## Tests that must be able to fail
 
@@ -442,11 +493,11 @@ nothing.
    Crew could keep it (same behaviour as before the restart) or drop it (safer:
    a resumed agent asks again). Recommend **keep**, with a visible Settings
    toggle, because dropping it silently changes how the agent behaves.
-2. Do Claude Code hooks run with a controlling tty, so that writing to
-   `/dev/tty` works? Check with a spike hook before B3. The socket fallback
-   covers the case where they don't.
-3. Codex's `hooks.json` schema and events weren't read. Fetch them before B4,
-   or ship B4 later.
+2. **ANSWERED 2026-12-15: no.** Claude Code hooks run without a
+   controlling tty (docs and spike), so the socket is the hook's only path.
+3. **ANSWERED 2026-12-15 from Codex's docs** (see B4 above). Same shape as
+   Claude Code's; crew hooks `SessionStart` only. Not checked on a running
+   Codex: none is installed here.
 4. **DECIDED 2026-12-06: stay manual** (user: "Okay") until file 3 exists.
    The text below was the question.
    Should `/restore` stay manual, or happen automatically on launch? Crew is

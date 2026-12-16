@@ -27,22 +27,9 @@ pub fn spawn_pane(
     let pty = spawn(shell_primary)
         .or_else(|_| spawn(shell_fallback))
         .with_context(|| format!("tried {shell_primary}, then {shell_fallback}"))?;
-    let input = pty.writer();
     Ok(Pane {
         glide: crate::glide::Glide::default(),
-        content: PaneContent::Terminal(Box::new(TermPane {
-            pty,
-            input,
-            cmd: None,
-            cmd_since: None,
-            tail: Default::default(),
-            read_at: 0,
-            spans: Default::default(),
-            trail: Default::default(),
-            find: None,
-            copy: None,
-            images: Default::default(),
-        })),
+        content: PaneContent::Terminal(Box::new(TermPane::new(pty))),
         grid,
         rect: crate::spawn::PLACEHOLDER_RECT,
         label: None,

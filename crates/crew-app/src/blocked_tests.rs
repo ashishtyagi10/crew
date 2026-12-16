@@ -315,25 +315,15 @@ fn live_pty_claude_style_dialog_autofocuses() {
         writeln!(w, "sh {}", path.display()).unwrap();
         w.flush().unwrap();
     }
-    let input = pty.writer();
     let mut app = CrewApp::default();
     app.panes.push(far(1));
     app.panes.push(Pane {
         born_ms: 2,
         ..crate::testpane::blank(
             PaneContent::Terminal(Box::new(TermPane {
-                pty,
-                input,
                 // The gate needs a running command; procnames names it elsewhere.
                 cmd: Some("sh".into()),
-                cmd_since: None,
-                tail: Default::default(),
-                read_at: 0,
-                spans: Default::default(),
-                trail: Default::default(),
-                find: None,
-                copy: None,
-                images: Default::default(),
+                ..TermPane::new(pty)
             })),
             grid,
         )

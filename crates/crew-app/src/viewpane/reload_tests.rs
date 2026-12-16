@@ -180,6 +180,7 @@ fn editor_pane(born_ms: u64, cmd: Option<&str>) -> Pane {
             trail: Default::default(),
             find: None,
             copy: None,
+            claude_file: None,
             images: Default::default(),
         })),
         grid: FALLBACK_SIZE,

@@ -41,6 +41,7 @@ pub(super) fn app_with(text: &str) -> (CrewApp, Arc<Mutex<Vec<u8>>>) {
             trail: Default::default(),
             find: None,
             copy: None,
+            claude_file: None,
             images: Default::default(),
         })),
         grid,

@@ -73,6 +73,7 @@ pub(crate) fn shell() -> Pane {
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     };
     pane(
