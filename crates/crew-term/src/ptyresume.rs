@@ -185,6 +185,12 @@ impl PtyTerm {
             return;
         }
         let bodies = self.core.take_resume_bodies();
+        self.check_resume(bodies);
+    }
+
+    /// Check `bodies` and keep what passes, as [`Self::take_resume_reports`]
+    /// does for the sniffer's and `accept_report` for the socket's.
+    pub(super) fn check_resume(&mut self, bodies: Vec<Vec<u8>>) {
         let Some(token) = &self.token else { return };
         let Some(root) = self.child.process_id() else {
             return;

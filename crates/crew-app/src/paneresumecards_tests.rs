@@ -4,7 +4,7 @@ use crate::resumeconf::ResumeConfig;
 /// `sh` signing a report for pid `$$` with the pane's token: `argv` and
 /// `cwd` are base64 lists, already encoded.
 #[cfg(unix)]
-fn signer(argv: &str, cwd: &str) -> String {
+pub(crate) fn signer(argv: &str, cwd: &str) -> String {
     format!(
         r#"B="pid=$$:time=$(date +%s):argv={argv}:cwd={cwd}"; M=$(printf '%s:%s' "$B" "$OSC7577_TOKEN" | shasum -a 256 | cut -c1-64); printf '\033]7577;%s:mac=%s\033\\' "$B" "$M""#
     )
@@ -122,6 +122,7 @@ fn the_cli_asks_for_one_pane_and_prints_its_records() {
         trusted: true,
         untrusted_reason: None,
         run: vec!["nvim".into(), "-S".into(), "a b.vim".into()],
+        from_file: false,
     };
     let reply = |records| Reply::Resume {
         pane: "pane:4".into(),
@@ -142,4 +143,22 @@ fn the_cli_asks_for_one_pane_and_prints_its_records() {
     assert!(json.contains(r#""owner":7"#) && json.contains(r#""pane":"pane:4""#));
     assert!(json.contains(r#""trusted":true"#) && json.contains(r#""rule":"vim""#));
     assert!(json.contains(r#""warnings":["resume.trust.x: an empty command"]"#));
+}
+
+/// A session read from Claude Code's files says so in the state column.
+#[test]
+fn a_session_from_claude_s_files_shows_as_file() {
+    let card = ResumeCard {
+        owner: 7,
+        program: "claude".into(),
+        argv: vec!["claude".into(), "--resume".into(), "u".into()],
+        trusted: true,
+        run: vec!["claude".into(), "--resume".into(), "u".into()],
+        from_file: true,
+        ..ResumeCard::default()
+    };
+    assert_eq!(
+        lines(&[card]),
+        "7\tfile\t-\tclaude --resume u\ttrusted\tclaude --resume u\n"
+    );
 }

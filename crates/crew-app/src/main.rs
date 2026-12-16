@@ -489,6 +489,7 @@ mod statuscli;
 mod termfind;
 mod termfindkeys;
 mod termfindview;
+mod termpane;
 mod todoauto;
 mod todoautorun;
 mod todocli;
@@ -734,8 +735,13 @@ mod termfindshot_tests;
 mod testpane;
 // Only a Windows PowerShell pane starts oh-my-posh (a Mac zsh brings its own
 // prompt); the tests run everywhere.
+mod claudesessionfile;
 mod closeguard;
 mod focuspush;
+mod hookagent;
+mod hookclaude;
+mod hookcli;
+mod hookowner;
 mod inboxclick;
 mod inboxglance;
 mod inboxsmith;
@@ -812,6 +818,16 @@ mod shotgpu_tests;
 #[cfg(test)]
 #[path = "sidebarshot_tests.rs"]
 mod sidebarshot_tests;
+mod skillchange;
+mod skillcli;
+mod skilldiff;
+mod skillfiles;
+mod skillhooks;
+mod skillhookstate;
+mod skilljson;
+mod skillsetup;
+mod skillstub;
+mod skilltarget;
 mod smoothlvl;
 mod spark;
 mod spawn;
@@ -994,6 +1010,9 @@ usage:
   crew exec \"<prompt>\"  one headless run: answer on stdout (--yes allows edits)
   crew todo                the /todo list: list, add, done, undone (crew todo help)
   crew status STATE [MSG]  tell this terminal what its program is doing (OSC 7501)
+  crew skill show          print the guide crew gives agents in its panes
+  crew skill setup         install that guide as a Claude Code skill, with crew's hooks
+                           (--agent codex: as a Codex skill)
   crew daemon run          run the resident daemon (crew daemon status to check)
   crew ledger              print what crew did (--limit N)
   crew install-app         add the OS app-menu entry (--remove deletes it)

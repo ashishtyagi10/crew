@@ -122,3 +122,33 @@ fn resume_off_runs_nothing_even_a_trusted_record() {
     let off = judge_if(false, &rules, &ask, &host());
     assert_eq!((off.rule, off.run), (None, Err(Reason::ResumeOff)));
 }
+
+/// What `crew hook` reports for each agent must be what the built-in rule
+/// trusts, or the hook does nothing. Codex's session ids are UUIDv7.
+#[test]
+fn the_hooks_own_reports_are_trusted_by_the_shipped_rules() {
+    use crate::hookagent::Agent;
+    let v7 = "019c2602-26ca-7ea2-aa86-a30784c7c342";
+    let mut codex = launch(&["codex", "--model", "o3"]);
+    codex.name = "codex".into();
+    codex.exe = Some("/opt/homebrew/bin/codex".into());
+    let argv = Agent::Codex.resume_argv(v7);
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    let j = judge_with(&ResumeConfig::default(), &words, &codex);
+    assert_eq!(j.rule.as_deref(), Some("codex"));
+    // A rule without `flags` never reads the start line.
+    assert_eq!(j.run, Ok(s(&["codex", "resume", v7])));
+    // Known gap (plan B4): an npm Codex's native binary runs under a node
+    // launcher, which counts as a wrapper, so it is not resumed.
+    codex.parent = Some("node".into());
+    assert_eq!(
+        judge_with(&ResumeConfig::default(), &words, &codex).run,
+        Err(Reason::Wrapped)
+    );
+    let argv = Agent::Claude.resume_argv(v7);
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    assert_eq!(
+        run(&words, &launch(&["claude", "--model", "opus"])),
+        Ok(s(&["claude", "--resume", v7, "--model", "opus"]))
+    );
+}

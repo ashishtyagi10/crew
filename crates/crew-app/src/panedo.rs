@@ -71,6 +71,11 @@ impl CrewApp {
                 write(t, &bytes, id)
             }
             PaneAct::Capture { what, unwrap } => capture(t, what, unwrap, id),
+            // Not someone coming back to the pane: no acknowledge.
+            PaneAct::Report { seq } => match t.pty.accept_report(&seq) {
+                Ok(()) => Reply::Done { pane: id },
+                Err(why) => failed(format!("{id}: {why}")),
+            },
             PaneAct::Run(_)
             | PaneAct::Wait
             | PaneAct::Label { .. }

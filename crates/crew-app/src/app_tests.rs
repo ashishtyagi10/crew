@@ -429,6 +429,7 @@ fn typing_clears_a_terminal_selection() {
             trail: Default::default(),
             find: None,
             copy: None,
+            claude_file: None,
             images: Default::default(),
         })),
         grid: GridSize { cols: 40, rows: 10 },

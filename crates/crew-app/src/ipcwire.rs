@@ -117,7 +117,19 @@ pub(crate) enum Miss {
 
 /// Send one request to the socket at `path` and read the one-line reply.
 pub(crate) fn call(path: &Path, req: &Request) -> Result<Reply, Miss> {
+    call_within(path, req, None)
+}
+
+/// [`call`], giving up on the reply after `wait` (`None`: no limit). A
+/// named pipe ignores it: there [`crate::ipc::IpcStream::set_read_timeout`]
+/// is a no-op.
+pub(crate) fn call_within(
+    path: &Path,
+    req: &Request,
+    wait: Option<std::time::Duration>,
+) -> Result<Reply, Miss> {
     let mut stream = crate::ipc::IpcStream::connect(path).map_err(|_| Miss::NotRunning)?;
+    let _ = stream.set_read_timeout(wait);
     let json = serde_json::to_string(req).map_err(|_| Miss::NoReply)?;
     let sent = stream
         .write_all(json.as_bytes())

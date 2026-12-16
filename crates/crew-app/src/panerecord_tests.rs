@@ -29,6 +29,7 @@ pub(crate) fn live_as(program: &str, argv: &[String], ready: impl Fn(&TermPane) 
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     };
     let deadline = Instant::now() + Duration::from_secs(5);

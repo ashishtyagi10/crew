@@ -121,6 +121,7 @@ fn a_shells_text_is_its_screen() {
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     }));
     let mut a = CrewApp::default();

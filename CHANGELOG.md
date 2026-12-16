@@ -8,6 +8,20 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.41
+
+**Agents learn crew's panes; Claude sessions return on /restore.**
+
+Agents:
+- `crew skill show` prints a short guide for an agent running in a pane: which pane it is in, recipes for running tests beside it and reading the result, a hidden dev server, reading another pane or typing into a REPL, and etiquette (close only what you opened, never take the focus). The guide is built into crew, so an update changes it without reinstalling anything.
+- `crew skill setup` installs that guide as Claude Code's `crew-panes` skill and adds crew's hooks to Claude Code's settings. Every other setting keeps its value and order, and `crew skill remove` takes crew's parts out again. `crew skill status` says whether each part is current, outdated, missing or someone else's. `--project` installs into this repo instead, `--dry-run` shows the change without writing it, and nothing is installed unless you run setup.
+- `--agent codex` installs the same guide as a skill for Codex, plus a hook that runs when a Codex session starts and asks crew to resume it with `codex resume`. This follows Codex's documentation: no real Codex has run the hook yet, and a Codex installed through npm is probably not resumed.
+
+Sessions:
+- With the hooks installed, a Claude Code session in a pane tells crew how to resume it, so `/restore` brings it back with `claude --resume`. `/clear` moves this to the new session, `/exit` forgets it, and closing the pane or quitting crew keeps it.
+- Without the hooks, a new setting, `claude_files` in the `[resume]` section (off by default), lets crew find a running Claude's session from Claude Code's own files instead. It needs a session with at least one message, and the command still goes through the same trust rules.
+- `crew pane resume` marks a session found that way as `file`.
+
 ## 0.30.40
 
 **/restore can bring panes back running their programs.**

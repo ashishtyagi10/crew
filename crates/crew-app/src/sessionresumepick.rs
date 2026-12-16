@@ -13,7 +13,8 @@ use std::hash::{Hash, Hasher};
 use crew_term::PtyTerm;
 
 use crate::app::CrewApp;
-use crate::pane::{Pane, PaneContent};
+use crate::claudesessionfile::FileResume;
+use crate::pane::{Pane, PaneContent, TermPane};
 use crate::resumepath::Host;
 use crate::resumerule::Rule;
 use crate::resumetrust::{judge_if, Ask, Reason};
@@ -77,9 +78,39 @@ pub(crate) fn candidates(pty: &PtyTerm, enabled: bool, rules: &[Rule], host: &Ho
         .collect()
 }
 
-/// Whether `p` is a terminal holding any record.
+/// The session Claude Code's own files name for a pane's foreground
+/// `claude` (resume plan A7), judged as a report of `claude --resume <id>`
+/// from that process would be.
+pub(crate) fn file_cand(f: &FileResume, enabled: bool, rules: &[Rule], host: &Host) -> Cand {
+    let asked = f.asked();
+    let ask = Ask {
+        argv: &asked,
+        cwd: Some(&f.cwd),
+        launch: Some(&f.owner.launch),
+    };
+    let j = judge_if(enabled, rules, &ask, host);
+    Cand {
+        order: order(Some(f.owner.start), f.owner.launch.first, f.owner.pid),
+        rule: j.rule,
+        run: j.run,
+        asked,
+        cwd: Some(f.cwd.clone()),
+    }
+}
+
+/// A pane's candidates: its records, else the session Claude Code's files
+/// name (only ever set for a pane with no record).
+fn pane_cands(t: &TermPane, enabled: bool, rules: &[Rule], host: &Host) -> Vec<Cand> {
+    match &t.claude_file {
+        Some(f) if t.pty.resume_records().is_empty() => vec![file_cand(f, enabled, rules, host)],
+        _ => candidates(&t.pty, enabled, rules, host),
+    }
+}
+
+/// Whether `p` is a terminal holding any record, or a found Claude session.
 fn holds(p: &Pane) -> bool {
-    matches!(&p.content, PaneContent::Terminal(t) if !t.pty.resume_records().is_empty())
+    matches!(&p.content, PaneContent::Terminal(t)
+        if !t.pty.resume_records().is_empty() || t.claude_file.is_some())
 }
 
 /// What a save would record about `p`'s resume state, hashed for the
@@ -90,6 +121,9 @@ pub(crate) fn signature(app: &CrewApp, p: &Pane, h: &mut impl Hasher) {
     if let PaneContent::Terminal(t) = &p.content {
         for r in t.pty.resume_records() {
             (r.pid, &r.argv, &r.cwd).hash(h);
+        }
+        if let Some(f) = &t.claude_file {
+            (f.owner.pid, f.owner.start, &f.id, &f.cwd).hash(h);
         }
         app.resumed
             .iter()
@@ -114,7 +148,7 @@ impl CrewApp {
                 let PaneContent::Terminal(t) = &p.content else {
                     return None;
                 };
-                let mut sr = choose(candidates(&t.pty, cfg.enabled, &rules, &host))?;
+                let mut sr = choose(pane_cands(t, cfg.enabled, &rules, &host))?;
                 sr.tried = self.resumed_again(p.uid, &sr.argv);
                 Some(sr)
             })

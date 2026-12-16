@@ -91,6 +91,7 @@ fn a_shell_is_remembered_by_its_tracked_directory() {
         trail: Default::default(),
         find: None,
         copy: None,
+        claude_file: None,
         images: Default::default(),
     })));
     assert_eq!(saved_for(&p), None, "no tracked directory, nothing to say");

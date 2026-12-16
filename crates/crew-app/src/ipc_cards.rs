@@ -93,6 +93,10 @@ pub struct ResumeCard {
     /// What would run, rebuilt from the rule; empty when untrusted.
     #[serde(default)]
     pub run: Vec<String>,
+    /// No report: crew read the session from Claude Code's own files
+    /// (`resume.claude_files`, plan A7).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_file: bool,
 }
 
 /// One session in a [`Reply::Sessions`] listing.

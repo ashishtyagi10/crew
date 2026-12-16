@@ -1,8 +1,7 @@
-use std::io::Write;
 use std::path::Path;
 
 use crew_render::CellView;
-use crew_term::{GridSize, PtyTerm, TermModel};
+use crew_term::{GridSize, TermModel};
 
 use crate::chat::ChatPane;
 use crate::dashpane::DashPane;
@@ -13,38 +12,10 @@ pub use crate::panespawn::spawn_pane;
 use crate::session::to_cellviews;
 use crate::settingspane::SettingsPane;
 use crate::swarmpane::SwarmPane;
+pub use crate::termpane::TermPane;
 use crate::todopane::TodoPane;
 use crate::usagepane::UsagePane;
 use crate::viewpane::ViewPane;
-
-/// Raw terminal pane: owns its PTY and writer.
-pub struct TermPane {
-    pub pty: PtyTerm,
-    pub input: Box<dyn Write + Send>,
-    /// The foreground command (e.g. `claude`), shown beside the directory in
-    /// the title; `None` when idle. Refreshed ~1×/s by `poll_panes`.
-    pub cmd: Option<String>,
-    /// When `cmd` started — gates "command finished" on a minimum runtime.
-    pub cmd_since: Option<std::time::Instant>,
-    /// The blocked-on-a-human detector: tail stability plus the last
-    /// prompt-match verdict, stepped ~1×/s by [`crate::blocked::observe`].
-    pub tail: crate::blocked::TailWatch,
-    /// Lines this buffer held when you last read it — [`crate::unread`]'s
-    /// boundary and the card's `N new` base. Follows the tail while focused
-    /// at the live bottom, stamped when you type or scroll back down.
-    pub read_at: usize,
-    /// Each command's output span ([`crate::cmdspan`]), for `/out`.
-    pub spans: crate::cmdspan::Spans,
-    /// Pictures this pane's program asked to show ([`crate::termimg`]).
-    pub(crate) images: crate::termimg::TermImages,
-    /// The caret's fading streak ([`crate::cursortrail`]), fed only while
-    /// focused, so an unfocused program moving its cursor costs no frame.
-    pub(crate) trail: crate::cursortrail::Trail,
-    /// The Cmd+F find bar, while open ([`crate::termfind`]).
-    pub(crate) find: Option<crate::termfind::TermFind>,
-    /// Copy mode (vi keys, a caret, `y`), while on ([`crate::copymode`]).
-    pub(crate) copy: Option<crate::copymode::CopyMode>,
-}
 
 /// Discriminated union of pane kinds. A handful of instances exist at once
 /// (one per tile), so the size spread between variants is not worth the

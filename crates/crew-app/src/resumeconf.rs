@@ -31,6 +31,12 @@ pub struct ResumeConfig {
     /// Off: only the rules written here count, no built-in one.
     #[serde(default = "yes")]
     pub defaults: bool,
+    /// On: a `claude` that sent no report is resumed from Claude Code's
+    /// own session files (`crate::claudesessionfile`). Off by default:
+    /// those files are Claude Code's internals, and the hook
+    /// (`crew skill setup`) makes this unnecessary.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub claude_files: bool,
     /// Rules by name, and changes to built-in ones, kept as written: a
     /// table of the wrong shape is a rule left out with a warning, never a
     /// config that fails to load, and the next save writes it back as is.
@@ -43,6 +49,7 @@ impl Default for ResumeConfig {
         Self {
             enabled: true,
             defaults: true,
+            claude_files: false,
             trust: BTreeMap::new(),
         }
     }
