@@ -155,8 +155,6 @@ dependencies = [
 [[package]]
 name = "alacritty_terminal"
 version = "0.26.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bda177466b9524d59f1b12f0dd30b68696788e9992a7e959021c4a0ed96fcf59"
 dependencies = [
  "base64",
  "bitflags 2.11.0",
@@ -1091,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "crew-app"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -1141,7 +1139,7 @@ dependencies = [
 
 [[package]]
 name = "crew-hive"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "anyhow",
  "base64",
@@ -1156,7 +1154,7 @@ dependencies = [
 
 [[package]]
 name = "crew-lsp"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "crew-hive",
  "dirs",
@@ -1167,7 +1165,7 @@ dependencies = [
 
 [[package]]
 name = "crew-plugin"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "anyhow",
  "crew-hive",
@@ -1185,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "crew-render"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "anyhow",
  "crew-theme",
@@ -1201,7 +1199,7 @@ dependencies = [
 
 [[package]]
 name = "crew-term"
-version = "0.30.41"
+version = "0.30.42"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
@@ -1216,7 +1214,7 @@ dependencies = [
 
 [[package]]
 name = "crew-theme"
-version = "0.30.41"
+version = "0.30.42"
 
 [[package]]
 name = "crossbeam-deque"

@@ -11,7 +11,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.30.41"
+version = "0.30.42"
 edition = "2021"
 authors = ["crew contributors"]
 license = "MIT OR Apache-2.0"
@@ -103,8 +103,15 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #      and broke the card strokes on it. Guarded in gridbase_tests.rs.
 # 7)   Cargo.toml + cache.rs + text_render.rs moved to wgpu 30 (0.11 is a
 #      wgpu 29 crate): Some(vertex layout), get_mapped_range_mut's Result.
+# Vendored alacritty_terminal 0.26.0 patch (pane server, docs/plan/pane-server.md):
+# one block at the end of src/term/mod.rs adds read-only getters on Term:
+# inactive_grid, scroll_region, tab_stops, active_charset, title_stack,
+# keyboard_mode_stacks. A snapshot needs them to write the terminal back out
+# as VT bytes. No behaviour change. Upgrading must re-apply the block; guarded
+# by vendored_alacritty_getters_are_applied in crew-term.
 [patch.crates-io]
 glyphon = { path = "vendor/glyphon" }
+alacritty_terminal = { path = "vendor/alacritty_terminal" }
 
 [profile.dev]
 # File and line in panics and backtraces is all the tests and the gate need;
