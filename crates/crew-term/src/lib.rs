@@ -56,3 +56,6 @@ pub use schemenotify::scheme_report;
 pub use shellint::set_enabled as set_shell_integration;
 pub use sixel::{decode as decode_sixel, size as sixel_size};
 pub use wipescan::ImageWipe;
+#[cfg(test)]
+#[path = "vendorpatch_tests.rs"]
+mod vendorpatch_tests;

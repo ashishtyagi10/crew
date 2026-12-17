@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); go/no-go is with the user. The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -251,6 +251,44 @@ passed.
 - vendor and patch `alacritty_terminal` (a pin that has to be re-applied on
   each alacritty upgrade)
 - pick (c)(i), (ii) or (iii)
+
+**Decided 2026-12-16 (user: "yes patch alacritty_terminal", "cap it"):**
+- crew vendors `alacritty_terminal` 0.26.0 with the read-only getters, as
+  it vendors glyphon. Every alacritty upgrade re-applies them, and a guard
+  test fails if they are missing.
+- The attach snapshot is capped, choice (c)(i): only the newest scrollback
+  that fits is sent, cut at whole lines. The screen, the alt screen and the
+  modes are never trimmed. The trimmed line count travels on the
+  `Snapshot` frame, not as a line in the grid.
+- **The cap is set by the time budget, not 20 MB.** Feeding costs about
+  30 ms per MB in both measured cases (3.7 MB in 116 ms, 111 MB in 3.0 s),
+  so 20 MB would take about 0.6 s. 150 ms allows about 4–5 MB. Step 2 sets
+  the exact figure from a measurement and asserts it on the worst-case
+  stream.
+
+### Phase 1 steps
+
+One branch each, merged untagged.
+
+1. **Vendor alacritty_terminal.** Only the crate and its getters, with no
+   behaviour change. A guard test checks that the getters exist, and
+   `cargo tree -i alacritty_terminal` resolves to `vendor/`.
+2. **The serialiser and the cap.** `modelsnap*` moves from the spike into
+   crew-term with its round-trip tests un-ignored on the synthetic
+   streams. The pty recordings stay local, because they hold a home path
+   and an account. A cap test checks that the rebuilt history is exactly
+   the newest lines.
+3. **`daemon/ptyhost.rs` and the attach stream.** The hosted `PtyTerm`, the
+   binary frames, a per-client queue capped by bytes that sends a
+   `Snapshot` when a client falls behind, and the hijack guard. A headless
+   integration test detaches a client, attaches a new one, and finds the
+   same pid and an identical screen.
+4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
+   attach stream. The GUI core's replies are discarded, and side-channels
+   come from server frames. This is behind `pane_server`, off by default.
+5. **Autostart and the live check.** The GUI starts `crewd` when nothing
+   answers. The `verify` skill quits and relaunches crew, and the shell's
+   `$$` and its screen are unchanged.
 
 ## Design (option A)
 

@@ -8,6 +8,14 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.42
+
+**Groundwork for panes that outlive the app; no visible change.**
+
+Under the hood:
+- Crew now carries its own copy of the terminal engine it uses, with a few added read-only hooks. They let crew read the rest of a terminal's state: the alternate screen, scroll region, tab stops, character set, title stack and keyboard modes. Nothing behaves differently.
+- This is the first step towards panes whose shells and agents keep running when crew quits, crashes or restarts, and that come back with their screens and scrollback when it opens again. That feature is not in this release.
+
 ## 0.30.41
 
 **Agents learn crew's panes; Claude sessions return on /restore.**
