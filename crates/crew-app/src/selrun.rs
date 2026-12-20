@@ -80,7 +80,7 @@ impl CrewApp {
         // terminal. Dropping it here once let the same drag pick the card up
         // (`card_press` takes a press that armed no drag) and swap panes.
         // A jitter inside the word still selects just the word.
-        self.drag = Some(crate::select::Drag::widened(i, (col, row)));
+        self.drag = Some(crate::select::Drag::widened(i, (col, row), line));
         let Some(pane) = self.panes.get_mut(i) else {
             return;
         };

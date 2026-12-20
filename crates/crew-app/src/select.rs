@@ -24,17 +24,21 @@ pub(crate) struct Drag {
     /// line is already selected, so a move carries its far end and the
     /// model's selection type snaps both ends to whole words or lines.
     widened: bool,
+    /// Whole lines (a triple click) rather than words. Terminals keep it in
+    /// alacritty's selection type; the other panes read it here.
+    line: bool,
 }
 
 impl Drag {
     /// The drag a double/triple click leaves armed on pane `pane`.
-    pub(crate) fn widened(pane: usize, anchor: (u16, u16)) -> Self {
+    pub(crate) fn widened(pane: usize, anchor: (u16, u16), line: bool) -> Self {
         Self {
             pane,
             anchor,
             moved: false,
             block: false,
             widened: true,
+            line,
         }
     }
 }
@@ -74,6 +78,7 @@ impl CrewApp {
                 moved: false,
                 block,
                 widened: false,
+                line: false,
             });
         }
         focused
@@ -93,17 +98,24 @@ impl CrewApp {
             return;
         }
         let first = !drag.moved;
-        let content = self.panes.get_mut(drag.pane).map(|p| &mut p.content);
-        if drag.widened && !matches!(content, Some(PaneContent::Terminal(_))) {
-            // A transcript's grid selection cannot snap to words yet: the
-            // word stays as the double click took it.
+        let Some(p) = self.panes.get_mut(drag.pane) else {
             return;
-        }
-        if let Some(PaneContent::Terminal(t)) = content {
+        };
+        if let PaneContent::Terminal(t) = &mut p.content {
             if first && !drag.widened {
                 t.pty.sel_start(drag.anchor.0, drag.anchor.1, drag.block);
             }
             t.pty.sel_update(col, row);
+        } else if drag.widened {
+            // Snap both ends to whole words (lines), as the terminal does.
+            // A double click on blank selected nothing and stays inert.
+            let cells = p.cells(false);
+            let Some(sel) =
+                crate::gridwiden::widen(&cells, drag.pane, drag.anchor, (col, row), drag.line)
+            else {
+                return;
+            };
+            self.cell_sel = Some(sel);
         } else {
             // Non-terminal pane: track a generic grid selection it can render.
             self.cell_sel = Some(CellSel {

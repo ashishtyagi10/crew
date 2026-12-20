@@ -122,6 +122,16 @@ smith row, not driven live). Measured by pure `stage.rs` tests + mutants, read-o
 rdactd (fields resolve: PR refs include MERGED ones; `projectItems[].status.name`). Rows: none on
 screen; one Info log line per step. No writes to real GitHub this round.
 
+**Round 7 (ui): a drag after a double/triple click widens by word/line in every pane.** Round 4
+did it for terminals; chat, Far, settings and the other grid-selected panes kept the double
+click's word and ignored the drag (`select.rs` returned early). Now the drag carries the mode
+(word or line) and the selection is the union of the origin word/line (recomputed from
+`drag.anchor` each move, so it never drifts) and the word/line under the pointer, anchored
+inside the origin (`keeps()` reads the anchor for an inbox's card). A pointer on a separator or
+blank takes the bare cell; a double click on blank stays inert. Pure span maths in a new
+`gridwiden.rs`. Measured by pure tests and app-level tests on a Far pane through `build_frame()`
+cells; mutants. Rows: none on screen (the wash exists), no shot needed.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
