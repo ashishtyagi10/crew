@@ -75,9 +75,12 @@ impl CrewApp {
     /// and line selections; every other pane kind through [`crate::gridsel`],
     /// so the gesture means the same thing on a transcript as on a shell.
     fn select_run(&mut self, i: usize, (col, row): (u16, u16), line: bool) {
-        // The widened selection replaces the armed drag: a hand that jitters
-        // one cell after a double click must not wipe the word it just took.
-        self.drag = None;
+        // The drag stays armed, now carrying the word or line: holding the
+        // button and moving widens by whole words (lines), as in every
+        // terminal. Dropping it here once let the same drag pick the card up
+        // (`card_press` takes a press that armed no drag) and swap panes.
+        // A jitter inside the word still selects just the word.
+        self.drag = Some(crate::select::Drag::widened(i, (col, row)));
         let Some(pane) = self.panes.get_mut(i) else {
             return;
         };
@@ -113,3 +116,7 @@ impl CrewApp {
 #[cfg(test)]
 #[path = "selrun_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "selwiden_tests.rs"]
+mod widen_tests;

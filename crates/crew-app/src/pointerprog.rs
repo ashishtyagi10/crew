@@ -54,4 +54,4 @@ mod tests;
 
 #[cfg(test)]
 #[path = "pointerprog_app_tests.rs"]
-mod app_tests;
+pub(crate) mod app_tests;

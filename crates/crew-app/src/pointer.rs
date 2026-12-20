@@ -158,7 +158,7 @@ impl CrewApp {
 }
 
 #[path = "pointerprog.rs"]
-mod prog;
+pub(crate) mod prog;
 
 #[cfg(test)]
 #[path = "pointer_tests.rs"]
