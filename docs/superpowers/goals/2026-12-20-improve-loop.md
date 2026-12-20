@@ -54,8 +54,9 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 2. ~~Drag after a double/triple click extends by word/line~~ terminals round 4, every other pane
    round 7. Left: a triple click in an inbox anchors at the row's first glyph, which can pick the
    wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
-3. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
-4. Per-pane font zoom (iTerm2, kitty). M–L.
+3. Secure-input lock badge on the pane (Ghostty) + an off switch if anyone asks. S.
+4. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
+5. Per-pane font zoom (iTerm2, kitty). M–L.
 
 ## Design notes
 
@@ -132,6 +133,17 @@ blank takes the bare cell; a double click on blank stays inert. Pure span maths 
 `gridwiden.rs`. Measured by pure tests and app-level tests on a Far pane through `build_frame()`
 cells; mutants. Rows: none on screen (the wash exists), no shot needed.
 
+**Round 8 (crew): a password prompt turns on Secure Keyboard Entry.** `sudo`, `ssh` and `read -s`
+turn the tty's echo off and read a line: until now crew let every app with an event tap (any
+keylogger, a text expander) read that password as it was typed. Now, while crew's window has
+focus and the focused pane's pty reads a line with echo off (termios `ICANON` on, `ECHO` off —
+a shell's line editor runs with both off, so a prompt never counts), crew holds macOS secure
+event input (`EnableSecureEventInput`, Carbon); the next frame or blur that sees it gone lets it
+go, edges only, so the counted calls stay balanced. Checked every poll tick (16 ms) on the focused pane
+(one `tcgetattr`). Measured by a real `/bin/sh` pane (`stty -echo; sleep` reads true, a plain
+`sleep` false) and pure edge tests. Rows: none on screen this round (Ghostty's lock badge is a
+backlog row); no log line (crew-app has no logger). (Ghostty `macos-auto-secure-input`, iTerm2, Terminal.app.)
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -147,6 +159,8 @@ cells; mutants. Rows: none on screen (the wash exists), no shot needed.
 | 6 | smith (user's ask) | 0dfdc16c | A todo's issue says where the work is: in progress, in review (labels; boards next) (unreleased) | an agent-run todo's issue showed nothing until it closed → each pass's existing `gh issue view` (widened: linked PRs, labels, board items) steps an open issue to `in progress` (run) or `in review` (a PR that closes it), forward only, past the stage crew last set (`TodoIssue.stage`); a label/board Status that already says it is recorded, not written; issues on a board untouched; a token with no `read:project` falls back to the old view (stage off, sync unchanged — the Sonnet review's catch). 7 pure tests; 4 mutants red (stored-stage guard, PR test, board guard, shown check). Gate 9702 passed / 0 failed, 0 warnings, re-run after the last edit (the fallback). Read-only gh probes on rdactd: #848 prs=1, #757 board ["Done"]. Label create/edit NOT driven live (no writes to real GitHub in an unattended round) |
 
 | 7 | ui | a9fc167c, 70c9e598 | A drag after a double/triple click widens by word/line in every pane (unreleased) | chat/Far/settings panes kept the double click's word and ignored the drag (`select.rs` returned early) → each move selects the origin word/line (recomputed from the press cell) joined with the one under the pointer, anchor inside the origin; a separator/blank takes the bare cell; a blank origin stays inert. 8 pure tests + 5 app tests on a Far pane through `build_frame()` cells (copied text = washed glyphs); 4 mutants red (inert return 3/12, backward lo/hi 4/12, bare-cell origin 9/12, scroll drop 1/1). A Sonnet review caught 2: a same-cell move rebuilt the transcript's cells (now skipped via `Drag.at`) and a wheel mid-drag widened from stale coords (the drag now ends). Gate 9715 passed / 0 failed, 0 warnings, after the last edit. Nothing new drawn, so no shot; the live drag was NOT driven (screencapture denied), the hit path is proven in-process. Far-pane app tests unix-gated (70c9e598: they spawn `/bin/sh`) |
+
+| 8 | crew | MERGESHA | A password prompt turns on Secure Keyboard Entry (macOS) (unreleased) | `sudo`/`ssh`/`read -s` passwords typed into crew were readable by any app's key event tap → while crew is focused and the focused pane's pty reads a line with echo off (`ICANON` on, `ECHO` off; zle/readline prompts have both off, so never), crew holds `EnableSecureEventInput`; edges only (balanced), blur lets go. Checked each 16 ms poll tick (the Sonnet review's catch: `read -s -p` prints before echo goes off, so a frame-only check was one key late). 2 crew-term tests (real `/bin/sh`: `sleep` false, `stty -echo; sleep` true) + 2 app tests (edge calls `[on, off, on, off]` through blur/focus/end); 4 mutants red. Gate 9719 passed / 0 failed, 0 warnings, after the last edit. The Carbon call itself NOT driven live (tests count calls; no way to read another process's secure-input state unattended) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -174,3 +188,9 @@ these paragraphs are the house-voice draft for it.)
   word you clicked stays whole whichever way you go, and a wheel scroll mid-drag ends the drag
   instead of selecting whatever scrolled under it. It costs nothing until you drag. (iTerm2,
   Alacritty, kitty, Terminal.app.)
+- Type a password into `sudo`, `ssh` or `read -s` in a crew pane on macOS and crew now turns on
+  Secure Keyboard Entry for as long as the prompt waits, so no other app's key event tap can read
+  it; it lets go when the prompt ends or crew loses focus, so other apps' hotkeys keep working.
+  The cue is the pty itself (a line read with echo off), so a shell's own prompt never counts.
+  It costs one `tcgetattr` on the focused pane per 16 ms poll tick and nothing on screen. (Ghostty's
+  `macos-auto-secure-input`; Terminal.app's and iTerm2's Secure Keyboard Entry.)
