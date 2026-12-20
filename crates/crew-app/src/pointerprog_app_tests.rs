@@ -9,7 +9,7 @@ use winit::window::CursorIcon;
 
 const CELL: (f32, f32) = (8.0, 17.0);
 
-fn term_pane(dir: Option<std::path::PathBuf>) -> Pane {
+pub(crate) fn term_pane(dir: Option<std::path::PathBuf>) -> Pane {
     let grid = GridSize { cols: 40, rows: 8 };
     let pty = PtyTerm::spawn_in(grid, "/bin/sh", &[], Some(&std::env::temp_dir())).unwrap();
     let input = pty.writer();
@@ -51,7 +51,7 @@ fn term_pane(dir: Option<std::path::PathBuf>) -> Pane {
 }
 
 /// `n` terminal panes laid out on a 1280×720 window, sized by one frame.
-fn app_with(panes: Vec<Pane>, zoomed: bool, focused: usize) -> CrewApp {
+pub(crate) fn app_with(panes: Vec<Pane>, zoomed: bool, focused: usize) -> CrewApp {
     let mut app = CrewApp {
         geo_override: Some((CELL.0, CELL.1, 1280.0, 720.0, 1.0)),
         ..Default::default()
@@ -67,7 +67,7 @@ fn app_with(panes: Vec<Pane>, zoomed: bool, focused: usize) -> CrewApp {
     app
 }
 
-fn feed(app: &mut CrewApp, pane: usize, bytes: &[u8]) {
+pub(crate) fn feed(app: &mut CrewApp, pane: usize, bytes: &[u8]) {
     if let PaneContent::Terminal(t) = &mut app.panes[pane].content {
         t.pty.feed(bytes);
     }
@@ -75,7 +75,7 @@ fn feed(app: &mut CrewApp, pane: usize, bytes: &[u8]) {
 
 /// The centre of content cell `(row, col)` of the pane whose row shows
 /// `marker`, where the built frame actually drew it.
-fn drawn_cell(app: &mut CrewApp, marker: &str, (row, col): (u16, u16)) -> (f32, f32) {
+pub(crate) fn drawn_cell(app: &mut CrewApp, marker: &str, (row, col): (u16, u16)) -> (f32, f32) {
     let scenes = app.build_frame();
     let s = scenes
         .iter()

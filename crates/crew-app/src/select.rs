@@ -20,6 +20,23 @@ pub(crate) struct Drag {
     /// The OSC 22 pointer code (`pointer`'s `prog`) reads it: a drag in progress keeps the I-beam.
     pub(crate) moved: bool,
     block: bool,
+    /// Armed by a double or triple click ([`crate::selrun`]): the word or
+    /// line is already selected, so a move carries its far end and the
+    /// model's selection type snaps both ends to whole words or lines.
+    widened: bool,
+}
+
+impl Drag {
+    /// The drag a double/triple click leaves armed on pane `pane`.
+    pub(crate) fn widened(pane: usize, anchor: (u16, u16)) -> Self {
+        Self {
+            pane,
+            anchor,
+            moved: false,
+            block: false,
+            widened: true,
+        }
+    }
 }
 
 impl CrewApp {
@@ -56,6 +73,7 @@ impl CrewApp {
                 anchor: (col, row),
                 moved: false,
                 block,
+                widened: false,
             });
         }
         focused
@@ -75,10 +93,14 @@ impl CrewApp {
             return;
         }
         let first = !drag.moved;
-        if let Some(PaneContent::Terminal(t)) =
-            self.panes.get_mut(drag.pane).map(|p| &mut p.content)
-        {
-            if first {
+        let content = self.panes.get_mut(drag.pane).map(|p| &mut p.content);
+        if drag.widened && !matches!(content, Some(PaneContent::Terminal(_))) {
+            // A transcript's grid selection cannot snap to words yet: the
+            // word stays as the double click took it.
+            return;
+        }
+        if let Some(PaneContent::Terminal(t)) = content {
+            if first && !drag.widened {
                 t.pty.sel_start(drag.anchor.0, drag.anchor.1, drag.block);
             }
             t.pty.sel_update(col, row);
@@ -105,7 +127,8 @@ impl CrewApp {
         };
         if !drag.moved {
             // Option-click that never became a block selection (`promptclick`).
-            if drag.block {
+            // A widened drag is a double click, never one.
+            if drag.block && !drag.widened {
                 self.prompt_click(drag.pane, drag.anchor);
             }
             return false;
