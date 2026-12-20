@@ -12,7 +12,7 @@
 //! ([`SysBg::reap`], from the worker in `stdio::send` and its crash path, and
 //! on drop as a backstop), and the broker exiting ([`reap_all`]).
 use std::os::unix::process::{CommandExt, ExitStatusExt};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -89,8 +89,7 @@ impl SysBg {
                 live.join(", ")
             ));
         }
-        let mut child = Command::new("/bin/sh")
-            .args(["-c", cmd])
+        let mut child = super::sysfence::shell(cmd)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

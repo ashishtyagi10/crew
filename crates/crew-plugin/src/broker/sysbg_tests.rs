@@ -1,6 +1,7 @@
 //! Real `sh`, real processes: what each test starts it must also end, since a
 //! leaked `sleep` outlives the suite (`Drop for SysBg` is the backstop).
 use super::*;
+use std::process::Command;
 use std::time::Duration;
 
 const SEC: Duration = Duration::from_secs(5);

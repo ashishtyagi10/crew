@@ -34,9 +34,9 @@ Shipped already (grep proved): Anthropic fallback chain (`anthropicchain.rs`), a
 levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort per route
 (`provider/effort.rs`), MCP `list_changed` re-list, hook `on_failure` + prompt hook.
 1. ~~`sys:know {name}`~~ DONE round 1 (60ec675d).
-2. Ontology 3b: recency DONE round 5; left: validity (said-status) and type weight in the order.
+2. Ontology 3b: recency DONE round 5; left: validity (said-status) and type weight in the order — DEFERRED round 9: no project's graph has an issue/repo node yet, so neither is measurable.
 3. Ontology 5: idle "dream" pass on a cheap model writing a PROPOSED graph (`proposed.rs`). L.
-4. Idle compaction before the 1-hour cache expiry. M.
+4. Idle compaction before the cache expiry — premise wrong: crew sends the 5-minute TTL (`anthropiccache.rs`); only worth it with a 1-hour TTL, which needs the vendor sweep. M.
 5. Git worktree isolation for swarm/background edits. M.
 6. OS sandbox for `sys:run` (macOS `sandbox-exec`). L.
 7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
@@ -144,6 +144,19 @@ go, edges only, so the counted calls stay balanced. Checked every poll tick (16 
 `sleep` false) and pure edge tests. Rows: none on screen this round (Ghostty's lock badge is a
 backlog row); no log line (crew-app has no logger). (Ghostty `macos-auto-secure-input`, iTerm2, Terminal.app.)
 
+**Round 9 (ai): `CREW_SYS_MODE=workspace` fences the shell too (macOS).** Workspace mode
+confines the file tools to the working directory, but `sys:run` and `sys:spawn` ran a plain
+`/bin/sh -c`, so one `echo x > ~/.zshrc` walked past the fence (CREW.md said so: "not an OS
+sandbox"). Now under that mode on macOS the shell runs inside `sandbox-exec` with a profile that
+allows everything except writes outside the working directory, the temp dirs and `/dev`; reads and
+the network stay open, so builds and tests still run. A write it stops says which roots it may
+write. Elsewhere (Linux) nothing changes and the docs say so. No new knob: the mode already promised
+this. Measured by real `sandbox-exec` runs in tests (inside writes, outside denied) + mutants.
+Rows: none on screen. (Codex `workspace-write`, Claude Code's sandboxed Bash.) Picked over 3b
+(no issue/repo nodes in ANY project's graph: 0/38 here, 0 in inbox/jessi/rdactd, so validity and
+type weight change nothing measurable) and over row 4 (crew asks Anthropic's 5-minute cache, not
+the 1-hour one, so "compact before the 1-hour expiry" has no premise).
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -161,6 +174,8 @@ backlog row); no log line (crew-app has no logger). (Ghostty `macos-auto-secure-
 | 7 | ui | a9fc167c, 70c9e598 | A drag after a double/triple click widens by word/line in every pane (unreleased) | chat/Far/settings panes kept the double click's word and ignored the drag (`select.rs` returned early) → each move selects the origin word/line (recomputed from the press cell) joined with the one under the pointer, anchor inside the origin; a separator/blank takes the bare cell; a blank origin stays inert. 8 pure tests + 5 app tests on a Far pane through `build_frame()` cells (copied text = washed glyphs); 4 mutants red (inert return 3/12, backward lo/hi 4/12, bare-cell origin 9/12, scroll drop 1/1). A Sonnet review caught 2: a same-cell move rebuilt the transcript's cells (now skipped via `Drag.at`) and a wheel mid-drag widened from stale coords (the drag now ends). Gate 9715 passed / 0 failed, 0 warnings, after the last edit. Nothing new drawn, so no shot; the live drag was NOT driven (screencapture denied), the hit path is proven in-process. Far-pane app tests unix-gated (70c9e598: they spawn `/bin/sh`) |
 
 | 8 | crew | 700ee7ca, 23d40c4a | A password prompt turns on Secure Keyboard Entry (macOS) (unreleased) | `sudo`/`ssh`/`read -s` passwords typed into crew were readable by any app's key event tap → while crew is focused and the focused pane's pty reads a line with echo off (`ICANON` on, `ECHO` off; zle/readline prompts have both off, so never), crew holds `EnableSecureEventInput`; edges only (balanced), blur lets go. Checked each 16 ms poll tick (the Sonnet review's catch: `read -s -p` prints before echo goes off, so a frame-only check was one key late). 2 crew-term tests (real `/bin/sh`: `sleep` false, `stty -echo; sleep` true) + 2 app tests (edge calls `[on, off, on, off]` through blur/focus/end); 4 mutants red. Gate 9719 passed / 0 failed, 0 warnings, after the last edit. The Carbon call itself NOT driven live (tests count calls; no way to read another process's secure-input state unattended). Windows CI red on 76da9470 (the app tests import the unix-only pane fixture); unix-gated in 23d40c4a |
+
+| 9 | ai | MERGE_SHA | `CREW_SYS_MODE=workspace` fences the shell too (macOS) (unreleased) | workspace mode fenced only the file tools; `sys:run`/`sys:spawn` ran plain `/bin/sh` and could write anywhere (CREW.md: "not an OS sandbox") → under the mode on macOS both run in `sandbox-exec`: writes refused outside the canonical cwd, `/private/tmp`, `/private/var/tmp`, `/private/var/folders`, `/dev`; reads + network open; an unresolvable cwd fences closed; a refused `sys:run` write says where it may write. 5 real-`sandbox-exec` tests (inside ok / outside refused + file absent / reads + temp ok / plain shell unfenced / literal escaping / hint); 5 mutants red (deny→allow, temp roots dropped, empty profile, hint inverted, no escaping). `cargo check -p crew-term`, `git status`, `npm --version` run fine under the profile by hand. Gate 9724 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no blocker; took its fail-closed root, `/var/tmp` and name fixes. Not covered: `sys:logs` output gets no hint; the env → fence wiring (`root()`) has no test (process-wide env); no live probe (no model call in the path) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -194,3 +209,12 @@ these paragraphs are the house-voice draft for it.)
   The cue is the pty itself (a line read with echo off), so a shell's own prompt never counts.
   It costs one `tcgetattr` on the focused pane per 16 ms poll tick and nothing on screen. (Ghostty's
   `macos-auto-secure-input`; Terminal.app's and iTerm2's Secure Keyboard Entry.)
+- `CREW_SYS_MODE=workspace` now fences the shell too, on macOS. The mode always kept crew's
+  file tools inside the project, but a command the agent ran (`sys:run`, or a background
+  `sys:spawn`) could still write anywhere: one `echo … >> ~/.zshrc` walked straight past it. Now
+  those commands run inside macOS's own sandbox, which refuses any write outside the project, the
+  temp dirs and `/dev`. Reads and the network stay open, so builds and tests run as before
+  (`cargo check`, `git`, `npm` checked under it). A refused write says where the shell may write,
+  so the agent doesn't chmod its way round it. It costs nothing with the mode off and nothing on
+  Linux, where the shell is still only approval-gated. (Codex's `workspace-write` sandbox, Claude
+  Code's sandboxed Bash.)

@@ -153,6 +153,8 @@ mod sysbgtools;
 mod sysedit;
 mod sysexplore;
 mod sysexplorekit;
+#[cfg(unix)]
+mod sysfence;
 mod sysfetch;
 pub(crate) mod sysfetchtext;
 mod sysgit;

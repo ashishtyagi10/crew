@@ -409,7 +409,12 @@ fn workspace_list_dir_reports_symlinks_without_following_them() {
 fn workspace_mode_label_and_gate_are_explicit() {
     assert_eq!(
         mode_label_from(Some("workspace")),
-        "workspace-only file tools (shell is not sandboxed)"
+        // macOS fences the shell's writes too (`sysfence`); elsewhere it cannot.
+        if cfg!(target_os = "macos") {
+            "workspace-only file tools and shell writes"
+        } else {
+            "workspace-only file tools (shell is not sandboxed)"
+        }
     );
     assert_eq!(mode_label_from(Some("readonly")), "read-only");
     assert_eq!(mode_label_from(Some("ro")), "read-only");
