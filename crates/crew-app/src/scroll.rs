@@ -125,6 +125,7 @@ impl CrewApp {
         }
         // A generic selection's cell coords go stale once content scrolls.
         self.cell_sel = None;
+        self.drop_widened_grid_drag();
         // The sidebar's LOG is a window onto a much longer buffer; a wheel
         // over it moves that window rather than a pane's scrollback.
         // The Explorer, Inbox and Far lists scroll under the wheel the same way.

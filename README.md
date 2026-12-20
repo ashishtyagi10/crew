@@ -216,7 +216,8 @@ over a button or a nav row, an open hand over a card's legend row, a resize
 arrow on an open nav's edge — **drag that edge** to widen or narrow the nav.
 
 Inside a pane, **double-click selects a word** and **triple-click the line** —
-the gesture every terminal has, and each selection copies. On a card's top
+the gesture every terminal has, and each selection copies; keep the button down
+and drag to grow it by whole words or lines. On a card's top
 border the mouse does structural things instead: **double-click** zooms, and
 **dragging** the card onto another swaps the two. A scrolled-back pane shows a
 proportional thumb down its right border beside the `⇡N` count.

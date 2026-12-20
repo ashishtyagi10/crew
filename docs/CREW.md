@@ -644,8 +644,10 @@ has: once arms a drag-selection, **double-click selects the word** under the
 cursor, **triple-click the whole line** — and each selection copies, the same
 rule releasing a drag follows. A path stays one word, and a soft-wrapped
 command comes back whole. A fourth click starts the run over rather than
-latching the widest gesture. It works on any pane kind: the transcript in an
-agent pane selects by word exactly as a shell does.
+latching the widest gesture. Hold the button after the double (triple) click
+and drag: the selection grows by whole words (lines) either way. It works on
+any pane kind: the transcript in an agent pane selects by word exactly as a
+shell does.
 
 A terminal program that turns on mouse reporting (DECSET 1000, 1002 or
 1003; SGR-encoded under 1006, legacy X10 otherwise) gets the click instead:
