@@ -81,8 +81,9 @@ fn pass(log: &Log, said: &mut HashSet<String>, made: &mut HashSet<String>) {
     }
 }
 
-/// Label the issue (making the label once per repo per run) and remember
-/// the stage on the todo; a stage GitHub shows already is only remembered.
+/// Label the issue (making the label once per repo per run) or move its
+/// board cards, and remember the stage on the todo; a stage GitHub shows
+/// already is only remembered.
 fn put_stage(
     todo: u64,
     issue: &TodoIssue,
@@ -94,6 +95,8 @@ fn put_stage(
     let (s, write) = match act {
         Act::Label(s) => (s, true),
         Act::Record(s) => (s, false),
+        Act::Board(s) if super::board::step(issue, s, made, log)? => (s, false),
+        Act::Board(_) => return Ok(()),
     };
     if write {
         let (repo, name) = (&issue.repo, s.label());

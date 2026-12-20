@@ -79,22 +79,33 @@ fn what_github_shows_already_is_only_recorded() {
         decide(&todo(true, None), &labelled),
         Some(Act::Record(Stage::InProgress))
     );
+    // On a board the cards are read one by one (`board::pick`), since
+    // one board at Done says nothing of the issue's other boards.
     let board = json!({"closedByPullRequestsReferences": [{}],
         "projectItems": [{"status": {"name": "Done"}, "title": "RDACTD"}]});
     assert_eq!(
         decide(&todo(true, None), &remote(board)),
-        Some(Act::Record(Stage::InReview))
+        Some(Act::Board(Stage::InReview))
     );
 }
 
 #[test]
-fn an_issue_on_a_board_gets_no_label() {
+fn an_issue_on_a_board_moves_its_card_not_a_label() {
     let board = json!({"closedByPullRequestsReferences": [{}],
         "projectItems": [{"status": {"name": "In progress"}, "title": "RDACTD"}]});
-    let r = remote(board);
+    let mut r = remote(board);
     assert!(r.progress.boarded);
     assert_eq!(r.progress.shown, Some(Stage::InProgress));
+    assert_eq!(
+        decide(&todo(true, None), &r),
+        Some(Act::Board(Stage::InReview))
+    );
+    // A token that cannot read boards: no step, not even a label.
+    r.progress.blind = true;
     assert_eq!(decide(&todo(true, None), &r), None);
+    let mut plain = remote(pr());
+    plain.progress.blind = true;
+    assert_eq!(decide(&todo(true, None), &plain), None);
 }
 
 #[test]

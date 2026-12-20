@@ -9,6 +9,7 @@
 //! checkout; `/todo issues off` stops it, kept in `ghissues.toml` beside
 //! `todos.toml`. A thread of its own does the work ([`worker`]) through the
 //! `gh` CLI ([`gh`]), so crew holds no token. Not under test.
+mod board;
 mod cmd;
 mod gh;
 pub(crate) mod plan;

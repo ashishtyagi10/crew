@@ -2526,14 +2526,21 @@ longer aim at.
   agent (`r`, `&`, auto-run) puts its open issue at *in progress*; a pull
   request GitHub links as closing it (`Fixes #N`) puts it at *in review*.
   On a repo with no Projects board that is a label (`in progress`,
-  `in review`, made once; *in review* takes *in progress* off); an issue on
-  a board is left to the board for now. Crew only steps forward and only
-  past the stage it set last (kept on the todo's issue in `todos.toml`), so
-  an issue moved by hand is never moved back, and one that already shows
-  the stage (a label, or a board Status of In review or Done) is only
+  `in review`, made once; *in review* takes *in progress* off). An issue on
+  a Projects board gets no label: its card moves to the board's own *In
+  progress* / *In review* column, on every board it is on, but only from a
+  column to the LEFT of that one (by the board's order) or from none, so a
+  card already there or further along (Done, a QA column to the right)
+  stays put; a board with no such column is named once in the log. The
+  board ids come from one GraphQL read made only when a step is due, and
+  writing needs the `gh` token's `project` scope (`gh auth refresh -s
+  project`). Crew only steps forward and only past the stage it set last
+  (kept on the todo's issue in `todos.toml`), so an issue moved by hand is
+  never moved back, and one whose label already shows the stage is only
   noted. A `gh` token that cannot read boards (no `read:project` scope)
-  leaves the stage off and the rest of the sync as it was. It reads this from the issue view the sync makes anyway: no extra
-  call when nothing moves.
+  leaves the stage off and the rest of the sync as it was. The stage is
+  read from the issue view the sync makes anyway: no extra call when
+  nothing moves.
   **Auto-run.** A NEW todo typed into the todo pane's composer with an
   `@project` is queued for a run, and so is one ending in `&`, which
   also waits for the issue (up to 20 s) so the agent gets `Fixes #N`. It waits for its
