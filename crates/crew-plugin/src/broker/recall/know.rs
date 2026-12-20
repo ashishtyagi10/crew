@@ -75,6 +75,12 @@ fn missed(g: &Graph, name: &str) -> String {
 /// bare `#12` is the project's own), then a file (a bare name too), then a topic.
 fn resolve(g: &Graph, name: &str) -> Option<NodeId> {
     let found = entities::find_in(name, g.own.as_deref());
+    // An issue memory never saw is a miss, not its repo: `find_in` adds the
+    // repo beside every issue, and "repo o/r" would answer a question not asked.
+    let issue = found.iter().find(|e| e.kind == Kind::Issue);
+    if issue.is_some_and(|e| g.find(Kind::Issue, &e.key).is_none()) {
+        return None;
+    }
     let named = |k: Kind| {
         g.find(k, name).or_else(|| {
             found

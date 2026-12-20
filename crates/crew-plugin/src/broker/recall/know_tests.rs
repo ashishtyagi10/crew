@@ -58,6 +58,14 @@ fn a_bare_number_is_the_projects_own_issue_and_names_are_case_blind() {
         r.know("TRINVERSE/Jessi#12", later()),
         r.know("trinverse/jessi#12", later())
     );
+    // An issue never seen is a miss, not its repo (review, round 1).
+    for unseen in ["#99", "trinverse/jessi#99"] {
+        let said = r.know(unseen, later());
+        assert!(
+            said.starts_with("nothing remembered about"),
+            "{unseen}: {said}"
+        );
+    }
 }
 
 #[test]
