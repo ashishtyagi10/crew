@@ -38,8 +38,8 @@ mod wipescan;
 pub use graphicscmd::ImageCmd;
 pub use markpos::{CommandOutput, OutputErr};
 pub use model::{
-    ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell, TermModel,
-    TextRead, COPY_SPACER, FIND_CAP,
+    pending_tail, ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell,
+    Snapshot, TermModel, TextRead, COPY_SPACER, FIND_CAP, SNAPSHOT_CAP,
 };
 pub use modes::InputModes;
 pub use osc::{Progress, ShellMark};
