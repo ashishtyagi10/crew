@@ -21,7 +21,7 @@ An AI round that touches models or request rules must do it first.
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
-| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
+| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (step 2 round 12: snapshot + 4 MiB time-set cap); step 3 (the daemon pty host, attach stream, the fed-bytes tail buffer) next (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
@@ -182,6 +182,18 @@ not a lock glyph: the embedded Lilex and the common mono faces carry no lock (pr
 tests on `build_frame()`. Rows: none; six border columns only while a password prompt waits.
 The unread and clock badges' copy-pasted draw loops fold into one helper. (Ghostty's lock badge.)
 
+**Round 12 (crew, the user's open ask): pane-server phase 1 step 2, the serialiser and the cap.**
+The spike's VT snapshot (`TermCore` written back as bytes a fresh core rebuilds from) moves from
+`spike/pane-server` into crew-term behind ONE entry point, `HeadlessTerm::snapshot(cap, tail)`:
+it flushes a held synchronized update, writes the snapshot, and appends the parser's unfinished
+tail (`pending_tail`, re-exported for step 3's server, which must keep the bytes it fed). The cap
+(user, 2026-12-16: "cap it", set by time) keeps only the newest whole logical lines of the primary
+scrollback that fit; screen, alt screen and modes are never trimmed; the dropped row count rides
+on `Snapshot.trimmed`, not in the grid. Measured by the round trip un-ignored on the 12 synthetic
+streams (every cut, every compare), cap tests (kept rows = newest rows cell for cell, alt up, budget
+below the fixed part) and an ignored release test timing the worst stream. Nothing on screen; no
+rows.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -206,6 +218,8 @@ The unread and clock badges' copy-pasted draw loops fold into one helper. (Ghost
 
 | 11 | ui | 7ab80f5c | A password prompt's card says `secure` while Secure Keyboard Entry is held (unreleased) | the round-8 hold was silent: nothing said crew had taken secure input → the holding pane's top border says `secure` (accent, bold) ahead of the status badges, from `app.secure_input` + `app.focused` (`secure_pane()`, one reading for draw and hold); a zoomed card rebases the index; a card too narrow drops the word and keeps its legend; the hold's edge now asks for a frame. Unread/clock draw loops folded into one `word()` helper. 3 tests (real `/bin/sh` `stty -echo; sleep` through `build_frame()` borders: on, input-bar focus keeps it, blur drops it, read over drops it; grid 2 panes + zoomed = exactly 1 card; narrow/accent/bold/order on `pane_card`); 5 mutants red (never draw, grid gets None, zoom unrebased, no floor, always-on). Offscreen shots looked at: glass-night over lavender and neon-dark, word legible. Gate 9733 passed / 0 failed, 0 warnings. A Sonnet review found no blocker; left as is: on a pane-focus change the badge can sit on the new pane for ≤1 poll tick (16 ms) until the check re-runs, the same lag the hold has. Not driven live (screencapture denied) |
 
+| 12 | crew (user's ask) | daf26da6 | Pane server step 2: the VT snapshot and its time-set cap (unreleased) | the serialiser lived only on the unmerged spike, ignored tests run with env flags, no cap → crew-term `HeadlessTerm::snapshot(cap, tail)`: flushes a held 2026 update, writes the state with the newest whole logical lines that fit, appends the parser tail; `SNAPSHOT_CAP` 4 MiB. Release, this Mac: 50k worst lines (101 MB) → 4.19 MB, write 25 ms, feed 116–122 ms alone (145 ms under parallel tests), budget 150; typical 50k (3.7 MB) untrimmed. Round trip un-ignored on 12 synthetic streams (debug 40 cuts + sampled mid-sequence, ~30 s; release 400, clean); 5 cap tests + two-cores (theme lock). 11 mutants red (fg colour, alt switch, tail, sync flush, mid-line cut, straddling line, budget ignores fixed, trimmed +1, overshoot, cursor shift, …). Gate 9740 passed / 0 failed, 0 warnings. A Sonnet review found no bug; its cursor gap (cap tests skipped the live cursor) fixed. Not driven live (no server yet: step 3) |
+
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
 `agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
@@ -226,3 +240,8 @@ these paragraphs are the house-voice draft for it.)
   so nothing explained why another app's hotkey went quiet for a moment. It costs six border
   columns while a password prompt waits and nothing otherwise; a card too narrow for it keeps
   its name instead. (Ghostty's secure-input lock badge.)
+- (Not user-visible yet; for the notes.) The pane server's groundwork: crew can now write a
+  terminal back out as the bytes that rebuild it — screen, scrollback, cursor, modes — so a window
+  that attaches to a running pane sees exactly what was there. A long, colourful history is cut to
+  its newest lines so the attach stays near 120 ms (4 MiB); a usual 50,000-line session goes whole.
+  Costs nothing until the server lands. (tmux/zellij re-attach; Rex's `capture --format vt`.)
