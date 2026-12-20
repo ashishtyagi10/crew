@@ -48,8 +48,8 @@ copy-on-select, paste confirm (`pastesafe.rs`), OSC 9;4 progress, OSC 22 pointer
 URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 1. ~~Hide the mouse pointer while typing~~ round 3 (Ghostty, kitty, iTerm2, Terminal.app). S.
    Off switch not built (config-only knob, if anyone asks).
-2. Drag after a double/triple click extends by word/line (`selrun.rs:80` drops the drag on purpose;
-   `modelsel.rs` already has Semantic/Lines) (iTerm2, Alacritty, kitty). S–M.
+2. Drag after a double/triple click extends by word/line — terminal panes taken by round 4 (crew
+   lane); chat/viewer panes (`gridsel`) keep the word but do not widen yet. S.
 3. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
 4. Per-pane font zoom (iTerm2, kitty). M–L.
 
@@ -83,6 +83,18 @@ window or losing focus brings it back. Cmd-hover on links, Option-click and Shif
 pointer because a modifier never hides it. Measured by in-process flag tests (the platform call is
 `set_cursor_visible`; `window` is None in tests, so not driven live). Rows: none on screen.
 
+**Round 4 (crew): a drag after a double or triple click widens by word or line.** In a
+terminal pane, a double click took the word and then dropped the drag (`selrun.rs`), so holding
+the button and moving selected nothing more, and with two or more panes the dropped drag let
+`card_press` pick the CARD up, so the same drag swapped panes. Now the double/triple click keeps
+the drag armed on the word/line selection it made and a move only moves its far end, so the ends
+snap to whole words (or lines) either way; the release copies what is selected. Non-terminal panes
+keep the drag too but it is inert: the word stays and the card no longer comes up (their
+`gridsel` has no word-snapping drag; a later row). Measured by
+in-process tests on a real `/bin/sh` pane through `build_frame()` cells: double-press, move
+two words on, release; the copied text is whole words. Rows: none on screen. (iTerm2, Alacritty,
+kitty, Terminal.app.)
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -90,6 +102,8 @@ pointer because a modifier never hides it. Measured by in-process flag tests (th
 | 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
 | 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (unreleased) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
 | 3 | ui | c20470ad | Typing hides the pointer; the mouse brings it back (unreleased) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is guarded, though winit's macOS source shows the hide is a cursor rect over crew's view only (`view.rs` `reset_cursor_rects`), so it could not leak. Whether the rect hides before the next move is unverified live (Alacritty's `hide_when_typing` uses the same call). Full workspace gate ran before the guard; after it, crew-app tests + workspace check + clippy |
+
+| 4 | crew | MERGE_SHA | A drag after a double/triple click widens by word or line (unreleased) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
 
 **Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
 CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
@@ -117,3 +131,9 @@ house-voice draft for it.)
   modifiers and Cmd chords leave it alone, so Cmd-hover on links and Option-click still work,
   and so does a key typed while the pointer is over another app. Costs nothing when idle: one
   platform call on each change. (Ghostty's `mouse-hide-while-typing`, kitty, Terminal.app.)
+- Double-click a word and keep the button down: dragging now widens the selection by whole
+  words (and after a triple click, by whole lines), forwards or backwards, and the release
+  copies it. Before, the drag after a double click selected nothing more, and with two or more
+  panes it picked the card up and swapped panes instead. In chat and viewer panes the word stays
+  selected and the card stays put; widening there comes later. Costs nothing until you click.
+  (iTerm2, Alacritty, kitty, Terminal.app.)

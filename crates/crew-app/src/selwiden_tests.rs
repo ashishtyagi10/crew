@@ -51,6 +51,7 @@ fn setup(panes: usize) -> CrewApp {
 #[test]
 fn a_drag_after_a_double_click_widens_by_whole_words() {
     let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
     let mut app = setup(1);
     run(&mut app, 2, (1, 9));
     assert_eq!(app.pane_selection_text(0).as_deref(), Some("beta"));
@@ -62,6 +63,7 @@ fn a_drag_after_a_double_click_widens_by_whole_words() {
 #[test]
 fn backwards_the_far_end_snaps_to_the_start_of_its_word() {
     let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
     let mut app = setup(1);
     run(&mut app, 2, (1, 15));
     move_to(&mut app, (1, 4));
@@ -75,6 +77,7 @@ fn backwards_the_far_end_snaps_to_the_start_of_its_word() {
 #[test]
 fn a_jitter_inside_the_word_keeps_just_the_word() {
     let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
     let mut app = setup(1);
     run(&mut app, 2, (1, 9));
     move_to(&mut app, (1, 10));
@@ -85,6 +88,7 @@ fn a_jitter_inside_the_word_keeps_just_the_word() {
 #[test]
 fn a_drag_after_a_triple_click_widens_by_whole_lines() {
     let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
     let mut app = setup(1);
     run(&mut app, 3, (1, 9));
     move_to(&mut app, (2, 4));
@@ -99,6 +103,7 @@ fn a_drag_after_a_triple_click_widens_by_whole_lines() {
 #[test]
 fn a_drag_after_a_double_click_never_carries_the_card() {
     let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
     let mut app = setup(2);
     feed(&mut app, 1, b"\x1b[2J\x1b[H\r\n  other pane");
     let first = app.panes[0].uid;
