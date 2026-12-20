@@ -6,7 +6,13 @@ use crew_term::OwnerLaunch;
 pub(crate) const PID: u32 = 4242;
 /// The OS's start time of [`PID`], in seconds.
 pub(crate) const START: u64 = 1_800_000_000;
-pub(crate) const CWD: &str = "/Users/me/my.app_x y";
+/// An absolute folder on this OS (`/…` is relative to a drive on Windows).
+/// Forward slashes: [`body`] puts it into JSON unescaped.
+pub(crate) const CWD: &str = if cfg!(windows) {
+    "C:/Users/me/my.app_x y"
+} else {
+    "/Users/me/my.app_x y"
+};
 
 /// Claude Code's folder under a temp dir: a session file for [`PID`] with
 /// `body`, and the transcript of session [`U`] in [`CWD`]'s project.
@@ -37,7 +43,7 @@ pub(crate) fn good() -> String {
 
 #[test]
 fn the_slug_is_claude_codes_folder_name() {
-    assert_eq!(slug(CWD), "-Users-me-my-app-x-y");
+    assert_eq!(slug("/Users/me/my.app_x y"), "-Users-me-my-app-x-y");
     // A folder name seen in this Mac's ~/.claude/projects.
     assert_eq!(
         slug("/private/tmp/claude-501/-Users-atyagi-code-crew/0beb230b/scratchpad"),

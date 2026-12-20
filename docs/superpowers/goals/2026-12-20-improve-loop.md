@@ -57,6 +57,16 @@ live `crew exec` probe on Gemini in a scratch clone. Rows: one tool (~60 tokens 
 on screen beyond the usual tool row. Ahead of 3b because 3b's ranking already spreads two hops and
 needs measuring, and row 4 (ruled-out flagging) is shipped (`ruled.rs`).
 
+**Round 2 (smith lane, spent on the red CI as round 1 asked): main's CI green again.** Four
+causes, all in tests, none in the code: (1) Linux has no `/bin/zsh`, which the two live
+session-file tests start; they fall back to `bash --norc --noprofile -i`. (2) Windows has no
+`/bin/sh` for the pane tests' `live()`; that module is unix-only, like the live one. (3) The fixtures'
+folders `/Users/me/…` and `/work` are not absolute on Windows, so `find` and the OSC 7577 check refuse them, as they
+should; on Windows the fixtures are `C:/…` (forward slashes, as they go into JSON unescaped). The
+odd-folder test passed there for the wrong reason until now. (4) Windows checks `skillguide.md` out CRLF, so
+the guide test read `done\r`; `.gitattributes` keeps it LF, as with the mail corpus. Measured by
+the main push's CI and Windows jobs (CI 2 failed, Windows 9 → 0). Nothing on screen; no rows.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |

@@ -140,7 +140,8 @@ pub(crate) fn sweep(t: &mut crate::pane::TermPane, on: bool) {
 #[cfg(test)]
 #[path = "claudesessionfile_live_tests.rs"]
 mod live_tests;
-#[cfg(test)]
+/// Unix only: its panes run `/bin/sh` (as [`live_tests`]'s run a shell).
+#[cfg(all(test, unix))]
 #[path = "claudesessionfile_pane_tests.rs"]
 mod pane_tests;
 #[cfg(test)]

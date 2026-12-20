@@ -4,7 +4,7 @@ use super::*;
 #[test]
 fn codex_session_start_signs_codex_resume_for_the_codex_above() {
     let id = "019c2602-26ca-7ea2-aa86-a30784c7c342";
-    let stdin = format!(r#"{{"session_id":"{id}","cwd":"/work","source":"startup","model":"m"}}"#);
+    let stdin = format!(r#"{{"session_id":"{id}","cwd":"{WORK}","source":"startup","model":"m"}}"#);
     let mut f = fake(&stdin);
     let a = vec!["codex".to_string(), "SessionStart".to_string()];
     let out = hook(&a, &in_crew(), &mut f);
@@ -16,7 +16,7 @@ fn codex_session_start_signs_codex_resume_for_the_codex_above() {
         NOW,
         Resume::Set {
             argv: &argv,
-            cwd: Some("/work"),
+            cwd: Some(WORK),
         },
     )
     .unwrap();
