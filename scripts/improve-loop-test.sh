@@ -31,6 +31,7 @@ check "11 rounds release after 5 and 10" '[[ $(tags) == 3 ]]'
 check "one round waits for the next release" '[[ $(state since) == 1 ]]'
 check "the release tags the 5th and 10th merge" '[[ $(git tag --points-at "$(git rev-list --merges main | sed -n 2p)") == v0.0.3 ]]'
 check "lanes rotate round by round" '[[ $(git log --no-merges --format=%s main | head -4 | cut -d" " -f2 | tr "\n" ,) == ui,smith,ai,crew, ]]'
+check "the summary lists each merged round on its own line" '[[ $(grep -c "^  [a-z]*  [0-9a-f]* merge [0-9]*$" target/improve-loop/loop.log) == 11 ]]'
 
 run 4
 check "the count survives a restart (1 + 4 releases)" '[[ $(tags) == 4 && $(state since) == 0 ]]'

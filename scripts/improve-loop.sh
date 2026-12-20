@@ -88,7 +88,7 @@ save
 ran=0 merged=() released=()
 summary() {
   say "ran $ran of $N; merged ${#merged}; released ${released:-nothing}; $since round(s) wait for the next release"
-  (( ${#merged} )) && print -l -- "  ${^merged}" | tee -a $LOG
+  (( ${#merged} )) && print -l -- "  "${^merged} | tee -a $LOG
 }
 
 round() {
