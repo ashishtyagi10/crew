@@ -80,6 +80,7 @@ impl CrewApp {
                     self.release_stale_keys(true);
                 }
                 self.win_focus = Some(on);
+                self.secure_input_check();
                 self.redraw();
             }
             WindowEvent::CursorMoved { position, .. } => {

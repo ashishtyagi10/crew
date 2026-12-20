@@ -215,6 +215,8 @@ pub struct CrewApp {
     pub(crate) cursor_icon: winit::window::CursorIcon,
     /// The pointer is hidden because a key typed (see [`crate::pointerhide`]).
     pub(crate) pointer_hidden: bool,
+    /// crew holds macOS secure input for a password prompt (see [`crate::secureinput`]).
+    pub(crate) secure_input: bool,
     /// A card picked up by its legend row and not yet dropped (see
     /// [`crate::panedrag`]). Mutually exclusive with `drag`: the legend row is
     /// the one row of a card that holds nothing to select.

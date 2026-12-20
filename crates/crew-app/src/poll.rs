@@ -110,6 +110,8 @@ impl CrewApp {
         if self.window.is_none() {
             return;
         }
+        // A password read can start with no output after it (`read -s -p`), so not on a frame.
+        self.secure_input_check();
 
         // Live OpenRouter enrichment: kick off the background fetch the
         // first time a `/model` picker opens (guarded so it fires once per

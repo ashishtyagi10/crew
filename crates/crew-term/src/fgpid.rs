@@ -45,6 +45,9 @@ impl PtyTerm {
     }
 }
 
+#[path = "ptyecho.rs"]
+mod ptyecho;
+
 #[cfg(test)]
 #[path = "fgpid_tests.rs"]
 mod tests;
