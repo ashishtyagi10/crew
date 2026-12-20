@@ -10,6 +10,9 @@ use crate::broker::session::sessiontest::sys_surface;
 use crate::broker::session::Session;
 use crew_hive::tools::Tools;
 
+#[path = "readset_stale_tests.rs"]
+mod stale;
+
 fn dir() -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0);
     let n = N.fetch_add(1, Ordering::Relaxed);

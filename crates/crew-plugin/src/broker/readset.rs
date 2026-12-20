@@ -15,21 +15,45 @@
 //! blind), and does not count toward it, because an edit shows the lines it
 //! changed and not the file. A file that does not exist yet is written freely.
 //!
+//! A read is a picture of the file as it was. When the file changes after it
+//! (another task, a formatter, the user in an editor), replacing it from that
+//! picture undoes the change unseen, so a write over a file whose size or
+//! modification time moved since this task last saw it is refused too (Claude
+//! Code's "modified since read"). The task's own `sys:edit` of a file it read
+//! keeps the picture current, but only if the file had not changed before the
+//! edit: an edit landing on someone else's change leaves the picture stale. A
+//! post-tool hook that rewrites the file (a formatter) is a change too: the
+//! next write needs a read. Workers inside one task share one set, so between
+//! them this is no lock.
+//!
 //! What it costs: one read the first time a task means to replace a file it
-//! never opened, which is exactly the read that was missing.
-use std::collections::HashSet;
+//! never opened, which is exactly the read that was missing; one `stat` per
+//! read, write and edit.
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::SystemTime;
 
 #[cfg(test)]
 #[path = "readset_tests.rs"]
 mod tests;
 
-/// The files one task has read or written whole.
+/// The files one task has read or written whole, each with the stamp it had
+/// when this task last saw it.
 #[derive(Default)]
 pub(crate) struct ReadSet {
-    seen: Mutex<HashSet<PathBuf>>,
+    seen: Mutex<HashMap<PathBuf, Stamp>>,
 }
+
+/// What says a file changed: its size and its modification time. Coarse
+/// clocks (a filesystem with whole-second mtimes) can miss a same-size change
+/// inside one second; this is a backstop, not a lock.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Stamp(u64, Option<SystemTime>);
+
+/// A file this task saw, then edited after it had changed under it: no real
+/// file has this stamp, so a write stays refused until the next read.
+const STALE: Stamp = Stamp(u64::MAX, None);
 
 impl ReadSet {
     /// A task's set, with nothing in it.
@@ -42,44 +66,68 @@ impl ReadSet {
     /// cannot read (no path, bad JSON, nothing there) passes, so the tool's
     /// own error, or its own success, is what the agent sees.
     pub(crate) fn check(&self, tool: &str, args: &str) -> Result<(), String> {
-        if tool != "write_file" {
+        let edit = tool == "edit";
+        if !edit && tool != "write_file" {
             return Ok(());
         }
         let Some(path) = super::lspwarm::path_arg(args) else {
             return Ok(());
         };
-        match key(&path) {
-            Some(k) if !self.lock().contains(&k) => Err(format!(
+        let Some((k, now)) = key(&path) else {
+            return Ok(());
+        };
+        let mut seen = self.lock();
+        if edit {
+            // The edit itself is safe (exact text), but the change it lands on
+            // was never seen: its refresh must not launder that change.
+            if let Some(then) = seen.get_mut(&k).filter(|then| **then != now) {
+                *then = STALE;
+            }
+            return Ok(());
+        }
+        match seen.get(&k) {
+            None => Err(format!(
                 "{} exists and has not been read this task \u{2014} read it first (sys:read_file), or change part of it with sys:edit",
                 path.display()
             )),
-            _ => Ok(()),
+            Some(then) if *then != now => Err(format!(
+                "{} changed since this task read it \u{2014} read it again (sys:read_file) before replacing it, or change part of it with sys:edit",
+                path.display()
+            )),
+            Some(_) => Ok(()),
         }
     }
 
     /// After a `sys` call succeeded: remember the file a read or a whole-file
-    /// write was about.
+    /// write was about, as it is now. An edit of a file already seen moves its
+    /// stamp along (the task made that change); an edit of one never read
+    /// still does not count as a read.
     pub(crate) fn saw(&self, tool: &str, args: &str) {
-        if !matches!(tool, "read_file" | "write_file") {
+        let edit = tool == "edit";
+        if !edit && !matches!(tool, "read_file" | "write_file") {
             return;
         }
-        if let Some(k) = super::lspwarm::path_arg(args).as_deref().and_then(key) {
-            self.lock().insert(k);
+        let Some((k, now)) = super::lspwarm::path_arg(args).as_deref().and_then(key) else {
+            return;
+        };
+        let mut seen = self.lock();
+        if !edit || seen.get(&k).is_some_and(|then| *then != STALE) {
+            seen.insert(k, now);
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashSet<PathBuf>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<PathBuf, Stamp>> {
         self.seen.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 
 /// The file `path` names, one key however it was spelled (`./a.rs`, a link to
-/// it, its absolute path), or `None` when no file is there. Only a file that
+/// it, its absolute path), with its stamp now, or `None` when no file is there. Only a file that
 /// exists needs a key: a read that succeeded and a write that just landed
 /// both have one, and the check only asks about a file that is there. A
 /// relative path resolves against the broker's working directory, as the
 /// tools resolve it.
-fn key(path: &Path) -> Option<PathBuf> {
-    std::fs::metadata(path).ok().filter(|m| m.is_file())?;
-    path.canonicalize().ok()
+fn key(path: &Path) -> Option<(PathBuf, Stamp)> {
+    let m = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
+    Some((path.canonicalize().ok()?, Stamp(m.len(), m.modified().ok())))
 }
