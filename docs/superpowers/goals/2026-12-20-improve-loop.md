@@ -20,7 +20,7 @@ An AI round that touches models or request rules must do it first.
 | Release a new version after every 5 iterations | 2026-12-20 | IN FORCE — the harness does it; rounds never release |
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
-| Todo issue → "In review" stage | 2026-12-01 | APPROVED, design saved, no code (memory `project-todo-issue-stage-2026-12-01`) |
+| Todo issue → "In review" stage | 2026-12-01 | RUNNING — round 6 (smith): stage rule + label path for repos on no board; the board (Projects v2 Status) move is the next smith row |
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
@@ -40,6 +40,9 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 5. Git worktree isolation for swarm/background edits. M.
 6. OS sandbox for `sys:run` (macOS `sandbox-exec`). L.
 7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
+
+### smith
+1. Todo issue on a Projects v2 board: move Status to In progress / In review (GraphQL item/field/option ids; `trinverse/jessi` is an org board). M. After round 6.
 
 ### ui (re-grepped round 3, 2026-12-20; Sonnet survey)
 Struck as shipped (the 2026-11-28 #2 queue was stale): visual bell (`bellring.rs`), remote-host
@@ -104,17 +107,34 @@ each cleared turn by `1 + 0.25 × 0.5^(age/30 d)`, age counted from the graph's 
 month away does not age everything at once, and tests need no clock). Corrections still lead.
 Validity and type weight (the rest of 3b) are not in it. Rows: none added; the same ≤4 lines.
 
+**Round 6 (smith, the user's open ask): a todo's issue says where the work is.** The user asked
+three times (2026-12-01) for a `@project` todo's issue to move to "In review" once an agent fixes
+it. Filing, two-way sync and auto-run with `Fixes #N` exist; nothing marked progress. Now each
+sync pass reads, from the SAME `gh issue view` it already makes (fields widened: linked PRs,
+labels, board items — no extra call), whether the open issue has a PR that will close it, and
+the todo whether an agent was handed it (`run`). Stage = In review (a linked PR) › In progress
+(run, no PR) › none. Crew steps only forward and only past the stage it last set (stored on
+`TodoIssue.stage`), so a manual move is never fought; a remote that already says it (label or a
+board Status of In review/Done) is recorded, not written. On a repo with NO board it adds the
+`in progress` / `in review` label (created once per repo; `in review` drops `in progress`).
+Issues on a board are left alone this round (the Projects v2 mutation needs ids from GraphQL; next
+smith row, not driven live). Measured by pure `stage.rs` tests + mutants, read-only gh probes on
+rdactd (fields resolve: PR refs include MERGED ones; `projectItems[].status.name`). Rows: none on
+screen; one Info log line per step. No writes to real GitHub this round.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
-| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
-| 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (unreleased) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
-| 3 | ui | c20470ad | Typing hides the pointer; the mouse brings it back (unreleased) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is guarded, though winit's macOS source shows the hide is a cursor rect over crew's view only (`view.rs` `reset_cursor_rects`), so it could not leak. Whether the rect hides before the next move is unverified live (Alacritty's `hide_when_typing` uses the same call). Full workspace gate ran before the guard; after it, crew-app tests + workspace check + clippy |
+| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (v0.30.43) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
+| 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (v0.30.43) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
+| 3 | ui | c20470ad | Typing hides the pointer; the mouse brings it back (v0.30.43) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is guarded, though winit's macOS source shows the hide is a cursor rect over crew's view only (`view.rs` `reset_cursor_rects`), so it could not leak. Whether the rect hides before the next move is unverified live (Alacritty's `hide_when_typing` uses the same call). Full workspace gate ran before the guard; after it, crew-app tests + workspace check + clippy |
 
-| 4 | crew | 76a94c70 | A drag after a double/triple click widens by word or line (unreleased) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
+| 4 | crew | 76a94c70 | A drag after a double/triple click widens by word or line (v0.30.43) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
 
-| 5 | ai | cbf70944 | Recall shows the newer of two near-equal memories (ontology 3b, recency half) (unreleased) | recency broke only exact float ties; on a scratch copy of this repo's graph (38 turns) 29/38 requests cleared >4 turns and 16 cut a turn within 20% of the 4th that was 7+ days newer → order is score × (1 + 0.25 × 0.5^(age/30 d)), age from the newest hit; floor untouched. Same graph: 7/38 top-4 sets change (8 turns swapped), mean age shown e.g. 65 → 43 d. 4 tests; 2 mutants red (plain score order: 1/4; inverted decay: 3/4). Gate 9695 passed / 0 failed, 0 warnings. A Sonnet review found no defect (2 doc nits fixed, test margin widened 0.5% → 2%). No live probe: no model call in the path |
+| 5 | ai | cbf70944 | Recall shows the newer of two near-equal memories (ontology 3b, recency half) (v0.30.43) | recency broke only exact float ties; on a scratch copy of this repo's graph (38 turns) 29/38 requests cleared >4 turns and 16 cut a turn within 20% of the 4th that was 7+ days newer → order is score × (1 + 0.25 × 0.5^(age/30 d)), age from the newest hit; floor untouched. Same graph: 7/38 top-4 sets change (8 turns swapped), mean age shown e.g. 65 → 43 d. 4 tests; 2 mutants red (plain score order: 1/4; inverted decay: 3/4). Gate 9695 passed / 0 failed, 0 warnings. A Sonnet review found no defect (2 doc nits fixed, test margin widened 0.5% → 2%). No live probe: no model call in the path |
+
+| 6 | smith (user's ask) | MERGE_SHA | A todo's issue says where the work is: in progress, in review (labels; boards next) (unreleased) | an agent-run todo's issue showed nothing until it closed → each pass's existing `gh issue view` (widened: linked PRs, labels, board items) steps an open issue to `in progress` (run) or `in review` (a PR that closes it), forward only, past the stage crew last set (`TodoIssue.stage`); a label/board Status that already says it is recorded, not written; issues on a board untouched; a token with no `read:project` falls back to the old view (stage off, sync unchanged — the Sonnet review's catch). 7 pure tests; 4 mutants red (stored-stage guard, PR test, board guard, shown check). Gate 9702 passed / 0 failed, 0 warnings, re-run after the last edit (the fallback). Read-only gh probes on rdactd: #848 prs=1, #757 board ["Done"]. Label create/edit NOT driven live (no writes to real GitHub in an unattended round) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -127,34 +147,13 @@ base of this round; it can be deleted once the worktree entry is pruned.
 
 ## Pending release
 
-(Rounds since v0.30.42. The harness writes the CHANGELOG from `git log`; these paragraphs are the
-house-voice draft for it.)
+(Rounds since v0.30.43, which shipped rounds 1–5. The harness writes the CHANGELOG from `git log`;
+these paragraphs are the house-voice draft for it.)
 
-- Smith's memory told the agent about at most three people or issues, once, at the start of a
-  task. Now the agent can ask mid-task: `sys:know {"name": "#12"}` (or a repo, `@handle`, file or
-  topic) answers from the project's memory with no model call — what was last said of an issue,
-  how many earlier requests touched it and the newest three, their files and who else was in
-  them, in at most ~1200 characters. An unknown name says so and lists what memory does hold, so
-  the agent stops guessing spellings. Read-only, never asks; one more tool line per hop.
-  (Letta's memory tools, Zep's graph search.)
-- (Round 2, no user-facing change; say it in one line or leave it out.) Main's CI was red on Linux
-  and Windows for three days: tests started zsh, ran `/bin/sh` and used `/work` as an absolute
-  folder. They now run there too, so a Windows break in resume shows up again.
-- The pointer no longer sits on the text you are typing: a key that types hides it, and moving
-  the mouse, a click, the wheel, leaving the window or switching apps brings it back. Bare
-  modifiers and Cmd chords leave it alone, so Cmd-hover on links and Option-click still work,
-  and so does a key typed while the pointer is over another app. Costs nothing when idle: one
-  platform call on each change. (Ghostty's `mouse-hide-while-typing`, kitty, Terminal.app.)
-- Double-click a word and keep the button down: dragging now widens the selection by whole
-  words (and after a triple click, by whole lines), forwards or backwards, and the release
-  copies it. Before, the drag after a double click selected nothing more, and with two or more
-  panes it picked the card up and swapped panes instead. In chat and viewer panes the word stays
-  selected and the card stays put; widening there comes later. Costs nothing until you click.
-  (iTerm2, Alacritty, kitty, Terminal.app.)
-- Smith's memory now prefers the newer of two nearly equal recollections. It shows at most four
-  earlier turns before a task, and when more qualified, a three-month-old turn could crowd out
-  last week's on a sliver of score. Now a newer turn gets up to a quarter more weight in the ORDER,
-  halving every 30 days and counted from the newest memory, so a month away changes nothing; what
-  qualifies is unchanged, and a clearly stronger old memory still leads. On this repo's own
-  memory, 7 of 38 requests now see a fresher set (mean age 65 → 43 days in one). No cost: one
-  multiply per recalled turn. (Generative Agents' recency term, Zep.)
+- A `@project` todo's GitHub issue now says where the work is. Once an agent is handed the todo
+  the issue gets an `in progress` label, and once a pull request that closes it is open
+  (`Fixes #N`, which crew's run prompt asks for) it moves to `in review`. Crew only steps forward
+  and only past what it set itself, so an issue you move by hand stays where you put it; one that
+  already shows the stage is left alone. Issues on a Projects board are not labelled (the board's
+  Status column comes next). No extra GitHub call: it reads the issue view the sync made anyway.
+  (Linear's and GitHub Projects' automatic "In review" on a linked PR.)

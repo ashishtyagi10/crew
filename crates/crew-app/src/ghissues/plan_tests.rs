@@ -18,6 +18,7 @@ fn filed(mut it: TodoItem, title: &str, open: bool) -> TodoItem {
         url: String::new(),
         title: title.into(),
         open,
+        ..TodoIssue::default()
     });
     it
 }
@@ -35,6 +36,7 @@ fn run(items: &[TodoItem], remote: &[(u64, &str, bool)]) -> Vec<Step> {
                 Remote {
                     title: t.into(),
                     open,
+                    ..Remote::default()
                 },
             )
         })

@@ -13,10 +13,11 @@ use std::collections::HashMap;
 use crate::todopane::item::{TodoIssue, TodoItem};
 
 /// An issue as GitHub has it now.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Remote {
     pub title: String,
     pub open: bool,
+    pub progress: super::stage::Progress,
 }
 
 #[derive(Debug, PartialEq)]

@@ -2514,6 +2514,18 @@ longer aim at.
   todo whose issue is closed is settled and not asked about again; deleting
   a todo leaves its issue alone. Only open todos are filed, and a project
   that is not a GitHub checkout keeps its todos to crew.
+  **Stage.** The same pass says where the work is. A todo handed to an
+  agent (`r`, `&`, auto-run) puts its open issue at *in progress*; a pull
+  request GitHub links as closing it (`Fixes #N`) puts it at *in review*.
+  On a repo with no Projects board that is a label (`in progress`,
+  `in review`, made once; *in review* takes *in progress* off); an issue on
+  a board is left to the board for now. Crew only steps forward and only
+  past the stage it set last (kept on the todo's issue in `todos.toml`), so
+  an issue moved by hand is never moved back, and one that already shows
+  the stage (a label, or a board Status of In review or Done) is only
+  noted. A `gh` token that cannot read boards (no `read:project` scope)
+  leaves the stage off and the rest of the sync as it was. It reads this from the issue view the sync makes anyway: no extra
+  call when nothing moves.
   **Auto-run.** A NEW todo typed into the todo pane's composer with an
   `@project` is queued for a run, and so is one ending in `&`, which
   also waits for the issue (up to 20 s) so the agent gets `Fixes #N`. It waits for its
