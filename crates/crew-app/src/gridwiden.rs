@@ -51,6 +51,7 @@ pub(crate) fn widen(
 #[path = "gridwiden_tests.rs"]
 mod tests;
 
-#[cfg(test)]
+// Its Far panes borrow `term_pane`, which spawns `/bin/sh` (no Windows).
+#[cfg(all(test, unix))]
 #[path = "gridwidenapp_tests.rs"]
 mod app_tests;
