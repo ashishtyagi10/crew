@@ -4201,7 +4201,16 @@ task starts with nothing read, and the file is the file however it was spelled
 (`./a.rs`, a link to it, its absolute path). A file that does not exist yet is
 written freely, and `sys:edit` is not held to the rule, since it matches exact
 text and cannot clobber blind; nor does an edit count as a read, since it shows
-the lines it changed and not the file. A new file in a new directory used to
+the lines it changed and not the file. A read is a picture of the file as it
+was: when the file changes after it (another task in the same folder, a
+formatter, you in an editor), a write from that picture would undo the change,
+so it is refused too, by the file's size and modification time: `a.rs changed
+since this task read it — read it again (sys:read_file) before replacing it, or
+change part of it with sys:edit`. The task's own `sys:edit` keeps its picture
+current, unless the file had already changed when the edit landed; a post-tool
+hook that reformats the file counts as a change, so the next whole write needs
+a read. Workers inside one swarm share one task's picture, so between them it
+is no lock (Claude Code's "modified since read"). A new file in a new directory used to
 fail as well (`src/feature/mod.rs` with no `src/feature/`) and the agent's next
 round went on a `sys:run mkdir -p`, which asks for approval; now the missing
 directories are made, as an editor makes them on save, but only inside the

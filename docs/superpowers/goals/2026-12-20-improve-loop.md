@@ -37,8 +37,8 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 2. Ontology 3b: recency DONE round 5; left: validity (said-status) and type weight in the order — DEFERRED round 9: no project's graph has an issue/repo node yet, so neither is measurable.
 3. Ontology 5: idle "dream" pass on a cheap model writing a PROPOSED graph (`proposed.rs`). L.
 4. Idle compaction before the cache expiry — premise wrong: crew sends the 5-minute TTL (`anthropiccache.rs`); only worth it with a 1-hour TTL, which needs the vendor sweep. M.
-5. Git worktree isolation for swarm/background edits. M.
-6. OS sandbox for `sys:run` (macOS `sandbox-exec`). L.
+5. Git worktree isolation for swarm/background edits. L (re-sized round 13: the cwd is process-global; a per-task root must reach syswrite, sysfence, sysrun and every hop spawn, then merge back). Round 13 shipped the cheap half: a stale read no longer clobbers.
+6. ~~OS sandbox for `sys:run`~~ DONE round 9 (workspace mode, macOS).
 7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
 
 ### smith
@@ -194,6 +194,18 @@ streams (every cut, every compare), cap tests (kept rows = newest rows cell for 
 below the fixed part) and an ignored release test timing the worst stream. Nothing on screen; no
 rows.
 
+**Round 13 (ai): a whole-file write over a file that changed since the task read it is refused.**
+`readset.rs` remembered THAT a task read a file, not WHAT it read: a read at minute 1, then another
+task, a formatter or the user changing the file, then `sys:write_file` at minute 5 wrote the stale
+picture back over the new bytes, and said it succeeded (two background tasks share one cwd, no
+isolation — Sonnet survey this round). Now the set keeps each file's size + mtime as the task last
+saw it (its read, its write, its own `sys:edit`); a write over a file whose stamp moved is refused
+with "changed since this task read it — read it again". Costs one `stat` per read/write/edit.
+Limit: workers inside ONE task share one set, so one worker's write refreshes another's stamp.
+Measured by surface tests (read, change behind its back, write refused, file intact) + mutants.
+Rows: none. (Claude Code's Write/Edit "file has been modified since read".) Worktree isolation
+(row 5) re-sized L: per-task root through every tool + merge back; not this round.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -245,3 +257,11 @@ these paragraphs are the house-voice draft for it.)
   that attaches to a running pane sees exactly what was there. A long, colourful history is cut to
   its newest lines so the attach stays near 120 ms (4 MiB); a usual 50,000-line session goes whole.
   Costs nothing until the server lands. (tmux/zellij re-attach; Rex's `capture --format vt`.)
+- An agent no longer writes a file back from an out-of-date read. Crew already refused to replace a
+  file the task had never read; but a read at minute one, then another task, a formatter or you in
+  your editor changing the file, then a whole-file write at minute five put the old picture back
+  over the new bytes, and said it succeeded. Now crew remembers each file's size and modification
+  time as the task last saw it and refuses that write with "changed since this task read it — read
+  it again"; the task's own edits keep its picture current, unless the file had already changed
+  under them. It costs one `stat` per read, write and edit, and nothing on screen. (Claude Code's
+  "file has been modified since read".)
