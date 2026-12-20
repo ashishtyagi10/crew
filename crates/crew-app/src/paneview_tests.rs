@@ -13,7 +13,7 @@ fn every_pane_gets_exactly_one_glass_card() {
     let scenes = build_scenes(
         &[test_pane(), test_pane()],
         Some(0),
-        false,
+        (false, None),
         None,
         None,
         1.0,
@@ -39,7 +39,7 @@ fn exactly_one_card_carries_focus() {
     let scenes = build_scenes(
         &[test_pane(), test_pane()],
         Some(1),
-        false,
+        (false, None),
         None,
         None,
         1.0,
@@ -112,7 +112,7 @@ fn zoomed_scenes_carry_the_minimize_button() {
     let scenes = build_scenes(
         &[pane],
         Some(0),
-        false,
+        (false, None),
         None,
         None,
         1.0,

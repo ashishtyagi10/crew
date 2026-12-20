@@ -33,7 +33,7 @@ fn loaded(git: &GitInfo, cols: u16) -> Vec<crew_render::CellView> {
         cmd_rows: &[],
         err_rows: &[],
         unread: 128,
-        doc: crate::panehome::Doc::No,
+        ..Default::default()
     };
     pane_card(cols, 12, &bar)
 }

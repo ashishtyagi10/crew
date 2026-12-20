@@ -98,6 +98,9 @@ pub(crate) struct Bar<'a> {
     /// gutter is a scrollback affordance; a document's is where you ARE. A
     /// file's count runs from its top ([`crate::panehome`]).
     pub doc: crate::panehome::Doc,
+    /// crew holds Secure Keyboard Entry for this pane's password prompt
+    /// ([`crate::secureinput`]): the border says `secure` while it does.
+    pub secure: bool,
 }
 
 /// Whether `c` is part of a card's frame stroke (as opposed to its legend or a
@@ -276,6 +279,11 @@ pub(crate) fn pane_card(gcols: u16, grows: u16, b: &Bar) -> Vec<CellView> {
     if b.focused {
         draw_brackets(&mut v, cols, rows, b.focus_t);
     }
+    // Held secure input outranks the other status badges: it is why another app's
+    // hotkey went quiet, and the one that says the password is shielded.
+    if b.secure {
+        rx = word(&mut v, rx, floor, "secure", crate::palette::accent(), true);
+    }
     for (on, c, fg) in [
         (b.broadcast, '»', crew_theme::theme().broadcast),
         (b.activity, '●', crew_theme::theme().activity),
@@ -290,21 +298,7 @@ pub(crate) fn pane_card(gcols: u16, grows: u16, b: &Bar) -> Vec<CellView> {
     // always said "something happened here"; the number says how much, which
     // is the difference between glancing over and going back.
     if let Some(n) = crate::unread::badge(b.unread) {
-        let w = n.chars().count() as u16;
-        if rx >= w && rx + 1 - w >= floor {
-            let start = rx + 1 - w;
-            for (i, ch) in n.chars().enumerate() {
-                put(
-                    &mut v,
-                    start + i as u16,
-                    0,
-                    ch,
-                    crew_theme::theme().activity,
-                    true,
-                );
-            }
-            rx = start.saturating_sub(2);
-        }
+        rx = word(&mut v, rx, floor, &n, crew_theme::theme().activity, true);
     }
     if b.pinned && rx >= floor {
         put(&mut v, rx, 0, '\u{25aa}', crate::palette::accent(), true);
@@ -314,21 +308,7 @@ pub(crate) fn pane_card(gcols: u16, grows: u16, b: &Bar) -> Vec<CellView> {
     // the more perishable of the two: a branch does not change while you look
     // away, and a nine-minute build is the thing you came back for.
     if let Some(t) = &b.elapsed {
-        let w = t.chars().count() as u16;
-        if rx >= w && rx + 1 - w >= floor {
-            let start = rx + 1 - w;
-            for (i, ch) in t.chars().enumerate() {
-                put(
-                    &mut v,
-                    start + i as u16,
-                    0,
-                    ch,
-                    crew_theme::theme().status_fg,
-                    false,
-                );
-            }
-            rx = start.saturating_sub(2);
-        }
+        rx = word(&mut v, rx, floor, t, crew_theme::theme().status_fg, false);
     }
     // What you are reading outranks where the repository is: the branch does
     // not change while you scroll, and the command that printed these three
@@ -342,6 +322,28 @@ pub(crate) fn pane_card(gcols: u16, grows: u16, b: &Bar) -> Vec<CellView> {
     }
     crate::borderseat::seat(&mut v, floor, last, crew_theme::theme().legend_off);
     v
+}
+
+/// Draw `text` on the top border so it ENDS at column `rx`, when it fits
+/// without reaching `floor`; the next free column to its left, or `rx`
+/// unchanged when it did not fit.
+fn word(
+    v: &mut Vec<CellView>,
+    rx: u16,
+    floor: u16,
+    text: &str,
+    fg: (u8, u8, u8),
+    bold: bool,
+) -> u16 {
+    let w = text.chars().count() as u16;
+    if rx < w || rx + 1 - w < floor {
+        return rx;
+    }
+    let start = rx + 1 - w;
+    for (i, ch) in text.chars().enumerate() {
+        put(v, start + i as u16, 0, ch, fg, bold);
+    }
+    start.saturating_sub(2)
 }
 
 #[cfg(test)]

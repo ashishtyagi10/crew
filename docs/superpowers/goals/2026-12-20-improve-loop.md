@@ -55,7 +55,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 2. ~~Drag after a double/triple click extends by word/line~~ terminals round 4, every other pane
    round 7. Left: a triple click in an inbox anchors at the row's first glyph, which can pick the
    wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
-3. Secure-input lock badge on the pane (Ghostty) + an off switch if anyone asks. S.
+3. ~~Secure-input badge on the pane (Ghostty)~~ round 11 (a word, `secure`). Off switch not built (if anyone asks). S.
 4. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
 5. Per-pane font zoom (iTerm2, kitty). M–L.
 
@@ -171,6 +171,17 @@ by pure tests on the rdactd probe JSON + mutants; read-only GraphQL probes (rdac
 and the mutation's input type read by introspection. The mutation is NOT driven live (no writes to
 a real board unattended). Rows: none on screen; one Info log line per move.
 
+**Round 11 (ui): the card says `secure` while Secure Keyboard Entry is held.** Round 8 turns on
+macOS secure input for a password prompt, silently: nothing told you crew had taken it, or why
+another app's hotkey stopped working for a moment. Now, while the hold is on, the pane it is held
+for says `secure` on its top border, first of the right-hand badges (before broadcast, bell,
+unread, clock, git), in the accent, bold; it goes the frame the hold lets go. One reading for draw
+and truth: `app.secure_input` + `app.focused`, the same pair `secure_input_check` sets. A word,
+not a lock glyph: the embedded Lilex and the common mono faces carry no lock (probed `has_glyph`:
+`has_glyph` reports none of U+1F512, U+26BF, U+F023 — no positive control was run). Measured by an offscreen shot (looked at) and border-cell
+tests on `build_frame()`. Rows: none; six border columns only while a password prompt waits.
+The unread and clock badges' copy-pasted draw loops fold into one helper. (Ghostty's lock badge.)
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -193,6 +204,8 @@ a real board unattended). Rows: none on screen; one Info log line per move.
 
 | 10 | smith (user's ask) | c9489c5f | A boarded issue's card moves to In progress / In review (v0.30.44) | an issue on a Projects v2 board got no stage at all (round 6 left boards alone) → on a stage edge one GraphQL read (item, project, Status field, options in column order, current option) and `updateProjectV2ItemFieldValue` to the board's own In progress / In review option, on every board, only from a column LEFT of it or none (Done, a QA column to the right, an unlisted option: stay); a board without the column is logged once; tried once per issue+stage per run; a failed write still tries the other boards, then errs (stage not recorded); a blind token (no `read:project`) takes no step. 6 pure `pick` tests on the rdactd probe shape + the decide tests; 8 mutants red (order `>=`→`>`, unknown-column leave, Done-as-column, blind guard, Board→Label, shown-before-board, null-project skip, …). Read-only probes: the exact READ query on rdactd#757 (Done) and trinverse/jessi#55 (org board "Flourish Forward", In progress); mutation input/payload types by introspection. Gate 9730 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 2 real faults (one board's Status recorded the stage and froze the others; the first failed write stopped the rest), both fixed. The mutation NOT driven live (no writes to a real board unattended) |
 
+| 11 | ui | MERGE_SHA | A password prompt's card says `secure` while Secure Keyboard Entry is held (unreleased) | the round-8 hold was silent: nothing said crew had taken secure input → the holding pane's top border says `secure` (accent, bold) ahead of the status badges, from `app.secure_input` + `app.focused` (`secure_pane()`, one reading for draw and hold); a zoomed card rebases the index; a card too narrow drops the word and keeps its legend; the hold's edge now asks for a frame. Unread/clock draw loops folded into one `word()` helper. 3 tests (real `/bin/sh` `stty -echo; sleep` through `build_frame()` borders: on, input-bar focus keeps it, blur drops it, read over drops it; grid 2 panes + zoomed = exactly 1 card; narrow/accent/bold/order on `pane_card`); 5 mutants red (never draw, grid gets None, zoom unrebased, no floor, always-on). Offscreen shots looked at: glass-night over lavender and neon-dark, word legible. Gate 9733 passed / 0 failed, 0 warnings. A Sonnet review found no blocker; left as is: on a pane-focus change the badge can sit on the new pane for ≤1 poll tick (16 ms) until the check re-runs, the same lag the hold has. Not driven live (screencapture denied) |
+
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
 `agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
@@ -204,41 +217,12 @@ base of this round; it can be deleted once the worktree entry is pruned.
 
 ## Pending release
 
-(Rounds since v0.30.43, which shipped rounds 1–5. The harness writes the CHANGELOG from `git log`;
+(Rounds since v0.30.44, which shipped rounds 6–10. The harness writes the CHANGELOG from `git log`;
 these paragraphs are the house-voice draft for it.)
 
-- A `@project` todo's GitHub issue now says where the work is. Once an agent is handed the todo
-  the issue gets an `in progress` label, and once a pull request that closes it is open
-  (`Fixes #N`, which crew's run prompt asks for) it moves to `in review`. Crew only steps forward
-  and only past what it set itself, so an issue you move by hand stays where you put it; one that
-  already shows the stage is left alone. Issues on a Projects board are not labelled (the board's
-  Status column comes next). No extra GitHub call: it reads the issue view the sync made anyway.
-  (Linear's and GitHub Projects' automatic "In review" on a linked PR.)
-- Hold the button after a double or triple click and drag, and the selection now grows by whole
-  words or whole lines in every pane: agent transcripts, Far, settings, not just terminals. The
-  word you clicked stays whole whichever way you go, and a wheel scroll mid-drag ends the drag
-  instead of selecting whatever scrolled under it. It costs nothing until you drag. (iTerm2,
-  Alacritty, kitty, Terminal.app.)
-- Type a password into `sudo`, `ssh` or `read -s` in a crew pane on macOS and crew now turns on
-  Secure Keyboard Entry for as long as the prompt waits, so no other app's key event tap can read
-  it; it lets go when the prompt ends or crew loses focus, so other apps' hotkeys keep working.
-  The cue is the pty itself (a line read with echo off), so a shell's own prompt never counts.
-  It costs one `tcgetattr` on the focused pane per 16 ms poll tick and nothing on screen. (Ghostty's
-  `macos-auto-secure-input`; Terminal.app's and iTerm2's Secure Keyboard Entry.)
-- `CREW_SYS_MODE=workspace` now fences the shell too, on macOS. The mode always kept crew's
-  file tools inside the project, but a command the agent ran (`sys:run`, or a background
-  `sys:spawn`) could still write anywhere: one `echo … >> ~/.zshrc` walked straight past it. Now
-  those commands run inside macOS's own sandbox, which refuses any write outside the project, the
-  temp dirs and `/dev`. Reads and the network stay open, so builds and tests run as before
-  (`cargo check`, `git`, `npm` checked under it). A refused write says where the shell may write,
-  so the agent doesn't chmod its way round it. It costs nothing with the mode off and nothing on
-  Linux, where the shell is still only approval-gated. (Codex's `workspace-write` sandbox, Claude
-  Code's sandboxed Bash.)
-- A `@project` todo's issue that sits on a GitHub Projects board now moves on the board too:
-  its card goes to the board's own In progress column when an agent takes the todo, and to In
-  review once a pull request that closes it is open, on every board the issue is on. It only
-  moves a card forward from a column to the left (or from none), by the board's own order, so a
-  card you dragged to Done or to a QA column stays where you put it, and a board with no such
-  column is named once in the log. It costs one GraphQL read and one write per board at each
-  step, and nothing between steps; writing needs the `gh` login's `project` scope. (GitHub
-  Projects' and Linear's automatic "In review" on a linked PR.)
+- When crew turns on Secure Keyboard Entry for a password prompt, the pane now says so: its top
+  border reads `secure`, in the accent, for as long as the prompt waits, and the word goes the
+  moment crew lets go (the prompt ends, or crew loses focus). Until now the shield was invisible,
+  so nothing explained why another app's hotkey went quiet for a moment. It costs six border
+  columns while a password prompt waits and nothing otherwise; a card too narrow for it keeps
+  its name instead. (Ghostty's secure-input lock badge.)

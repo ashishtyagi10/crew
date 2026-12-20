@@ -47,7 +47,7 @@ fn bar(scroll: usize, total: usize) -> Bar<'static> {
         cmd_rows: &[],
         err_rows: &[],
         unread: 0,
-        doc: crate::panehome::Doc::No,
+        ..Default::default()
     }
 }
 
