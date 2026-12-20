@@ -79,3 +79,57 @@ fn the_tasks_own_edit_keeps_the_read_current() {
     assert_eq!(write(&*t, &b, "blind\n").unwrap_err(), refusal(&b));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+fn edit(t: &dyn crew_hive::tools::Tools, a: &std::path::Path, old: &str) -> Result<String, String> {
+    call(
+        t,
+        "edit",
+        json!({"path": a, "old": old, "new": format!("{old}_x")}),
+    )
+}
+
+const NOTE: &str = "changed since this task read it (a command, a hook";
+
+/// The first edit to meet a change it never saw says so, hit or miss; the
+/// next one is quiet; a re-read re-arms it; the task's own edits never do.
+#[test]
+fn an_edit_on_a_file_changed_since_the_read_says_so_once() {
+    let d = dir();
+    let a = d.join("a.rs");
+    std::fs::write(&a, "fn a() {}\n").unwrap();
+    let t = sys_surface();
+    call(&*t, "read_file", json!({"path": a})).unwrap();
+    let own = edit(&*t, &a, "fn a").unwrap();
+    assert!(!own.contains(NOTE), "{own}");
+    assert!(!edit(&*t, &a, "_x").unwrap().contains(NOTE));
+    std::fs::write(&a, "fn theirs() {}\n").unwrap();
+    let miss = edit(&*t, &a, "fn gone").unwrap_err();
+    assert!(miss.contains(NOTE), "{miss}");
+    assert!(miss.contains("is not in the file"), "{miss}");
+    assert!(
+        write(&*t, &a, "mine\n").is_err(),
+        "a noted miss let a write in"
+    );
+    assert_eq!(std::fs::read_to_string(&a).unwrap(), "fn theirs() {}\n");
+    std::fs::write(&a, "fn theirs() {}\nfn more() {}\n").unwrap();
+    let quiet = edit(&*t, &a, "more").unwrap();
+    assert!(!quiet.contains(NOTE), "{quiet}");
+    call(&*t, "read_file", json!({"path": a})).unwrap();
+    std::fs::write(&a, "fn later() {}\n").unwrap();
+    let hit = edit(&*t, &a, "later").unwrap();
+    assert!(hit.contains(NOTE), "{hit}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A file this task never read gets no note: there is no picture to be stale.
+#[test]
+fn an_edit_on_a_file_never_read_says_nothing_of_change() {
+    let d = dir();
+    let a = d.join("a.rs");
+    std::fs::write(&a, "fn a() {}\n").unwrap();
+    let t = sys_surface();
+    std::fs::write(&a, "fn b() {}\n").unwrap();
+    let out = edit(&*t, &a, "fn b").unwrap();
+    assert!(!out.contains(NOTE), "{out}");
+    let _ = std::fs::remove_dir_all(&d);
+}

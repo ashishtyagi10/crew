@@ -43,7 +43,11 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 
 ### smith
 1. ~~Todo issue on a Projects v2 board~~ DONE round 10.
-2. (empty — mine `.superpowers/sdd/smith-loop-2026-10-16.md` for the next row)
+2. ~~Changed-under-you note on `sys:edit`~~ round 14.
+3. Opening diet: fold roster, banner, opening line and snapshot hint into one status line (`stdio.rs:180-190`, `:649`; `roster_for` :597 "type a task"). S–M. In-process provable.
+4. Second-opinion review after a file-changing turn: run `reviewrun` (quick level) on the turn's diff, ≤3 findings under the receipt. L; needs a live model to measure.
+5. Honest outcome for an unexecuted trailing call (`Usage::not_run` counts it; nothing says "not fixed"). M.
+6. Debug route (one agent, real budget, for a failing test). M; needs a live probe.
 
 ### ui (re-grepped round 3, 2026-12-20; Sonnet survey)
 Struck as shipped (the 2026-11-28 #2 queue was stale): visual bell (`bellring.rs`), remote-host
@@ -206,6 +210,22 @@ Measured by surface tests (read, change behind its back, write refused, file int
 Rows: none. (Claude Code's Write/Edit "file has been modified since read".) Worktree isolation
 (row 5) re-sized L: per-task root through every tool + merge back; not this round.
 
+**Round 14 (smith lane, spent on round 13's other half): an edit on a file that changed since the
+read says so.** Round 13 refuses a whole-file write from a stale read, but `sys:edit` is let
+through (exact text, so no clobber) and only quietly poisons the picture: the model is never told
+that what it remembers of the file is out of date, so a miss reads as a bare "`old` is not in the
+file" and a hit lands on code it has not seen. Now the edit that FIRST finds the file moved since
+the task last saw it carries one line, on its success or its error: "{path} changed since this
+task read it (a command, a hook, another task or the user) — what you remember of it may be out of
+date; read it again". Edge only (said once per change; a re-read re-arms it); decided in `check`
+before the edit runs, the same decision that poisons the stamp. Measured by surface tests (foreign
+change → edit hit says it, edit miss says it, second edit silent, own edit silent) + mutants.
+Rows: none on screen; one line in one tool result per change. (Claude Code's "modified since read"
+reminder.) Smith queue mined (Sonnet sweep): blast radius SHIPPED (`stalecallers.rs`,
+`receiptreach.rs`); honest outcome PARTLY (`chatnofix.rs`, `replyverify.rs`); second-opinion review
+PARTLY (manual `/review` only, nothing after a turn); opening diet PARTLY (`stdio.rs:180-190` still
+sends roster, banner and opening line apart); debug route ABSENT (needs a live probe).
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -233,6 +253,8 @@ Rows: none. (Claude Code's Write/Edit "file has been modified since read".) Work
 | 12 | crew (user's ask) | daf26da6 | Pane server step 2: the VT snapshot and its time-set cap (unreleased) | the serialiser lived only on the unmerged spike, ignored tests run with env flags, no cap → crew-term `HeadlessTerm::snapshot(cap, tail)`: flushes a held 2026 update, writes the state with the newest whole logical lines that fit, appends the parser tail; `SNAPSHOT_CAP` 4 MiB. Release, this Mac: 50k worst lines (101 MB) → 4.19 MB, write 25 ms, feed 116–122 ms alone (145 ms under parallel tests), budget 150; typical 50k (3.7 MB) untrimmed. Round trip un-ignored on 12 synthetic streams (debug 40 cuts + sampled mid-sequence, ~30 s; release 400, clean); 5 cap tests + two-cores (theme lock). 11 mutants red (fg colour, alt switch, tail, sync flush, mid-line cut, straddling line, budget ignores fixed, trimmed +1, overshoot, cursor shift, …). Gate 9740 passed / 0 failed, 0 warnings. A Sonnet review found no bug; its cursor gap (cap tests skipped the live cursor) fixed. Not driven live (no server yet: step 3) |
 
 | 13 | ai | 1d9e5a8f | A whole-file write over a file changed since the task read it is refused (unreleased) | `readset` kept THAT a task read a file, not what it saw: read → another task / formatter / the user changes it → `sys:write_file` put the stale picture back, "success" → each entry holds size + mtime; a moved stamp refuses the write ("changed since this task read it — read it again"); the task's own `sys:edit` refreshes it only if the file had not changed before the edit (else stale until a re-read). Costs one `stat` per read/write/edit. 3 new surface tests (two tasks, same-size change by mtime, own edit vs edit over a foreign change); 5 mutants red (stamp ignored 3/9, no mtime, no edit refresh, no poison, refresh clears poison). Gate 9743 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 1 real fault (an edit over a foreign change re-stamped it and laundered the clobber; fixed with the STALE stamp); left as documented: a post-tool formatter hook makes the next whole write need a read; workers inside ONE task share one set (no lock between them). No live probe (no model call in the path). Worktree isolation (ai row 5) re-sized L |
+
+| 14 | smith (spent on round 13's other half) | MERGE | An edit on a file that changed since the read says so (unreleased) | `sys:edit` on a file changed behind the task (a command, a hook, another task, the user) went quietly: a miss read as a bare "`old` is not in the file", a hit landed on unseen lines, and only a later whole-file write learned of it → the first such edit's result (Ok or error) carries "note: <path> changed since this task read it … read it again (sys:read_file)", decided in `check` before the edit with the STALE poison; once per change, a re-read re-arms; own edits and never-read files stay quiet. 2 surface tests (+ the write still refused after a noted miss); 5 mutants red (every edit, Ok-only, own edit noted, never, no poison). Gate 9745 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no fault; left as is: a post-tool formatter hook makes the task's next edit carry the note (true, and names hooks), and workers in one task share the set (a race window can give a false note). No live probe (no model call in the path) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -267,3 +289,9 @@ these paragraphs are the house-voice draft for it.)
   it again"; the task's own edits keep its picture current, unless the file had already changed
   under them. It costs one `stat` per read, write and edit, and nothing on screen. (Claude Code's
   "file has been modified since read".)
+- An agent now hears when a file changed under it. When a command, a formatter hook, another task
+  or you in your editor changed a file after the agent read it, its next `sys:edit` there went through
+  quietly: a miss looked like a typo, a hit landed next to lines it had never seen. Now that edit's
+  result, success or failure, adds one line, "changed since this task read it … read it again", once
+  per change. It costs nothing when no file moved, and nothing on screen. (Claude Code's "modified
+  since read" reminder.)

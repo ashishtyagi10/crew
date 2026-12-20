@@ -640,7 +640,7 @@ impl super::toolcall::ToolRunner for SessionTools {
             let out = self
                 .reads
                 .check(tool, args)
-                .and_then(|()| self.run_sys(&kept, tool, args));
+                .and_then(|n| super::readset::told(self.run_sys(&kept, tool, args), n));
             if out.is_ok() {
                 self.warm.wrote(tool, args);
                 self.reads.saw(tool, args);

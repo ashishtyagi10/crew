@@ -21,7 +21,9 @@
 //! modification time moved since this task last saw it is refused too (Claude
 //! Code's "modified since read"). The task's own `sys:edit` of a file it read
 //! keeps the picture current, but only if the file had not changed before the
-//! edit: an edit landing on someone else's change leaves the picture stale. A
+//! edit: an edit landing on someone else's change leaves the picture stale, and
+//! that edit's result says the file changed (once per change), so the model
+//! re-reads rather than trusting what it remembers or puzzling over a miss. A
 //! post-tool hook that rewrites the file (a formatter) is a change too: the
 //! next write needs a read. Workers inside one task share one set, so between
 //! them this is no lock.
@@ -65,25 +67,34 @@ impl ReadSet {
     /// not read is refused, and the file is left as it was. Anything the check
     /// cannot read (no path, bad JSON, nothing there) passes, so the tool's
     /// own error, or its own success, is what the agent sees.
-    pub(crate) fn check(&self, tool: &str, args: &str) -> Result<(), String> {
+    ///
+    /// An edit is never refused, but the first edit to find its file changed
+    /// since this task saw it gets back a note for the model ([`told`]): the
+    /// same moment its stamp is poisoned, so said once per change.
+    pub(crate) fn check(&self, tool: &str, args: &str) -> Result<Option<String>, String> {
         let edit = tool == "edit";
         if !edit && tool != "write_file" {
-            return Ok(());
+            return Ok(None);
         }
         let Some(path) = super::lspwarm::path_arg(args) else {
-            return Ok(());
+            return Ok(None);
         };
         let Some((k, now)) = key(&path) else {
-            return Ok(());
+            return Ok(None);
         };
         let mut seen = self.lock();
         if edit {
             // The edit itself is safe (exact text), but the change it lands on
             // was never seen: its refresh must not launder that change.
-            if let Some(then) = seen.get_mut(&k).filter(|then| **then != now) {
-                *then = STALE;
-            }
-            return Ok(());
+            let Some(then) = seen.get_mut(&k).filter(|then| **then != now) else {
+                return Ok(None);
+            };
+            let first = *then != STALE;
+            *then = STALE;
+            return Ok(first.then(|| format!(
+                "note: {} changed since this task read it (a command, a hook, another task or the user) \u{2014} what you remember of it may be out of date; read it again (sys:read_file)",
+                path.display()
+            )));
         }
         match seen.get(&k) {
             None => Err(format!(
@@ -94,7 +105,7 @@ impl ReadSet {
                 "{} changed since this task read it \u{2014} read it again (sys:read_file) before replacing it, or change part of it with sys:edit",
                 path.display()
             )),
-            Some(_) => Ok(()),
+            Some(_) => Ok(None),
         }
     }
 
@@ -119,6 +130,14 @@ impl ReadSet {
     fn lock(&self) -> MutexGuard<'_, HashMap<PathBuf, Stamp>> {
         self.seen.lock().unwrap_or_else(|e| e.into_inner())
     }
+}
+
+/// An edit's result, Ok or not, with `check`'s note on it: a miss on a file
+/// that moved is explained by the move, a hit landed on lines unseen.
+pub(crate) fn told(out: Result<String, String>, note: Option<String>) -> Result<String, String> {
+    let Some(note) = note else { return out };
+    let add = |t: String| format!("{t}\n{note}");
+    out.map(add).map_err(add)
 }
 
 /// The file `path` names, one key however it was spelled (`./a.rs`, a link to
