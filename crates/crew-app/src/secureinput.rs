@@ -70,6 +70,7 @@ fn platform(on: bool) {
 #[cfg(all(not(target_os = "macos"), not(test)))]
 fn platform(_on: bool) {}
 
-#[cfg(test)]
+// Unix-only: the tests drive a real `/bin/sh` pane (`pointer::prog::app_tests`).
+#[cfg(all(test, unix))]
 #[path = "secureinput_tests.rs"]
 mod tests;
