@@ -32,6 +32,14 @@ impl CrewApp {
         }
         self.secure_input = want;
         platform(want);
+        // The card's `secure` badge follows the hold, and a password read wakes no frame itself.
+        self.redraw();
+    }
+
+    /// The pane whose card says `secure`: the focused one, while the hold is on. The one
+    /// reading the draw takes, so the badge can only say what `secure_input_check` decided.
+    pub(crate) fn secure_pane(&self) -> Option<usize> {
+        self.secure_input.then_some(self.focused)
     }
 }
 

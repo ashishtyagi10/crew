@@ -13,13 +13,13 @@ use crew_render::PaneScene;
 /// kept in separate text buffers so the box-drawing border glyphs never share a
 /// line with (and so never shift) the content (a soft theme adds a sheet per
 /// in-card well after them: [`crate::reliefwell`]). `broadcast` marks terminal panes
-/// receiving synchronized input; `find` is the active `/find` term, highlighted
+/// receiving synchronized input, `secure` the one holding secure input; `find` is the active `/find` term, highlighted
 /// in the focused pane while scrolled back.
 #[allow(clippy::too_many_arguments)]
 pub fn build_scenes(
     panes: &[Pane],
     focused: Option<usize>,
-    broadcast: bool,
+    (broadcast, secure): (bool, Option<usize>),
     find: Option<&str>,
     sel: Option<&CellSel>,
     focus_t: f32,
@@ -46,7 +46,7 @@ pub fn build_scenes(
             i,
             multi.then_some(i + 1),
             foc,
-            broadcast,
+            (broadcast, secure == Some(i)),
             find,
             foc.then_some(sel).flatten(),
             true,
@@ -72,7 +72,7 @@ pub fn full_scenes(
     panes: &[Pane],
     placed: &[(usize, crate::layout::Rect)],
     focused: Option<usize>,
-    broadcast: bool,
+    (broadcast, secure): (bool, Option<usize>),
     find: Option<&str>,
     sel: Option<&CellSel>,
     focus_t: f32,
@@ -96,7 +96,7 @@ pub fn full_scenes(
             idx,
             (panes.len() > 1).then_some(idx + 1),
             foc,
-            broadcast,
+            (broadcast, secure == Some(idx)),
             find,
             sel.filter(|s| s.pane == idx),
             true,

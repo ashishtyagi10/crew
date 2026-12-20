@@ -20,7 +20,7 @@ pub(crate) fn push_pane_scenes(
     pane: usize,
     index: Option<usize>,
     foc: bool,
-    broadcast: bool,
+    (broadcast, secure): (bool, bool),
     find: Option<&str>,
     sel: Option<&CellSel>,
     min_btn: bool,
@@ -233,6 +233,7 @@ pub(crate) fn push_pane_scenes(
         err_rows: &err_rows,
         unread,
         doc: crate::panehome::of(&p.content),
+        secure,
     };
     let frame = crate::panecardglow::pane_card_glowing(p, &bar);
     scenes.push(PaneScene {

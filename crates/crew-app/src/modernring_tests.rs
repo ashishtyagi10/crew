@@ -34,7 +34,7 @@ fn bar(focused: bool) -> Bar<'static> {
         cmd_rows: &[],
         err_rows: &[],
         unread: 0,
-        doc: crate::panehome::Doc::No,
+        ..Default::default()
     }
 }
 

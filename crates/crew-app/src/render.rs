@@ -131,7 +131,10 @@ impl CrewApp {
             build_scenes(
                 &self.panes[i..=i],
                 f,
-                self.broadcast,
+                (
+                    self.broadcast,
+                    self.secure_pane().filter(|&p| p == i).map(|_| 0),
+                ),
                 self.last_find.as_deref(),
                 sel,
                 focus_t,
@@ -177,7 +180,7 @@ impl CrewApp {
                 &self.panes,
                 &placed.full,
                 f,
-                self.broadcast,
+                (self.broadcast, self.secure_pane()),
                 self.last_find.as_deref(),
                 self.cell_sel.as_ref(),
                 focus_t,

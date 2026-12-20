@@ -689,7 +689,8 @@ the mouse, a click, the wheel, leaving the window or switching apps shows it aga
 pane's program reads a line with echo off (`sudo`, `ssh`, `read -s`) and crew's
 window has focus, crew holds macOS secure event input, so no other app's key
 event tap can read what you type. It lets go once the prompt ends or crew loses
-focus. A shell's own prompt never counts: its line editor turns line mode off.
+focus. A shell's own prompt never counts: its line editor turns line mode off. While
+it holds, the pane's top border says `secure`, ahead of its status badges.
 
 **Sections, and the activity bar.** The nav is laid out like VS Code's left
 edge: a bar of icons down its left side, and beside it the section the bar has

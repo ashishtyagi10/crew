@@ -28,7 +28,7 @@ fn bar(title: &'static str) -> Bar<'static> {
         cmd_rows: &[],
         err_rows: &[],
         unread: 0,
-        doc: crate::panehome::Doc::No,
+        ..Default::default()
     }
 }
 
@@ -49,4 +49,51 @@ fn a_legend_that_gives_way_to_the_buttons_marks_its_cut() {
     assert!(!top.contains("workspace"), "{top:?}");
     let wide = top_row(&pane_card(60, 5, &bar("cargo test --workspace")));
     assert!(wide.contains("2 cargo test --workspace"), "{wide:?}");
+}
+
+/// `secure` leads the right-hand badges in the accent, bold, and a card too narrow for it
+/// beside its legend drops the word rather than writing over the name.
+#[test]
+fn secure_leads_the_badges_and_never_eats_the_legend() {
+    let _g = crate::app::theme_test_guard();
+    let on = Bar {
+        secure: true,
+        bell: true,
+        unread: 7,
+        ..bar("shell")
+    };
+    let cells = pane_card(60, 5, &on);
+    let top = top_row(&cells);
+    let (s, n) = (
+        top.find("secure").expect("drawn"),
+        top.find('7').expect("unread"),
+    );
+    assert!(s > n, "secure sits right of the other badges: {top:?}");
+    let mut row: Vec<_> = cells.iter().filter(|c| c.row == 0).collect();
+    row.sort_by_key(|c| c.col);
+    let spelt = row
+        .windows(6)
+        .find(|w| w.iter().map(|c| c.c).eq("secure".chars()));
+    let first = spelt.expect("six cells in a row spell it")[0];
+    assert!(
+        first.bold && first.fg == crate::palette::accent(),
+        "accent, bold"
+    );
+    let narrow = top_row(&pane_card(
+        24,
+        5,
+        &Bar {
+            secure: true,
+            ..bar("cargo test --workspace")
+        },
+    ));
+    assert!(!narrow.contains("secure"), "{narrow:?}");
+    assert!(
+        narrow.contains("2 cargo"),
+        "the legend keeps its name: {narrow:?}"
+    );
+    assert!(
+        !top_row(&pane_card(60, 5, &bar("shell"))).contains("secure"),
+        "off draws nothing"
+    );
 }
