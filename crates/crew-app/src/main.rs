@@ -703,6 +703,7 @@ mod pathtree;
 mod pickshot_tests;
 mod plot;
 mod pointer;
+mod pointerhide;
 mod pointerlight;
 mod poll;
 mod popupchrome;

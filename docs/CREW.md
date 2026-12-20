@@ -679,6 +679,10 @@ border buttons, the nav rows and the `+N` tile, an open hand over a card's
 legend row (the handle it is carried by) that closes while one is in hand, and
 a column-resize arrow on the left nav's edge.
 
+**Typing hides the pointer.** A key that types (not a bare modifier, not a Cmd
+chord — Ctrl off macOS) hides the pointer so it stops covering the text; moving
+the mouse, a click, the wheel, leaving the window or switching apps shows it again.
+
 **Sections, and the activity bar.** The nav is laid out like VS Code's left
 edge: a bar of icons down its left side, and beside it the section the bar has
 open. A click on an icon moves the panes' side too, as VS Code's does: **System**
