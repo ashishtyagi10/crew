@@ -105,6 +105,15 @@ release, and do not run scripts/daily-release.sh: the harness cuts the release
 after every $EVERY merged rounds. End the round merged into main and pushed,
 with the checkout on main and clean. If nothing passes the gate, leave main
 as it was and say so."
+  # Claude Code updates itself by re-pointing ~/.local/bin/claude; a round that
+  # starts in that instant finds no command (2026-12-20, round 9, exit 127).
+  local w
+  for w in {1..60}; do
+    rehash
+    (( $+commands[claude] )) && break
+    (( w == 1 )) && say "claude is not on PATH — waiting for it (an update in progress?)"
+    sleep 5
+  done
   claude -p "$prompt" --permission-mode auto ${IMPROVE_MODEL:+--model $IMPROVE_MODEL}
 }
 
