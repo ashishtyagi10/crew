@@ -122,7 +122,7 @@ fn session_start_prints_context_and_signs_resume_for_the_claude_above() {
 
 #[test]
 fn no_claude_above_or_no_token_means_no_resume_report() {
-    let start = r#"{"session_id":"s","cwd":"/work"}"#;
+    let start = &format!(r#"{{"session_id":"s","cwd":"{WORK}"}}"#);
     let mut f = Fake {
         owner: None,
         ..fake(start)
