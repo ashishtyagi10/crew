@@ -213,6 +213,8 @@ pub struct CrewApp {
     /// The cursor shape currently set on the window, so a pointer move that
     /// changes nothing costs no platform call (see [`crate::pointer`]).
     pub(crate) cursor_icon: winit::window::CursorIcon,
+    /// The pointer is hidden because a key typed (see [`crate::pointerhide`]).
+    pub(crate) pointer_hidden: bool,
     /// A card picked up by its legend row and not yet dropped (see
     /// [`crate::panedrag`]). Mutually exclusive with `drag`: the legend row is
     /// the one row of a card that holds nothing to select.

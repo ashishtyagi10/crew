@@ -26,6 +26,8 @@ impl CrewApp {
         // Focus may have moved since the last event (a click, a chord): the
         // pane it left is owed the releases of its held keys.
         self.release_stale_keys(false);
+        // Typing hides the pointer; the mouse brings it back (see `pointerhide`).
+        self.pointer_hide_on(&event);
         // Any deliberate input (key press, click, scroll) stamps the user as
         // active: blocked-pane auto-focus never steals focus inside the
         // [`crate::blocked::USER_IDLE_MS`] window that follows.

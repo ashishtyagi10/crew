@@ -41,6 +41,18 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 6. OS sandbox for `sys:run` (macOS `sandbox-exec`). L.
 7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
 
+### ui (re-grepped round 3, 2026-12-20; Sonnet survey)
+Struck as shipped (the 2026-11-28 #2 queue was stale): visual bell (`bellring.rs`), remote-host
+badge (`panehost.rs`), Option-click cursor (`promptclick.rs`), jump to prompt (`cmdjump.rs`),
+copy-on-select, paste confirm (`pastesafe.rs`), OSC 9;4 progress, OSC 22 pointer, DECSCUSR + blink,
+URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
+1. ~~Hide the mouse pointer while typing~~ round 3 (Ghostty, kitty, iTerm2, Terminal.app). S.
+   Off switch not built (config-only knob, if anyone asks).
+2. Drag after a double/triple click extends by word/line (`selrun.rs:80` drops the drag on purpose;
+   `modelsel.rs` already has Semantic/Lines) (iTerm2, Alacritty, kitty). S–M.
+3. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
+4. Per-pane font zoom (iTerm2, kitty). M–L.
+
 ## Design notes
 
 **Round 1 (ai): `sys:know {name}`.** The `Known:` line names at most three entities, once, at
@@ -64,12 +76,20 @@ odd-folder test passed there for the wrong reason until now. (4) Windows checks 
 the guide test read `done\r`; `.gitattributes` keeps it LF, as with the mail corpus. Measured by
 the main push's CI and Windows jobs (CI 2 failed, Windows 9 → 0). Nothing on screen; no rows.
 
+**Round 3 (ui): hide the pointer while typing.** The arrow sat over the text you were typing
+into, on top of the cell under it. Now a key that types into crew (not a bare modifier, not a
+Cmd chord, not a synthetic key) hides the pointer; a real move, a press, a wheel, leaving the
+window or losing focus brings it back. Cmd-hover on links, Option-click and Shift-click keep their
+pointer because a modifier never hides it. Measured by in-process flag tests (the platform call is
+`set_cursor_visible`; `window` is None in tests, so not driven live). Rows: none on screen.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
 | 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
 | 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (unreleased) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
+| 3 | ui | MERGE | Typing hides the pointer; the mouse brings it back (unreleased) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is now guarded |
 
 **Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
 CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
@@ -92,3 +112,8 @@ house-voice draft for it.)
 - (Round 2, no user-facing change; say it in one line or leave it out.) Main's CI was red on Linux
   and Windows for three days: tests started zsh, ran `/bin/sh` and used `/work` as an absolute
   folder. They now run there too, so a Windows break in resume shows up again.
+- The pointer no longer sits on the text you are typing: a key that types hides it, and moving
+  the mouse, a click, the wheel, leaving the window or switching apps brings it back. Bare
+  modifiers and Cmd chords leave it alone, so Cmd-hover on links and Option-click still work,
+  and so does a key typed while the pointer is over another app. Costs nothing when idle: one
+  platform call on each change. (Ghostty's `mouse-hide-while-typing`, kitty, Terminal.app.)
