@@ -24,6 +24,12 @@ An AI round that touches models or request rules must do it first.
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
+**CI RED on main since 455c6679 (2026-12-17), before this loop:** CI (ubuntu) fails
+`claudesessionfile::live_tests::{a_report_wins_over_a_found_session,the_foreground_claude_s_file_is_found}`;
+Windows fails `claudesessionfile::{tests,pane_tests}::*` and `hookcli::tests::*session_start*`. They pass
+on macOS locally (9681/0). Round 1's push (12ca08a5) shows the same set, nothing new. The skill says
+a red CI job stops the loop: the NEXT round should be the fix (crew lane), ahead of its backlog.
+
 ## Queues
 
 ### ai (from the 2026-11-27 charter, re-grepped 2026-12-20)
