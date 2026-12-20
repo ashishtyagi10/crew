@@ -278,6 +278,24 @@ One branch each, merged untagged.
    streams. The pty recordings stay local, because they hold a home path
    and an account. A cap test checks that the rebuilt history is exactly
    the newest lines.
+   **DONE 2026-12-20 (improve-loop round 12, unreleased).** One entry point,
+   `HeadlessTerm::snapshot(cap, tail) -> Snapshot { bytes, trimmed }`
+   (crew-term `modelsnap*.rs`): it flushes a held synchronized update,
+   writes the state with the newest whole logical lines of the primary
+   scrollback that fit, and appends `tail`. `SNAPSHOT_CAP` = 4 MiB: on this
+   Mac (arm64, release) the 50k-line worst stream (101 MB of output) gives a
+   4.19 MB snapshot, written in 25 ms and fed into a fresh core in 116–122 ms
+   alone (145 ms with other tests running), inside the 150 ms budget; the
+   typical 50k-line session (3.7 MB) is not trimmed at all. Tests: the round
+   trip on the 12 synthetic streams un-ignored (40 even cuts plus sampled
+   mid-sequence cuts in debug, 400 in release; the recordings via
+   `SNAP_CORPUS`, ignored), five cap tests (kept rows = the newest cell for
+   cell, a soft-wrapped line whole, alt up, a cap below the screens, the
+   worst stream past the real cap) and the two-cores test. The timing is an
+   ignored release test (`snapshot_cap_feed_time`), never a gate.
+   **Left to step 3:** `pending_tail` scans from byte 0, so the server must
+   keep the bytes it fed since the stream was last at ground and pass the
+   scanner's answer as `tail` (a sequence can span reads).
 3. **`daemon/ptyhost.rs` and the attach stream.** The hosted `PtyTerm`, the
    binary frames, a per-client queue capped by bytes that sends a
    `Snapshot` when a client falls behind, and the hijack guard. A headless

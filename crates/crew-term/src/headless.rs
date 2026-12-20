@@ -2,6 +2,10 @@
 //! Split from `model.rs` (child module — parent-private access preserved).
 use super::*;
 
+#[path = "modelsnap.rs"]
+mod modelsnap;
+pub use modelsnap::{pending_tail, Snapshot, SNAPSHOT_CAP};
+
 pub struct HeadlessTerm {
     pub(super) core: TermCore,
 }

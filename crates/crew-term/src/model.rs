@@ -341,7 +341,7 @@ mod modelsync;
 mod modelwipe;
 #[path = "modelwrap.rs"]
 mod modelwrap;
-pub use headless::HeadlessTerm;
+pub use headless::{pending_tail, HeadlessTerm, Snapshot, SNAPSHOT_CAP};
 pub use modelclip::ClipboardAsk;
 
 #[cfg(test)]
