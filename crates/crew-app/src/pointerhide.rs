@@ -6,7 +6,8 @@
 //! modifier never hides it, since Cmd-hover lights links and Option/Shift-click want the
 //! pointer, and a Cmd chord (Ctrl off macOS) is a command, often followed by a click. A real
 //! move, a press, a wheel, the pointer leaving the window or the window losing focus show it, and a key typed
-//! while the pointer is over another window leaves it alone.
+//! while the pointer is over another window changes nothing. (`set_cursor_visible` is the call
+//! Alacritty's `hide_when_typing` makes.)
 use crate::app::CrewApp;
 use winit::event::WindowEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
@@ -55,8 +56,9 @@ impl CrewApp {
         }
     }
 
-    /// A pressed key: hide the pointer if it types and the pointer is over crew. Over another
-    /// app's window the hide would be that window's, and no move of ours would ever undo it.
+    /// A pressed key: hide the pointer if it types and the pointer is over crew. winit's macOS
+    /// hide is an invisible cursor rect over crew's view, so it cannot reach another app; the
+    /// guard keeps the flag from saying "hidden" about a pointer that is somewhere else.
     pub(crate) fn pointer_typed(&mut self, key: &Key, synthetic: bool) {
         if self.cursor_in && types(key, self.mods.state(), synthetic) {
             self.set_pointer_hidden(true);
