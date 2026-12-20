@@ -21,6 +21,7 @@ pub(crate) fn label_of(f: Field) -> &'static str {
         Field::Accent => "Accent (#hex)",
         Field::BorderMarks => "Card border marks",
         Field::Invisibles => "Reveal invisibles",
+        Field::BoldBright => "Bold is bright",
         Field::Lsp => "Code diagnostics (LSP)",
         Field::Glass => "Glass",
         Field::Motion => "Motion",
@@ -118,6 +119,7 @@ pub(crate) fn value_of(p: &SettingsPane, f: Field) -> (String, bool) {
         Field::Accent => (p.accent_buf.clone(), true),
         Field::BorderMarks => (onoff(p.draft.border_marks), false),
         Field::Invisibles => (onoff(p.draft.invisibles), false),
+        Field::BoldBright => (onoff(p.draft.bold_is_bright), false),
         Field::Lsp => (onoff(p.draft.lsp), false),
         Field::Ligatures => (onoff(p.draft.font_ligatures), false),
         Field::Glass => (

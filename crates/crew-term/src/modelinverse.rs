@@ -27,6 +27,7 @@ pub(crate) fn pair(
     palette: &Colors,
     alt: bool,
 ) -> ((u8, u8, u8), (u8, u8, u8), bool) {
+    let fg = crate::boldbright::lift(fg, flags, crate::boldbright::on());
     let rfg = resolve_color(fg, palette, default_fg());
     let rbg = resolve_color(bg, palette, default_bg());
     match alt && flags.contains(Flags::INVERSE) {

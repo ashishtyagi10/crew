@@ -13,6 +13,7 @@ pub(crate) fn cycle_value(p: &mut SettingsPane, back: bool) {
         Field::ConfirmClose => d.confirm_close = !d.confirm_close,
         Field::BorderMarks => d.border_marks = !d.border_marks,
         Field::Invisibles => d.invisibles = !d.invisibles,
+        Field::BoldBright => d.bold_is_bright = !d.bold_is_bright,
         Field::Lsp => d.lsp = !d.lsp,
         Field::Ligatures => d.font_ligatures = !d.font_ligatures,
         Field::Maximized => d.maximized = !d.maximized,

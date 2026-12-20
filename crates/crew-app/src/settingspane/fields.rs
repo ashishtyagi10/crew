@@ -50,6 +50,8 @@ pub(crate) enum Field {
     /// returns (see `invisibles`). Beside the border marks: both are crew
     /// drawing something about content rather than the content itself.
     Invisibles,
+    /// Bold text in colours 0–7 drawn bright (`crew_term::boldbright`).
+    BoldBright,
     /// Whether the viewer asks a language server about code it opens (see
     /// `lspon`). Beside Invisibles: both are the viewer showing more than
     /// the bytes.
@@ -109,7 +111,7 @@ pub(crate) enum Field {
 
 /// Every focusable field, for the coverage guards and as `tab_order`'s
 /// backstop — a field the layout does not place still has to be reachable.
-pub(crate) const FIELDS: [Field; 40] = [
+pub(crate) const FIELDS: [Field; 41] = [
     Field::FontFamily,
     Field::FontSize,
     Field::Smooth,
@@ -126,6 +128,7 @@ pub(crate) const FIELDS: [Field; 40] = [
     Field::Density,
     Field::Leading,
     Field::Invisibles,
+    Field::BoldBright,
     Field::Lsp,
     Field::Contrast,
     Field::ShapeCues,

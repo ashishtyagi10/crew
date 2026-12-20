@@ -138,6 +138,7 @@ fn round_trip() {
         font_random: false,
         todo_reminders: true,
         option_as_meta: true,
+        bold_is_bright: true,
         scrollback: 2500,
         clipboard_read: "allow".to_string(),
         resume: crate::resumeconf::ResumeConfig {

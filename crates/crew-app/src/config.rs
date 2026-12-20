@@ -194,6 +194,9 @@ pub struct CrewConfig {
     /// macOS: Option+<key> sends ESC+<key> to a terminal (`altmeta`).
     #[serde(default)]
     pub option_as_meta: bool,
+    /// Bold text in colours 0–7 is drawn bright (`crew_term::boldbright`).
+    #[serde(default)]
+    pub bold_is_bright: bool,
     /// Lines a terminal keeps above its screen (`scrollback`), 100–100 000.
     #[serde(default = "default_scrollback")]
     pub scrollback: usize,
@@ -221,6 +224,7 @@ impl Default for CrewConfig {
             font_random: false,
             todo_reminders: false,
             option_as_meta: false,
+            bold_is_bright: false,
             scrollback: default_scrollback(),
             clipboard_read: default_clipboard_read(),
             resume: Default::default(),
@@ -279,11 +283,7 @@ impl CrewConfig {
     /// silently wins over every later theme switch — the "CRT theme is just a
     /// dark theme" failure.
     pub fn reset_look_overrides(&mut self) -> bool {
-        let mut changed = false;
-        if self.crt.is_some() {
-            self.crt = None;
-            changed = true;
-        }
+        let mut changed = self.crt.take().is_some();
         if matches!(
             crew_theme::GlassLevel::parse(&self.glass),
             Some(crew_theme::GlassLevel::Off)

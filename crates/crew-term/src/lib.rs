@@ -1,4 +1,5 @@
 //! crew-term: terminal model + PTY, behind a stable TermModel interface.
+mod boldbright;
 mod celldeco;
 mod color;
 mod contrast;
@@ -35,6 +36,7 @@ mod sixel;
 #[cfg(test)]
 mod testtheme;
 mod wipescan;
+pub use boldbright::{on as bold_is_bright, set as set_bold_is_bright};
 pub use graphicscmd::ImageCmd;
 pub use markpos::{CommandOutput, OutputErr};
 pub use model::{
