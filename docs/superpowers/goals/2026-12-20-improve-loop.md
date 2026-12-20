@@ -18,7 +18,7 @@ An AI round that touches models or request rules must do it first.
 | Ask | From | Status |
 |---|---|---|
 | Release a new version after every 5 iterations | 2026-12-20 | IN FORCE — the harness does it; rounds never release |
-| Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); next 3b or 5 |
+| Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | APPROVED, design saved, no code (memory `project-todo-issue-stage-2026-12-01`) |
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
@@ -34,7 +34,7 @@ Shipped already (grep proved): Anthropic fallback chain (`anthropicchain.rs`), a
 levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort per route
 (`provider/effort.rs`), MCP `list_changed` re-list, hook `on_failure` + prompt hook.
 1. ~~`sys:know {name}`~~ DONE round 1 (60ec675d).
-2. Ontology 3b: proximity over typed edges (score.rs already spreads two hops — measure first).
+2. Ontology 3b: recency DONE round 5; left: validity (said-status) and type weight in the order.
 3. Ontology 5: idle "dream" pass on a cheap model writing a PROPOSED graph (`proposed.rs`). L.
 4. Idle compaction before the 1-hour cache expiry. M.
 5. Git worktree isolation for swarm/background edits. M.
@@ -95,6 +95,15 @@ in-process tests on a real `/bin/sh` pane through `build_frame()` cells: double-
 two words on, release; the copied text is whole words. Rows: none on screen. (iTerm2, Alacritty,
 kitty, Terminal.app.)
 
+**Round 5 (ai): recall prefers the newer of two near-equal memories (ontology 3b, recency half).**
+The block shows 4 recalled turns; recency only broke EXACT float ties. Measured on a scratch copy
+of this repo's own graph (38 turns, each request asked back with itself skipped): 29/38 cleared
+more than 4 turns, and in 16 the cut dropped a turn within 20% of the 4th's score that was 7+ days
+newer than one kept. Now the ORDER (not the floor: admission in `score.rs` is untouched) weighs
+each cleared turn by `1 + 0.25 × 0.5^(age/30 d)`, age counted from the graph's newest turn (so a
+month away does not age everything at once, and tests need no clock). Corrections still lead.
+Validity and type weight (the rest of 3b) are not in it. Rows: none added; the same ≤4 lines.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -105,7 +114,12 @@ kitty, Terminal.app.)
 
 | 4 | crew | 76a94c70 | A drag after a double/triple click widens by word or line (unreleased) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
 
-**Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
+| 5 | ai | (merge sha below) | Recall shows the newer of two near-equal memories (ontology 3b, recency half) (unreleased) | recency broke only exact float ties; on a scratch copy of this repo's graph (38 turns) 29/38 requests cleared >4 turns and 16 cut a turn within 20% of the 4th that was 7+ days newer → order is score × (1 + 0.25 × 0.5^(age/30 d)), age from the newest hit; floor untouched. Same graph: 7/38 top-4 sets change (8 turns swapped), mean age shown e.g. 65 → 43 d. 4 tests; 2 mutants red (plain score order: 1/4; inverted decay: 3/4). Gate 9695 passed / 0 failed, 0 warnings. A Sonnet review found no defect (2 doc nits fixed, test margin widened 0.5% → 2%). No live probe: no model call in the path |
+
+**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
+signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
+`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
+without `claude`. With an invalid/empty API provider the chain fell to the `claude`
 CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
 (deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
 An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
@@ -137,3 +151,10 @@ house-voice draft for it.)
   panes it picked the card up and swapped panes instead. In chat and viewer panes the word stays
   selected and the card stays put; widening there comes later. Costs nothing until you click.
   (iTerm2, Alacritty, kitty, Terminal.app.)
+- Smith's memory now prefers the newer of two nearly equal recollections. It shows at most four
+  earlier turns before a task, and when more qualified, a three-month-old turn could crowd out
+  last week's on a sliver of score. Now a newer turn gets up to a quarter more weight in the ORDER,
+  halving every 30 days and counted from the newest memory, so a month away changes nothing; what
+  qualifies is unchanged, and a clearly stronger old memory still leads. On this repo's own
+  memory, 7 of 38 requests now see a fresher set (mean age 65 → 43 days in one). No cost: one
+  multiply per recalled turn. (Generative Agents' recency term, Zep.)
