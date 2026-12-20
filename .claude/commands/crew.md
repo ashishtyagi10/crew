@@ -271,6 +271,16 @@ unless the user explicitly asks for another — then
 `SAME_DAY=1 scripts/daily-release.sh` (it otherwise refuses a second
 release in one day) cuts it with the same gate and notes run.
 
+**Unattended: `scripts/improve-loop.sh N [lanes]`** (user, 2026-12-20:
+"release a new version after every 5 iterations"). It runs N headless
+`/crew <lane> one` rounds one after another, rotating lanes, counts a round
+only when it merged and pushed, and after every 5 counted rounds runs
+`SAME_DAY=1 scripts/daily-release.sh` — so under the harness a day may have
+more than one release. A round it starts never releases itself. Its count and
+charter survive a restart (`target/improve-loop/state`); it stops on a round
+that merges nothing, a dirty or off-main checkout, an unpushed main, or a
+release that does not tag. `scripts/improve-loop-test.sh` checks it with stubs.
+
 ## Unattended operation
 
 - If `git push` fails, keep the commit local, report it, and stop.
