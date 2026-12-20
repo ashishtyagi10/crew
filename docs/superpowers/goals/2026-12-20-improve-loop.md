@@ -20,7 +20,7 @@ An AI round that touches models or request rules must do it first.
 | Release a new version after every 5 iterations | 2026-12-20 | IN FORCE — the harness does it; rounds never release |
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
-| Todo issue → "In review" stage | 2026-12-01 | RUNNING — round 6 (smith): stage rule + label path for repos on no board; the board (Projects v2 Status) move is the next smith row |
+| Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
@@ -42,7 +42,8 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
 
 ### smith
-1. Todo issue on a Projects v2 board: move Status to In progress / In review (GraphQL item/field/option ids; `trinverse/jessi` is an org board). M. After round 6.
+1. ~~Todo issue on a Projects v2 board~~ DONE round 10.
+2. (empty — mine `.superpowers/sdd/smith-loop-2026-10-16.md` for the next row)
 
 ### ui (re-grepped round 3, 2026-12-20; Sonnet survey)
 Struck as shipped (the 2026-11-28 #2 queue was stale): visual bell (`bellring.rs`), remote-host
@@ -157,6 +158,19 @@ Rows: none on screen. (Codex `workspace-write`, Claude Code's sandboxed Bash.) P
 type weight change nothing measurable) and over row 4 (crew asks Anthropic's 5-minute cache, not
 the 1-hour one, so "compact before the 1-hour expiry" has no premise).
 
+**Round 10 (smith, the user's open ask): a boarded issue moves on its board.** Round 6 labelled
+issues on repos with no board and left boarded ones alone. Now when `decide` takes a step for an
+issue on a Projects v2 board, crew reads the board just then (one GraphQL query: each item's id,
+the project's Status field, its options in column order, the item's current option) and sets
+Status to the board's "In progress"/"In review" option, but only where the card sits in an
+EARLIER column (or none): a card in a later or custom column (QA, Shipped, Blocked further right)
+is left, so a person's move is never fought. Every board the issue is on is moved. A board with no
+such column, or a failed write, is said once and skipped for the run; the stage is recorded when
+nothing is left to move. A token that cannot read boards (`blind`) takes no step at all. Measured
+by pure tests on the rdactd probe JSON + mutants; read-only GraphQL probes (rdactd, trinverse/jessi)
+and the mutation's input type read by introspection. The mutation is NOT driven live (no writes to
+a real board unattended). Rows: none on screen; one Info log line per move.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -176,6 +190,8 @@ the 1-hour one, so "compact before the 1-hour expiry" has no premise).
 | 8 | crew | 700ee7ca, 23d40c4a | A password prompt turns on Secure Keyboard Entry (macOS) (unreleased) | `sudo`/`ssh`/`read -s` passwords typed into crew were readable by any app's key event tap → while crew is focused and the focused pane's pty reads a line with echo off (`ICANON` on, `ECHO` off; zle/readline prompts have both off, so never), crew holds `EnableSecureEventInput`; edges only (balanced), blur lets go. Checked each 16 ms poll tick (the Sonnet review's catch: `read -s -p` prints before echo goes off, so a frame-only check was one key late). 2 crew-term tests (real `/bin/sh`: `sleep` false, `stty -echo; sleep` true) + 2 app tests (edge calls `[on, off, on, off]` through blur/focus/end); 4 mutants red. Gate 9719 passed / 0 failed, 0 warnings, after the last edit. The Carbon call itself NOT driven live (tests count calls; no way to read another process's secure-input state unattended). Windows CI red on 76da9470 (the app tests import the unix-only pane fixture); unix-gated in 23d40c4a |
 
 | 9 | ai | d5d72cd1 | `CREW_SYS_MODE=workspace` fences the shell too (macOS) (unreleased) | workspace mode fenced only the file tools; `sys:run`/`sys:spawn` ran plain `/bin/sh` and could write anywhere (CREW.md: "not an OS sandbox") → under the mode on macOS both run in `sandbox-exec`: writes refused outside the canonical cwd, `/private/tmp`, `/private/var/tmp`, `/private/var/folders`, `/dev`; reads + network open; an unresolvable cwd fences closed; a refused `sys:run` write says where it may write. 5 real-`sandbox-exec` tests (inside ok / outside refused + file absent / reads + temp ok / plain shell unfenced / literal escaping / hint); 5 mutants red (deny→allow, temp roots dropped, empty profile, hint inverted, no escaping). `cargo check -p crew-term`, `git status`, `npm --version` run fine under the profile by hand. Gate 9724 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no blocker; took its fail-closed root, `/var/tmp` and name fixes. Not covered: `sys:logs` output gets no hint; the env → fence wiring (`root()`) has no test (process-wide env); no live probe (no model call in the path) |
+
+| 10 | smith (user's ask) | MERGE_SHA | A boarded issue's card moves to In progress / In review (unreleased) | an issue on a Projects v2 board got no stage at all (round 6 left boards alone) → on a stage edge one GraphQL read (item, project, Status field, options in column order, current option) and `updateProjectV2ItemFieldValue` to the board's own In progress / In review option, on every board, only from a column LEFT of it or none (Done, a QA column to the right, an unlisted option: stay); a board without the column is logged once; tried once per issue+stage per run; a failed write still tries the other boards, then errs (stage not recorded); a blind token (no `read:project`) takes no step. 6 pure `pick` tests on the rdactd probe shape + the decide tests; 8 mutants red (order `>=`→`>`, unknown-column leave, Done-as-column, blind guard, Board→Label, shown-before-board, null-project skip, …). Read-only probes: the exact READ query on rdactd#757 (Done) and trinverse/jessi#55 (org board "Flourish Forward", In progress); mutation input/payload types by introspection. Gate 9730 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 2 real faults (one board's Status recorded the stage and froze the others; the first failed write stopped the rest), both fixed. The mutation NOT driven live (no writes to a real board unattended) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -218,3 +234,11 @@ these paragraphs are the house-voice draft for it.)
   so the agent doesn't chmod its way round it. It costs nothing with the mode off and nothing on
   Linux, where the shell is still only approval-gated. (Codex's `workspace-write` sandbox, Claude
   Code's sandboxed Bash.)
+- A `@project` todo's issue that sits on a GitHub Projects board now moves on the board too:
+  its card goes to the board's own In progress column when an agent takes the todo, and to In
+  review once a pull request that closes it is open, on every board the issue is on. It only
+  moves a card forward from a column to the left (or from none), by the board's own order, so a
+  card you dragged to Done or to a QA column stays where you put it, and a board with no such
+  column is named once in the log. It costs one GraphQL read and one write per board at each
+  step, and nothing between steps; writing needs the `gh` login's `project` scope. (GitHub
+  Projects' and Linear's automatic "In review" on a linked PR.)

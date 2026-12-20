@@ -9,7 +9,7 @@ use crew_hive::childproc::no_console_window;
 
 use super::plan::Remote;
 
-fn gh(args: &[&str]) -> Result<String, String> {
+pub(super) fn gh(args: &[&str]) -> Result<String, String> {
     let probed = crate::cmdcheck::effective_path();
     let dirs = std::env::split_paths(&probed)
         .chain(["/opt/homebrew/bin", "/usr/local/bin"].map(Into::into));
@@ -51,7 +51,7 @@ pub(crate) fn number_of(url: &str) -> Option<u64> {
 
 /// The issue as GitHub has it now. A token without the `read:project`
 /// scope cannot read `projectItems`; then the plain view keeps the sync
-/// going, and the issue counts as on a board so no stage is written.
+/// going, and the view is marked blind so no stage is written.
 pub(crate) fn view(repo: &str, number: u64) -> Result<Remote, String> {
     let n = number.to_string();
     let wide = format!("state,title,{}", super::stage::FIELDS);
@@ -61,7 +61,7 @@ pub(crate) fn view(repo: &str, number: u64) -> Result<Remote, String> {
         Err(_) => (view("state,title")?, true),
     };
     let mut r = parse_view(&json).ok_or_else(|| format!("gh said {json:?} for {repo}#{n}"))?;
-    r.progress.boarded |= blind;
+    r.progress.blind = blind;
     Ok(r)
 }
 

@@ -7,7 +7,8 @@
 //! (the run prompt asks for `Fixes #N`, see `todopane::runprompt`). Crew
 //! only steps forward, and only past the stage it set last, so a person who
 //! moves the issue by hand is never fought; an issue that already shows the
-//! stage (a label, a board Status) is recorded, not written. Pure: no `gh`.
+//! stage (a label; a board card, read card by card) is recorded, not
+//! written. Pure: no `gh`.
 use serde::{Deserialize, Serialize};
 
 use super::plan::Remote;
@@ -33,17 +34,22 @@ impl Stage {
     /// A label or board Status, read loosely ("In Review", "in-review").
     /// "Done" is past anything crew sets, so it counts as the last stage.
     fn read(name: &str) -> Option<Stage> {
-        let key: String = name
-            .chars()
-            .filter(char::is_ascii_alphanumeric)
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
-        match key.as_str() {
+        match key(name).as_str() {
             "inprogress" => Some(Stage::InProgress),
             "inreview" | "done" => Some(Stage::InReview),
             _ => None,
         }
     }
+
+    /// The board column that IS this stage (not "Done", which `read` folds in).
+    pub(crate) fn is_column(self, name: &str) -> bool {
+        key(name) == key(self.label())
+    }
+}
+
+fn key(name: &str) -> String {
+    let alnum = name.chars().filter(char::is_ascii_alphanumeric);
+    alnum.map(|c| c.to_ascii_lowercase()).collect()
 }
 
 /// What the issue already shows, from the same `gh issue view` the sync
@@ -55,8 +61,11 @@ pub(crate) struct Progress {
     /// have closed it), and an unmerged closed one still counts as review.
     pub prs: usize,
     /// The issue sits on a Projects board: its Status is the board's to
-    /// move, not a label's (the board move is a later step).
+    /// move ([`super::board`]), not a label's.
     pub boarded: bool,
+    /// The token could not read the boards, so where it sits is unknown:
+    /// no step at all rather than a label on an issue that may be boarded.
+    pub blind: bool,
     /// Its labels, lowercased.
     pub labels: Vec<String>,
     /// The furthest stage a label or a board Status already says.
@@ -86,6 +95,7 @@ pub(crate) fn parse(v: &serde_json::Value) -> Progress {
     Progress {
         prs: list("closedByPullRequestsReferences").map_or(0, |p| p.len()),
         boarded: !items.is_empty(),
+        blind: false,
         shown: shown.filter_map(|n| Stage::read(&n)).max(),
         labels,
     }
@@ -95,6 +105,8 @@ pub(crate) fn parse(v: &serde_json::Value) -> Progress {
 pub(crate) enum Act {
     /// Put the stage's label on the issue.
     Label(Stage),
+    /// Move the issue's card on its boards.
+    Board(Stage),
     /// GitHub says it already: only remember it.
     Record(Stage),
 }
@@ -102,7 +114,7 @@ pub(crate) enum Act {
 /// The step for this todo, if any.
 pub(crate) fn decide(it: &TodoItem, r: &Remote) -> Option<Act> {
     let issue = it.issue.as_ref()?;
-    if it.done || !r.open {
+    if it.done || !r.open || r.progress.blind {
         return None;
     }
     let want = if r.progress.prs > 0 {
@@ -115,10 +127,16 @@ pub(crate) fn decide(it: &TodoItem, r: &Remote) -> Option<Act> {
     if issue.stage.is_some_and(|s| s >= want) {
         return None;
     }
+    // A board's card is read card by card ([`super::board::pick`] leaves
+    // one already there): `shown` is the furthest of ALL the boards, and one
+    // card at In review must not keep another board's card in Backlog.
+    if r.progress.boarded {
+        return Some(Act::Board(want));
+    }
     if r.progress.shown.is_some_and(|s| s >= want) {
         return Some(Act::Record(want));
     }
-    (!r.progress.boarded).then_some(Act::Label(want))
+    Some(Act::Label(want))
 }
 
 #[cfg(test)]

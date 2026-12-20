@@ -507,7 +507,8 @@ your phone and it is added or done here, and the other way round. A todo tagged
 repo through `gh`, and the two stay in step: tick one and the other closes
 (`/todo issues off` stops it). The issue also says where the work is: once an
 agent is handed the todo it gets an `in progress` label, and once a pull request
-that closes it is open, `in review` (an issue on a Projects board is not labelled).
+that closes it is open, `in review`; an issue on a Projects board moves to the
+board's In progress / In review column instead, never backwards.
 A new `@project` todo typed in the todo pane runs
 itself too: once its issue is filed, an agent starts in the project's directory
 and is asked to open a pull request saying `Fixes #N` (one run per project at
