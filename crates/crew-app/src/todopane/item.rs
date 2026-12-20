@@ -70,6 +70,10 @@ pub(crate) struct TodoIssue {
     pub title: String,
     #[serde(default)]
     pub open: bool,
+    /// The work stage crew last put on the issue (`ghissues::stage`), so a
+    /// stage is set once and a hand move afterwards is left alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<crate::ghissues::stage::Stage>,
 }
 
 /// One hand-off of a todo to an agent (see [`super::agentpick`]).

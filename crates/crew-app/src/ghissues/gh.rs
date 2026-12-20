@@ -49,11 +49,20 @@ pub(crate) fn number_of(url: &str) -> Option<u64> {
     head.ends_with("/issues").then(|| n.parse().ok()).flatten()
 }
 
-/// The issue as GitHub has it now.
+/// The issue as GitHub has it now. A token without the `read:project`
+/// scope cannot read `projectItems`; then the plain view keeps the sync
+/// going, and the issue counts as on a board so no stage is written.
 pub(crate) fn view(repo: &str, number: u64) -> Result<Remote, String> {
     let n = number.to_string();
-    let json = gh(&["issue", "view", &n, "-R", repo, "--json", "state,title"])?;
-    parse_view(&json).ok_or_else(|| format!("gh said {json:?} for {repo}#{n}"))
+    let wide = format!("state,title,{}", super::stage::FIELDS);
+    let view = |f: &str| gh(&["issue", "view", &n, "-R", repo, "--json", f]);
+    let (json, blind) = match view(&wide) {
+        Ok(j) => (j, false),
+        Err(_) => (view("state,title")?, true),
+    };
+    let mut r = parse_view(&json).ok_or_else(|| format!("gh said {json:?} for {repo}#{n}"))?;
+    r.progress.boarded |= blind;
+    Ok(r)
 }
 
 pub(crate) fn parse_view(json: &str) -> Option<Remote> {
@@ -61,7 +70,28 @@ pub(crate) fn parse_view(json: &str) -> Option<Remote> {
     Some(Remote {
         title: v.get("title")?.as_str()?.to_string(),
         open: v.get("state")?.as_str()? == "OPEN",
+        progress: super::stage::parse(&v),
     })
+}
+
+/// Make the label on `repo`; one that is there already is fine.
+pub(crate) fn make_label(repo: &str, name: &str) -> Result<(), String> {
+    let about = "Set by crew's todo sync";
+    let args = ["label", "create", name, "-R", repo, "--color", "5319e7"];
+    match gh(&[&args[..], &["--description", about]].concat()) {
+        Err(e) if !e.contains("already exists") => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// Add `add` to the issue's labels, and take `remove` off when given.
+pub(crate) fn relabel(repo: &str, n: u64, add: &str, remove: Option<&str>) -> Result<(), String> {
+    let n = n.to_string();
+    let mut args = vec!["issue", "edit", &n, "-R", repo, "--add-label", add];
+    if let Some(d) = remove {
+        args.extend(["--remove-label", d]);
+    }
+    gh(&args).map(drop)
 }
 
 pub(crate) fn retitle(repo: &str, number: u64, title: &str) -> Result<(), String> {

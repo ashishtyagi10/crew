@@ -7,8 +7,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use super::plan::{self, Step};
+use super::plan::{self, Remote, Step};
 use super::repo::Repos;
+use super::stage::{self, Act};
 use super::{gh, Log};
 use crate::applog::LogLevel;
 use crate::todopane::item::TodoIssue;
@@ -19,6 +20,7 @@ const SETTLE: Duration = Duration::from_secs(3);
 
 pub(super) fn run(log: &Log, stop: &AtomicBool) {
     let mut said = HashSet::new();
+    let mut made = HashSet::new();
     let mut last = Instant::now() - EVERY;
     let mut seen = 0;
     let mut moved_at: Option<Instant> = None;
@@ -30,7 +32,7 @@ pub(super) fn run(log: &Log, stop: &AtomicBool) {
         }
         let settled = moved_at.is_some_and(|t| t.elapsed() >= SETTLE);
         if settled || last.elapsed() >= EVERY {
-            pass(log, &mut said);
+            pass(log, &mut said, &mut made);
             seen = store::revision();
             moved_at = None;
             last = Instant::now();
@@ -48,8 +50,9 @@ fn once(log: &Log, said: &mut HashSet<String>, level: LogLevel, msg: String) {
 
 /// One pass. A failure costs only the issue it is about (one deleted on
 /// GitHub, a repo with issues turned off) and is said once; the rest of the
-/// list still goes across, and the next pass tries that one again.
-fn pass(log: &Log, said: &mut HashSet<String>) {
+/// list still goes across, and the next pass tries that one again. The
+/// stages go last, over the list as the plan's writes left it.
+fn pass(log: &Log, said: &mut HashSet<String>, made: &mut HashSet<String>) {
     let items = store::snapshot();
     let mut remote = HashMap::new();
     for it in items.iter().filter(|it| plan::live(it)) {
@@ -65,6 +68,57 @@ fn pass(log: &Log, said: &mut HashSet<String>) {
             once(log, said, LogLevel::Error, format!("GitHub issues: {e}"));
         }
     }
+    for it in store::snapshot() {
+        let Some(r) = remote.get(&it.id) else {
+            continue;
+        };
+        let (Some(act), Some(issue)) = (stage::decide(&it, r), &it.issue) else {
+            continue;
+        };
+        if let Err(e) = put_stage(it.id, issue, act, r, made, log) {
+            once(log, said, LogLevel::Error, format!("GitHub issues: {e}"));
+        }
+    }
+}
+
+/// Label the issue (making the label once per repo per run) and remember
+/// the stage on the todo; a stage GitHub shows already is only remembered.
+fn put_stage(
+    todo: u64,
+    issue: &TodoIssue,
+    act: Act,
+    r: &Remote,
+    made: &mut HashSet<String>,
+    log: &Log,
+) -> Result<(), String> {
+    let (s, write) = match act {
+        Act::Label(s) => (s, true),
+        Act::Record(s) => (s, false),
+    };
+    if write {
+        let (repo, name) = (&issue.repo, s.label());
+        let key = format!("{repo} {name}");
+        if !made.contains(&key) {
+            gh::make_label(repo, name)?;
+            made.insert(key);
+        }
+        let had = stage::Stage::InProgress.label();
+        let old = r.progress.labels.iter().any(|l| l == had);
+        let remove = (s == stage::Stage::InReview && old).then_some(had);
+        gh::relabel(repo, issue.number, name, remove)?;
+        let n = issue.number;
+        let _ = log.send((
+            LogLevel::Info,
+            format!("GitHub issues: {repo}#{n} is {name}"),
+        ));
+    }
+    store::mutate(|items| {
+        let it = items.iter_mut().find(|it| it.id == todo);
+        if let Some(i) = it.and_then(|it| it.issue.as_mut()) {
+            i.stage = Some(s);
+        }
+    });
+    Ok(())
 }
 
 fn body(id: u64) -> String {
@@ -89,6 +143,7 @@ fn apply(step: Step, log: &Log) -> Result<(), String> {
                 url,
                 title,
                 open: true,
+                stage: None,
             };
             store::mutate(|items| {
                 if let Some(it) = items

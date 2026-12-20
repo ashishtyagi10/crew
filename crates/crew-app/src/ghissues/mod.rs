@@ -13,6 +13,7 @@ mod cmd;
 mod gh;
 pub(crate) mod plan;
 mod repo;
+pub(crate) mod stage;
 mod worker;
 
 use std::path::PathBuf;
