@@ -1,0 +1,77 @@
+# Improve loop — 2026-12-20, ten unattended rounds
+
+**Status: RUNNING** under `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
+after every 5 iterations"). Each round is a fresh headless `/crew <lane> one` session; it merges
+and pushes, never bumps, tags or releases — the harness cuts the release after every 5 counted
+rounds (`SAME_DAY=1 scripts/daily-release.sh`, notes written from `git log`).
+
+**Preflight (2026-12-20, round 1):** osascript counts processes (109); `screencapture` is DENIED
+("could not create image from display"). On-screen rounds prove themselves with offscreen shots
+(looked at) and in-process click tests through `build_frame()`. Provider keys present: Gemini,
+DashScope (403s every model per memory), OpenRouter; no Anthropic/OpenAI key.
+
+The "What is current" vendor sweep was NOT done in round 1 (that round ships on no vendor fact).
+An AI round that touches models or request rules must do it first.
+
+## Asked by the user
+
+| Ask | From | Status |
+|---|---|---|
+| Release a new version after every 5 iterations | 2026-12-20 | IN FORCE — the harness does it; rounds never release |
+| Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); next 3b or 5 |
+| "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
+| Todo issue → "In review" stage | 2026-12-01 | APPROVED, design saved, no code (memory `project-todo-issue-stage-2026-12-01`) |
+| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
+| Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
+
+## Queues
+
+### ai (from the 2026-11-27 charter, re-grepped 2026-12-20)
+Shipped already (grep proved): Anthropic fallback chain (`anthropicchain.rs`), advisor, review
+levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort per route
+(`provider/effort.rs`), MCP `list_changed` re-list, hook `on_failure` + prompt hook.
+1. ~~`sys:know {name}`~~ DONE round 1 (60ec675d).
+2. Ontology 3b: proximity over typed edges (score.rs already spreads two hops — measure first).
+3. Ontology 5: idle "dream" pass on a cheap model writing a PROPOSED graph (`proposed.rs`). L.
+4. Idle compaction before the 1-hour cache expiry. M.
+5. Git worktree isolation for swarm/background edits. M.
+6. OS sandbox for `sys:run` (macOS `sandbox-exec`). L.
+7. Sonnet 5.5 `between_tools` thinking — only behind a Models API capability read. S.
+
+## Design notes
+
+**Round 1 (ai): `sys:know {name}`.** The `Known:` line names at most three entities, once, at
+task start, with two files each. Mid-task the agent meets a name (`@octocat` in a diff, `#12` in
+a commit) and has no way to ask memory. Now `sys:know {"name": "#12"}` answers from the recall
+graph, no model call: kind, repo, what was last said, how many turns and the newest few
+(age + request), the files those turns touched, and the people/issues seen with it. A miss says
+so and lists a few names memory does hold, so the agent does not retry. Memory off says off.
+Tier Read, never asks. Measured by in-process calls through the session's tool surface and one
+live `crew exec` probe on Gemini in a scratch clone. Rows: one tool (~60 tokens per hop); nothing
+on screen beyond the usual tool row. Ahead of 3b because 3b's ranking already spreads two hops and
+needs measuring, and row 4 (ruled-out flagging) is shipped (`ruled.rs`).
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 5 mutants red. Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
+
+**Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
+CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
+(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
+An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
+base of this round; it can be deleted once the worktree entry is pruned.
+
+## Pending release
+
+(Rounds since v0.30.42. The harness writes the CHANGELOG from `git log`; these paragraphs are the
+house-voice draft for it.)
+
+- Smith's memory told the agent about at most three people or issues, once, at the start of a
+  task. Now the agent can ask mid-task: `sys:know {"name": "#12"}` (or a repo, `@handle`, file or
+  topic) answers from the project's memory with no model call — what was last said of an issue,
+  how many earlier requests touched it and the newest three, their files and who else was in
+  them, in at most ~1200 characters. An unknown name says so and lists what memory does hold, so
+  the agent stops guessing spellings. Read-only, never asks; one more tool line per hop.
+  (Letta's memory tools, Zep's graph search.)
