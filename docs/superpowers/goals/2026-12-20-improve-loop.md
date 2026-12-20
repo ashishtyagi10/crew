@@ -27,8 +27,8 @@ An AI round that touches models or request rules must do it first.
 **CI RED on main since 455c6679 (2026-12-17), before this loop:** CI (ubuntu) fails
 `claudesessionfile::live_tests::{a_report_wins_over_a_found_session,the_foreground_claude_s_file_is_found}`;
 Windows fails `claudesessionfile::{tests,pane_tests}::*` and `hookcli::tests::*session_start*`. They pass
-on macOS locally (9681/0). Round 1's push (12ca08a5) shows the same set, nothing new. The skill says
-a red CI job stops the loop: the NEXT round should be the fix (crew lane), ahead of its backlog.
+on macOS locally (9681/0). Round 1's push (12ca08a5) fails the identical sets (CI 2, Windows 9 — diffed against 03072b6d). The skill says
+a red CI job stops the loop: whatever lane the next round is given, it should fix these tests first.
 
 ## Queues
 
@@ -61,7 +61,7 @@ needs measuring, and row 4 (ruled-out flagging) is shipped (`ruled.rs`).
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
-| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 5 mutants red. Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
+| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
 
 **Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
 CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
