@@ -8,6 +8,26 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.44
+
+**Password prompts lock the keyboard; issues show their stage.**
+
+Panes:
+- On macOS, while the focused pane is asking for a password (`sudo`, `ssh`, `read -s`) and crew's window has focus, crew turns on Secure Keyboard Entry, so no other app can read what you type. It lets go once the prompt ends or crew loses focus. A shell's ordinary prompt never turns it on.
+- Holding the button after a double or triple click and dragging now grows the selection by whole words or lines in every pane, not only terminals: chat, Far, settings and the others. Before, those panes kept the double-clicked word and ignored the drag.
+- A scroll in the middle of such a drag now ends it, instead of widening the selection into the scrolled text.
+
+Todos:
+- A todo's GitHub issue now says where the work is. Once an agent is handed the todo, the issue gets an `in progress` label; once a pull request that closes it is open, `in review`.
+- An issue on a Projects board gets no label: its card moves to the board's own In progress or In review column, on every board it is on. A card is only moved forward from a column to the left, so a card you moved yourself, or one already in Done, stays put.
+- Moving board cards needs the `gh` token's `project` scope (`gh auth refresh -s project`). A token that cannot read boards leaves the stage off and the rest of the sync works as before.
+
+Agents:
+- With `CREW_SYS_MODE=workspace` on macOS, the agent's shell commands (`sys:run` and background `sys:spawn`) now run inside a sandbox that refuses writes outside the working directory and the temp folders. Reads and the network stay open, so builds and tests run as before; a dependency fetch that writes to `~/.cargo` or `~/.npm` is refused, and the result says which places may be written. Before, workspace mode fenced only the file tools.
+
+Maintenance:
+- Tests that could not run on the Windows build machine are now skipped there; nothing in the app changed for this.
+
 ## 0.30.43
 
 **Typing hides the pointer; drags widen by word; agents ask memory.**
