@@ -17,7 +17,8 @@ pub(crate) struct Hit {
     pub score: f32,
 }
 
-/// The turns `text` should be reminded of, strongest first. `skip` holds the
+/// The turns `text` should be reminded of, strongest first (score, then
+/// [`fresh`] for the newer of near equals). `skip` holds the
 /// requests already in front of the model (the live thread): remembering them
 /// twice spends the budget on what it already has. A turn under the floor is
 /// not one of them, however few the others are: a recall is a claim that the
@@ -42,16 +43,18 @@ pub(crate) fn turns(g: &Graph, text: &str, skip: &[String], max: usize) -> Vec<H
         })
         .map(|(id, score)| Hit { id, score })
         .collect();
-    // Corrections first, then by score: the cut below and a tight budget
+    // Corrections first, then by score × freshness: the cut and a tight budget
     // both drop from the end, and what was ruled out is the one recollection
     // that changes what the model does next.
     let ruled = |id: NodeId| g.node(id).is_some_and(|n| is_ruled(&n.text));
+    let newest = hits.iter().map(|h| recency(g, h.id)).max().unwrap_or(0);
+    let rank = |h: &Hit| h.score * fresh(newest.saturating_sub(recency(g, h.id)));
     hits.sort_by(|a, b| {
         ruled(b.id)
             .cmp(&ruled(a.id))
             .then_with(|| {
-                b.score
-                    .partial_cmp(&a.score)
+                rank(b)
+                    .partial_cmp(&rank(a))
                     .unwrap_or(std::cmp::Ordering::Equal)
             })
             .then_with(|| recency(g, b.id).cmp(&recency(g, a.id)))
@@ -122,10 +125,31 @@ pub(crate) fn answered_of(text: &str) -> &str {
         .trim()
 }
 
+/// Most a turn's rank gains for being the newest: a quarter. Enough that of
+/// two turns within ~20% of each other the newer is shown (the code it spoke
+/// of has had less time to change), never enough to put a faint recall over
+/// a strong one: relevance still decides, this only settles the near ties.
+const FRESH_BONUS: f32 = 0.25;
+/// Age at which the bonus halves.
+const FRESH_HALF_MS: f32 = 30.0 * 86_400_000.0;
+
+/// The rank multiplier for a turn `age_ms` older than the newest one
+/// recalled: `1 + FRESH_BONUS × 0.5^(age / 30 d)`. Age counts from the
+/// newest HIT, not the clock, so a month away from a project ages every
+/// memory alike and changes no order. Only the order: whether a turn is
+/// recalled at all is `score::floor`'s call, on the unweighted score.
+/// (Generative Agents' recency term; Zep weighs recency the same way.)
+fn fresh(age_ms: u64) -> f32 {
+    1.0 + FRESH_BONUS * 0.5f32.powf(age_ms as f32 / FRESH_HALF_MS)
+}
+
 fn recency(g: &Graph, id: NodeId) -> u64 {
     g.node(id).map(|n| n.last_ms).unwrap_or(0)
 }
 
+#[cfg(test)]
+#[path = "query_fresh_tests.rs"]
+mod fresh_tests;
 #[cfg(test)]
 #[path = "query_tests.rs"]
 mod tests;
