@@ -1,7 +1,7 @@
 //! [`super`] on a real pty: a stand-in `claude` (a C sleep built with `cc`,
 //! the linker Rust already needs on unix; macOS kills a copied `/bin/sleep`
 //! and a symlink runs under the name `sleep`) started from an interactive
-//! zsh, so the pane has a real foreground process.
+//! zsh (bash where there is none), so the pane has a real foreground process.
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -52,7 +52,7 @@ fn write_session(root: &Path, pid: u32) {
     std::fs::write(root.join(format!("sessions/{pid}.json")), body).unwrap();
 }
 
-/// The stand-in, and a pane with an interactive zsh to start it from.
+/// The stand-in, and a pane with an interactive shell to start it from.
 fn setup() -> (tempfile::TempDir, std::path::PathBuf, Pane) {
     let d = root_with("{}");
     let claude = d.path().join("claude");
@@ -67,8 +67,14 @@ fn setup() -> (tempfile::TempDir, std::path::PathBuf, Pane) {
         .status()
         .unwrap();
     assert!(built.success(), "cc failed");
-    let argv = ["-f".to_string(), "-i".to_string()];
-    let p = crate::panerecord::tests::live_as("/bin/zsh", &argv, |_| true);
+    // Linux runners have no zsh; bash without its rc files is as bare.
+    let (sh, argv) = if Path::new("/bin/zsh").exists() {
+        ("/bin/zsh", vec!["-f", "-i"])
+    } else {
+        ("/bin/bash", vec!["--norc", "--noprofile", "-i"])
+    };
+    let argv: Vec<String> = argv.into_iter().map(String::from).collect();
+    let p = crate::panerecord::tests::live_as(sh, &argv, |_| true);
     (d, claude, p)
 }
 

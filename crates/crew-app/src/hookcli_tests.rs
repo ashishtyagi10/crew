@@ -4,6 +4,8 @@ use crew_term::{resume_report, Resume};
 const TOKEN: &str = "tok-0123456789abcdefghij";
 const NOW: u64 = 1_800_000_000;
 const OWNER: u32 = 4242;
+/// An absolute folder on this OS: `/work` is relative to a drive on Windows.
+const WORK: &str = if cfg!(windows) { "C:/work" } else { "/work" };
 
 #[derive(Default)]
 struct Fake {
@@ -97,7 +99,8 @@ fn outside_crew_it_does_nothing_at_all() {
 
 #[test]
 fn session_start_prints_context_and_signs_resume_for_the_claude_above() {
-    let mut f = fake(r#"{"session_id":"94730ddf","cwd":"/work","source":"startup"}"#);
+    let stdin = format!(r#"{{"session_id":"94730ddf","cwd":"{WORK}","source":"startup"}}"#);
+    let mut f = fake(&stdin);
     let out = hook(&args("SessionStart"), &in_crew(), &mut f);
     assert!(out.contains("crew pane pane:7"), "{out}");
     assert!(out.contains("crew skill show"), "{out}");
@@ -109,7 +112,7 @@ fn session_start_prints_context_and_signs_resume_for_the_claude_above() {
         NOW,
         Resume::Set {
             argv: &argv,
-            cwd: Some("/work"),
+            cwd: Some(WORK),
         },
     )
     .unwrap();

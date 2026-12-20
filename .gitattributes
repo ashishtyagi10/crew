@@ -1,3 +1,7 @@
 # The mail corpus is compared byte for byte (crew-app `inbox/html/corpus_tests`):
 # LF on every checkout, a Windows one included, or every mail reads as wrong there.
 crates/crew-app/src/inbox/html/corpus/** text eol=lf
+
+# Agents read the crew skill guide (`include_str!`); its test splits words on
+# `\n`, so a CRLF checkout reads `done\r` and fails there.
+crates/crew-app/src/skillguide.md text eol=lf
