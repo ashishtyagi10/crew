@@ -8,6 +8,22 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.43
+
+**Typing hides the pointer; drags widen by word; agents ask memory.**
+
+Panes:
+- Typing now hides the mouse pointer so it stops covering the text. Moving the mouse, a click, the wheel, leaving the window or switching apps brings it back. Modifier keys on their own and shortcuts (Cmd chords on macOS, Ctrl chords elsewhere) leave it alone.
+- In a terminal pane, a double click followed by a drag keeps selecting by whole words, and a triple click followed by a drag by whole lines, in either direction. Before, the drag after a double click selected nothing more, and with two or more panes open the same drag could pick up the card and swap the panes.
+
+Agents:
+- The built-in agent has a new read-only tool, `sys:know`. It asks crew's project memory about an issue, repo, `@handle`, email, file or topic that came up, and reads back what was last said about it, the newest requests that touched it, and their files and people, in about 1200 characters. It needs no approval.
+- When memory holds nothing about a name, the reply lists up to four people, issues or repos it does hold, newest first, so the agent stops guessing spellings. Asking about an issue memory has never seen is now a plain miss, not an answer about its repo.
+- When two earlier turns are about equally relevant, the newer one is now recalled first. What gets recalled at all is unchanged.
+
+Maintenance:
+- Tests that failed on the Linux and Windows build machines now pass there; nothing in the app changed for this.
+
 ## 0.30.42
 
 **Groundwork for panes that outlive the app; no visible change.**
