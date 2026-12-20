@@ -27,6 +27,9 @@ pub(crate) struct Drag {
     /// Whole lines (a triple click) rather than words. Terminals keep it in
     /// alacritty's selection type; the other panes read it here.
     line: bool,
+    /// The cell the last move reached: a move within it changes nothing,
+    /// and a widened drag on a transcript would rebuild its cells for it.
+    at: (u16, u16),
 }
 
 impl Drag {
@@ -39,6 +42,7 @@ impl Drag {
             block: false,
             widened: true,
             line,
+            at: anchor,
         }
     }
 }
@@ -79,6 +83,7 @@ impl CrewApp {
                 block,
                 widened: false,
                 line: false,
+                at: (col, row),
             });
         }
         focused
@@ -94,7 +99,7 @@ impl CrewApp {
         let Some((pane, col, row)) = self.cursor_any_cell() else {
             return;
         };
-        if pane != drag.pane || (!drag.moved && (col, row) == drag.anchor) {
+        if pane != drag.pane || (col, row) == drag.at {
             return;
         }
         let first = !drag.moved;
@@ -126,6 +131,7 @@ impl CrewApp {
         }
         if let Some(d) = self.drag.as_mut() {
             d.moved = true;
+            d.at = (col, row);
         }
         self.redraw();
     }
@@ -149,6 +155,22 @@ impl CrewApp {
             self.copy_text(text);
         }
         true
+    }
+
+    /// A wheel scroll moved the content under a transcript's widened drag:
+    /// its press cell no longer holds the word it took, so the drag ends
+    /// rather than widen from whatever scrolled under it.
+    pub(crate) fn drop_widened_grid_drag(&mut self) {
+        let grid = |d: &Drag| {
+            d.widened
+                && !matches!(
+                    self.panes.get(d.pane).map(|p| &p.content),
+                    Some(PaneContent::Terminal(_))
+                )
+        };
+        if self.drag.as_ref().is_some_and(grid) {
+            self.drag = None;
+        }
     }
 
     /// The selected text of pane `i`: from the terminal model for terminals, or

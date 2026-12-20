@@ -51,8 +51,9 @@ copy-on-select, paste confirm (`pastesafe.rs`), OSC 9;4 progress, OSC 22 pointer
 URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 1. ~~Hide the mouse pointer while typing~~ round 3 (Ghostty, kitty, iTerm2, Terminal.app). S.
    Off switch not built (config-only knob, if anyone asks).
-2. Drag after a double/triple click extends by word/line — terminal panes taken by round 4 (crew
-   lane); chat/viewer panes (`gridsel`) keep the word but do not widen yet. S.
+2. ~~Drag after a double/triple click extends by word/line~~ terminals round 4, every other pane
+   round 7. Left: a triple click in an inbox anchors at the row's first glyph, which can pick the
+   wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
 3. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
 4. Per-pane font zoom (iTerm2, kitty). M–L.
 
@@ -92,8 +93,7 @@ the button and moving selected nothing more, and with two or more panes the drop
 `card_press` pick the CARD up, so the same drag swapped panes. Now the double/triple click keeps
 the drag armed on the word/line selection it made and a move only moves its far end, so the ends
 snap to whole words (or lines) either way; the release copies what is selected. Non-terminal panes
-keep the drag too but it is inert: the word stays and the card no longer comes up (their
-`gridsel` has no word-snapping drag; a later row). Measured by
+kept the drag inert until round 7 widened them too. Measured by
 in-process tests on a real `/bin/sh` pane through `build_frame()` cells: double-press, move
 two words on, release; the copied text is whole words. Rows: none on screen. (iTerm2, Alacritty,
 kitty, Terminal.app.)
@@ -146,6 +146,8 @@ cells; mutants. Rows: none on screen (the wash exists), no shot needed.
 
 | 6 | smith (user's ask) | 0dfdc16c | A todo's issue says where the work is: in progress, in review (labels; boards next) (unreleased) | an agent-run todo's issue showed nothing until it closed → each pass's existing `gh issue view` (widened: linked PRs, labels, board items) steps an open issue to `in progress` (run) or `in review` (a PR that closes it), forward only, past the stage crew last set (`TodoIssue.stage`); a label/board Status that already says it is recorded, not written; issues on a board untouched; a token with no `read:project` falls back to the old view (stage off, sync unchanged — the Sonnet review's catch). 7 pure tests; 4 mutants red (stored-stage guard, PR test, board guard, shown check). Gate 9702 passed / 0 failed, 0 warnings, re-run after the last edit (the fallback). Read-only gh probes on rdactd: #848 prs=1, #757 board ["Done"]. Label create/edit NOT driven live (no writes to real GitHub in an unattended round) |
 
+| 7 | ui | MERGE7 | A drag after a double/triple click widens by word/line in every pane (unreleased) | chat/Far/settings panes kept the double click's word and ignored the drag (`select.rs` returned early) → each move selects the origin word/line (recomputed from the press cell) joined with the one under the pointer, anchor inside the origin; a separator/blank takes the bare cell; a blank origin stays inert. 8 pure tests + 5 app tests on a Far pane through `build_frame()` cells (copied text = washed glyphs); 4 mutants red (inert return 3/12, backward lo/hi 4/12, bare-cell origin 9/12, scroll drop 1/1). A Sonnet review caught 2: a same-cell move rebuilt the transcript's cells (now skipped via `Drag.at`) and a wheel mid-drag widened from stale coords (the drag now ends). Gate 9715 passed / 0 failed, 0 warnings, after the last edit. Nothing new drawn, so no shot (screencapture denied anyway) |
+
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
 `agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
@@ -167,3 +169,8 @@ these paragraphs are the house-voice draft for it.)
   already shows the stage is left alone. Issues on a Projects board are not labelled (the board's
   Status column comes next). No extra GitHub call: it reads the issue view the sync made anyway.
   (Linear's and GitHub Projects' automatic "In review" on a linked PR.)
+- Hold the button after a double or triple click and drag, and the selection now grows by whole
+  words or whole lines in every pane: agent transcripts, Far, settings, not just terminals. The
+  word you clicked stays whole whichever way you go, and a wheel scroll mid-drag ends the drag
+  instead of selecting whatever scrolled under it. It costs nothing until you drag. (iTerm2,
+  Alacritty, kitty, Terminal.app.)

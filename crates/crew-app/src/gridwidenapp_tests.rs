@@ -125,3 +125,17 @@ fn a_drag_after_a_double_click_never_carries_the_card() {
     release(&mut app);
     assert_eq!(app.panes[0].uid, first, "the panes did not swap");
 }
+
+/// A wheel notch mid-drag moves the content under the press cell; the drag
+/// ends rather than widen from whatever word scrolled under it.
+#[test]
+fn a_scroll_mid_drag_ends_the_widened_drag() {
+    let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
+    let mut app = setup(1);
+    run(&mut app, 2, (2, 11));
+    at(&mut app, (2, 11));
+    app.scroll_at_cursor(1, true);
+    assert!(app.drag.is_none(), "the drag ended");
+    assert!(app.cell_sel.is_none(), "stale coordinates dropped");
+}
