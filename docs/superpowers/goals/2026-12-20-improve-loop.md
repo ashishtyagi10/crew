@@ -24,11 +24,8 @@ An AI round that touches models or request rules must do it first.
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 step 1 merged; step 2 (serialiser + time cap) next (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
-**CI RED on main since 455c6679 (2026-12-17), before this loop:** CI (ubuntu) fails
-`claudesessionfile::live_tests::{a_report_wins_over_a_found_session,the_foreground_claude_s_file_is_found}`;
-Windows fails `claudesessionfile::{tests,pane_tests}::*` and `hookcli::tests::*session_start*`. They pass
-on macOS locally (9681/0). Round 1's push (12ca08a5) fails the identical sets (CI 2, Windows 9 — diffed against 03072b6d). The skill says
-a red CI job stops the loop: whatever lane the next round is given, it should fix these tests first.
+**CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
+455c6679, 2026-12-17). A red CI job stops the loop again from here.
 
 ## Queues
 
@@ -72,6 +69,7 @@ the main push's CI and Windows jobs (CI 2 failed, Windows 9 → 0). Nothing on s
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
 | 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (unreleased) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
+| 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (unreleased) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
 
 **Found in round 1, unchecked:** with an invalid/empty API provider the chain fell to the `claude`
 CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
@@ -91,3 +89,6 @@ house-voice draft for it.)
   them, in at most ~1200 characters. An unknown name says so and lists what memory does hold, so
   the agent stops guessing spellings. Read-only, never asks; one more tool line per hop.
   (Letta's memory tools, Zep's graph search.)
+- (Round 2, no user-facing change; say it in one line or leave it out.) Main's CI was red on Linux
+  and Windows for three days: tests started zsh, ran `/bin/sh` and used `/work` as an absolute
+  folder. They now run there too, so a Windows break in resume shows up again.
