@@ -60,7 +60,11 @@ pub(crate) fn mode_label() -> &'static str {
 
 pub(crate) fn mode_label_from(mode: Option<&str>) -> &'static str {
     if workspace_only_from(mode) {
-        "workspace-only file tools (shell is not sandboxed)"
+        if cfg!(target_os = "macos") {
+            "workspace-only file tools and shell writes"
+        } else {
+            "workspace-only file tools (shell is not sandboxed)"
+        }
     } else if read_only_from(mode) {
         "read-only"
     } else {

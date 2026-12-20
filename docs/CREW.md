@@ -4265,8 +4265,14 @@ confines built-in file tools (`read_file`, `write_file`, `edit`, `list_dir`,
 `grep`, `glob`, and `outline`) to the broker's working directory; symlinks are
 resolved before paths are checked, and escaping grep/glob symlinks are skipped.
 `sys:git` is disabled in this mode because git's path arguments can escape.
-This is application-level path checking, not an OS sandbox: `sys:run` remains
-approval-gated but its shell process is not confined by workspace mode. Use
+The file tools are fenced by path checks. On macOS the shell is fenced by the
+OS as well: `sys:run` and the background `sys:spawn` run inside `sandbox-exec`,
+which refuses any write outside the working directory, the temp dirs (`/private/tmp`,
+`/private/var/tmp`, the per-user `/private/var/folders`) and the devices (`/dev/null`, the tty). Reads and the network stay open, so
+builds and tests run as before. A dependency fetch that writes to `~/.cargo` or
+`~/.npm` is refused too; the refused command's result says which places may be
+written. On other platforms the shell is not confined by workspace mode, and it
+stays approval-gated either way. Use
 `CREW_SYS_TOOLS=0` to turn the surface off entirely, and `/doctor` shows the
 active mode. An approximate per-thread **token budget**
 (`CREW_BROKER_TOKEN_BUDGET`, default unlimited) terminates a thread that blows
@@ -4590,9 +4596,10 @@ agent call; `CREW_MCP_TIMEOUT_MS` (default 30000) bounds each MCP request;
 mutating calls. `CREW_SYS_MODE=workspace` confines built-in file tools
 (`read_file`, `write_file`, `edit`, `list_dir`, `grep`, `glob`, and `outline`)
 to the working directory, resolving symlinks before checking paths; `sys:git` is
-disabled because its path arguments can escape. This is application-level path
-checking, not an OS sandbox: `sys:run` remains approval-gated, but its shell can
-access paths outside the working directory. `CREW_SYS_TIMEOUT_MS` (default
+disabled because its path arguments can escape. On macOS
+`sys:run` and `sys:spawn` also run inside `sandbox-exec`, which refuses writes
+outside the working directory and the temp dirs; elsewhere the shell is not
+confined, only approval-gated. `CREW_SYS_TIMEOUT_MS` (default
 120000) bounds each `sys:run`;
 `CREW_SPILL=0` stops a long sys result being saved whole to `.crew/out/`;
 `CREW_ADVISOR=0` stops a second model reading a failed check for agent smith's

@@ -60,13 +60,12 @@ fn timeout() -> Duration {
 
 #[cfg(unix)]
 pub(crate) fn run(cmd: &str) -> Result<String, String> {
-    run_with(cmd, timeout())
+    run_with(cmd, timeout()).map(super::sysfence::noted)
 }
 
 #[cfg(unix)]
 pub(crate) fn run_with(cmd: &str, timeout: Duration) -> Result<String, String> {
-    let mut child = Command::new("/bin/sh")
-        .args(["-c", cmd])
+    let mut child = super::sysfence::shell(cmd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

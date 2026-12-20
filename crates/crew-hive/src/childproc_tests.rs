@@ -22,9 +22,11 @@ const ALLOWED: &[(&str, &str)] = &[
     ("reglinux.rs", "Command::new(\"gtk-update-icon-cache\")"),
     // Unix-only process control (`/bin/sh`, `/bin/kill`, `kill`) inside
     // `#[cfg(unix)]` paths — see the modules' own docs.
-    ("sysrun.rs", "Command::new(\"/bin/sh\")"),
+    // `sys:run`/`sys:spawn`'s shell, built in one place (`sysfence`, a
+    // `#[cfg(unix)]` module).
+    ("sysfence.rs", "Command::new(LAUNCHER)"),
+    ("sysfence.rs", "Command::new(\"/bin/sh\")"),
     ("sysrun.rs", "Command::new(\"/bin/kill\")"),
-    ("sysbg.rs", "Command::new(\"/bin/sh\")"),
     ("host.rs", "Command::new(\"kill\")"),
     // macOS-only (`#[cfg(target_os = "macos")]`): a pane with no locale
     // asks `defaults` for the Mac's own; never compiled on Windows.
