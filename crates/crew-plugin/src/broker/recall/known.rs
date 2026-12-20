@@ -9,6 +9,8 @@ use super::extract::entities;
 use super::graph::Graph;
 use super::node::{Kind, NodeId};
 
+#[path = "know.rs"]
+pub(crate) mod know;
 #[path = "said.rs"]
 mod said;
 

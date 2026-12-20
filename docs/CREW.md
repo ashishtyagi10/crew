@@ -4039,7 +4039,15 @@ prompt verbatim after compaction has run, so a summary cannot paraphrase it
 away; it lasts across tasks in a pane, `/clear` drops it, and panes in one
 project share the file; it is written to `.crew/decisions-live.md` and restored
 when you ask to pick up where you left off, is read by a forked pane at start,
-and shows as one `◆ decided:` row; a read-tier tool, no approval), **`sys:git`**
+and shows as one `◆ decided:` row; a read-tier tool, no approval), **`sys:know`**
+(`{"name": …}` asks crew's project memory about an issue (`o/r#12`, or a bare
+`#12` for the project's own repo), repo, `@handle`, email, file (a bare file name
+too) or topic: what was last said of an issue, how many turns joined it, the
+newest three requests with their age, the files and other people, repos and
+issues they touched, a repo's issues; at most about 1200 characters, `nothing
+remembered about …` for an unknown name, `memory is off (CREW_RECALL=0)` when
+recall is off; reads the graph and writes nothing, a read-tier tool, no
+approval), **`sys:git`**
 (below), and the two that reach off this machine —
 **`sys:fetch`** and **`sys:search`**.
 

@@ -31,6 +31,7 @@ fn tools_lists_the_sys_surface() {
             "list_dir",
             "explore",
             "decide",
+            "know",
             "spawn",
             "logs",
             "kill"

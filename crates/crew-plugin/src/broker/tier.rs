@@ -63,6 +63,8 @@ pub fn sys_tier(tool: &str) -> Option<Tier> {
         "todo" => Tier::Read,
         // The task's own decisions note (`decide`): it is crew's state alone.
         "decide" => Tier::Read,
+        // Crew's project memory, read: no write (`recall::known::know`).
+        "know" => Tier::Read,
         // A GET changes nothing out there, and the private-network guard
         // (`sysfetch::is_private`) is what keeps "nothing" true on a machine
         // that sits inside a network of things that answer anyone.

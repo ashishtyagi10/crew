@@ -296,6 +296,7 @@ pub(crate) fn tools() -> Vec<McpTool> {
         ),
     ];
     all.extend([super::sysexplore::tool(), super::decide::tool::tool()]);
+    all.push(super::recall::known::know::tool::tool());
     all.extend(super::sysbgtools::tools());
     all
 }
@@ -365,7 +366,7 @@ pub(crate) fn call(tool: &str, args: &str) -> Result<String, String> {
         "explore" => Err("sys:explore runs inside a task, and this call is not in one".into()),
         "todo" => Err("sys:todo keeps a checklist for a task, and this call is not in one".into()),
         other => Err(format!(
-            "unknown sys tool \u{201c}{other}\u{201d} \u{2014} available: run, read_file, write_file, edit, list_dir, grep, glob, outline, git, fetch, search, find_tools, todo, explore, decide, spawn, logs, kill"
+            "unknown sys tool \u{201c}{other}\u{201d} \u{2014} available: run, read_file, write_file, edit, list_dir, grep, glob, outline, git, fetch, search, find_tools, todo, explore, decide, know, spawn, logs, kill"
         )),
     }
 }
