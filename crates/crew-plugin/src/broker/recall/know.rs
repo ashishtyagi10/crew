@@ -40,8 +40,34 @@ impl Recall {
         }
         match resolve(&self.g, name) {
             Some(id) => clip(about(&self.g, id, now)),
-            None => format!("nothing remembered about {name}"),
+            None => missed(&self.g, name),
         }
+    }
+}
+
+/// A miss, with the names memory does hold, newest first: the agent asked
+/// because a name came up, and a bare "nothing" sends it guessing spellings.
+fn missed(g: &Graph, name: &str) -> String {
+    let mut held: Vec<_> = g
+        .nodes()
+        .filter(|(_, n)| matches!(n.kind, Kind::Issue | Kind::Repo | Kind::Person))
+        .map(|(_, n)| (n.last_ms, n.text.clone()))
+        .collect();
+    held.sort_by(|a, b| b.cmp(a));
+    // A repo one of its issues already names is said twice (the `Known:` line's rule).
+    let issues: Vec<String> = held
+        .iter()
+        .filter_map(|(_, t)| entities::repo_of(t))
+        .map(str::to_lowercase)
+        .collect();
+    held.retain(|(_, t)| t.contains('#') || !issues.contains(&t.to_lowercase()));
+    let held: Vec<String> = held.into_iter().take(LISTED).map(|(_, t)| t).collect();
+    match held.is_empty() {
+        true => format!("nothing remembered about {name}"),
+        false => format!(
+            "nothing remembered about {name}; memory holds {}",
+            held.join(", ")
+        ),
     }
 }
 

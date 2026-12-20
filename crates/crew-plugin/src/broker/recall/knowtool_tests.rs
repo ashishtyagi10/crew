@@ -44,6 +44,6 @@ fn a_call_through_the_session_surface_reads_its_graph() {
     assert!(said.starts_with("issue o/r#3"), "{said}");
     assert_eq!(
         hop.call("sys", "know", r#"{"name": "zzz"}"#),
-        Ok("nothing remembered about zzz".into())
+        Ok("nothing remembered about zzz; memory holds o/r#3".into())
     );
 }

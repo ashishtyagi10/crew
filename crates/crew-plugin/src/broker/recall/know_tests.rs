@@ -90,9 +90,17 @@ fn a_file_is_found_by_its_basename_and_a_topic_by_its_word() {
 
 #[test]
 fn unknown_names_and_a_graph_that_is_off_say_so_in_one_line() {
+    let miss = fixture().know(" no-such-thing ", later());
+    assert!(
+        miss.starts_with("nothing remembered about no-such-thing; memory holds "),
+        "{miss}"
+    );
+    for held in ["own/repo#7", "trinverse/jessi#12", "@octocat"] {
+        assert!(miss.contains(held), "{held}: {miss}");
+    }
     assert_eq!(
-        fixture().know(" no-such-thing ", later()),
-        "nothing remembered about no-such-thing"
+        Recall::default().know("zzz", later()),
+        "nothing remembered about zzz"
     );
     assert_eq!(
         Recall::disabled().know("trinverse/jessi#12", later()),
