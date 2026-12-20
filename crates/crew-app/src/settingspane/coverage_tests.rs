@@ -23,6 +23,7 @@ fn edits(f: Field) -> &'static str {
         Field::Accent => "accent",
         Field::BorderMarks => "border_marks",
         Field::Invisibles => "invisibles",
+        Field::BoldBright => "bold_is_bright",
         Field::Lsp => "lsp",
         Field::Glass => "glass",
         Field::Motion => "motion",

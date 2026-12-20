@@ -70,7 +70,12 @@ pub(super) fn canvas(rects: &mut Vec<(Field, Rect)>, x: u16, y: u16, w: u16) -> 
     // Paired when both fit half the card, stacked when they do not: the
     // gradient's values are words, which `pair` measures rather than guesses.
     cy += pair(rects, ix, iw, cy, Field::Gradient, Field::Backdrop3d);
-    for f in [Field::BorderMarks, Field::Invisibles, Field::Lsp] {
+    for f in [
+        Field::BorderMarks,
+        Field::Invisibles,
+        Field::BoldBright,
+        Field::Lsp,
+    ] {
         rects.push((f, Rect::new(ix, cy, iw, 1)));
         cy += 1;
     }

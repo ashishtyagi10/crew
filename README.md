@@ -1049,7 +1049,8 @@ configurable property: font family/size, font smoothing (the `/smooth`
 ladder), text gamma
 (the `/gamma` ladder), line spacing
 (`/leading`), density, nav width + visibility, theme, accent, card border
-marks, revealed invisibles, the 3D backdrop (`theme · off · orbit · prism`,
+marks, revealed invisibles, bold is bright (`bold_is_bright`: bold text in
+colours 0–7 drawn in the bright palette, off by default), the 3D backdrop (`theme · off · orbit · prism`,
 as `/look 3d`), launch-maximized, Option as Meta, scrollback
 length (`scrollback`, default 10 000 lines, 100–100 000 — a save resizes the
 panes already open), and the whole

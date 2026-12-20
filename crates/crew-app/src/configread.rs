@@ -50,6 +50,7 @@ impl CrewConfig {
         // crate's tests apply a config, so the guard lives here, and no test
         // can make a pane write under the real config directory.
         crew_term::set_shell_integration(self.shell_integration && !cfg!(test));
+        crew_term::set_bold_is_bright(self.bold_is_bright);
     }
 
     /// A display label for the configured selection: the rotation mode name

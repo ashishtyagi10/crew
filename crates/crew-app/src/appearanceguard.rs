@@ -45,6 +45,8 @@ pub(crate) struct ThemeGuard {
     /// The high-contrast flag in force when the guard was taken — the
     /// third appearance global, and the one that moves every derived role.
     contrast: bool,
+    /// `bold_is_bright` (crew-term's global, published by `apply_config`).
+    bold: bool,
 }
 
 thread_local! {
@@ -76,6 +78,7 @@ impl Drop for ThemeGuard {
         // drops, because `set_level` asserts on it.
         crate::motion::set_level(self.motion);
         crew_theme::contrast::set_high_contrast(self.contrast);
+        crew_term::set_bold_is_bright(self.bold);
         HOLDS_APPEARANCE.with(|h| h.set(false));
     }
 }
@@ -97,6 +100,8 @@ pub(crate) fn theme_test_guard() -> ThemeGuard {
     crew_theme::set_theme(crew_theme::ThemeId::PaperDark);
     crew_theme::poleshift::set_custom(None);
     crew_theme::contrast::set_high_contrast(false);
+    let bold = crew_term::bold_is_bright();
+    crew_term::set_bold_is_bright(false);
     let sheer = crew_theme::glassborder::sheer();
     crew_theme::glassborder::set_sheer(false);
     ThemeGuard {
@@ -106,6 +111,7 @@ pub(crate) fn theme_test_guard() -> ThemeGuard {
         sheer,
         motion,
         contrast,
+        bold,
     }
 }
 

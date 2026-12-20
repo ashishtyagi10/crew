@@ -60,10 +60,156 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    round 7. Left: a triple click in an inbox anchors at the row's first glyph, which can pick the
    wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
 3. ~~Secure-input badge on the pane (Ghostty)~~ round 11 (a word, `secure`). Off switch not built (if anyone asks). S.
-4. Bold-is-bright config (`modelcells.rs:143`; mind `clamped()`) (Alacritty, kitty). S.
+4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
 5. Per-pane font zoom (iTerm2, kitty). M–L.
 
 ## Design notes
+
+(Rounds 1–10's notes are in `## Archive` at the bottom.)
+
+**Round 11 (ui): the card says `secure` while Secure Keyboard Entry is held.** Round 8 turns on
+macOS secure input for a password prompt, silently: nothing told you crew had taken it, or why
+another app's hotkey stopped working for a moment. Now, while the hold is on, the pane it is held
+for says `secure` on its top border, first of the right-hand badges (before broadcast, bell,
+unread, clock, git), in the accent, bold; it goes the frame the hold lets go. One reading for draw
+and truth: `app.secure_input` + `app.focused`, the same pair `secure_input_check` sets. A word,
+not a lock glyph: the embedded Lilex and the common mono faces carry no lock (probed `has_glyph`:
+`has_glyph` reports none of U+1F512, U+26BF, U+F023 — no positive control was run). Measured by an offscreen shot (looked at) and border-cell
+tests on `build_frame()`. Rows: none; six border columns only while a password prompt waits.
+The unread and clock badges' copy-pasted draw loops fold into one helper. (Ghostty's lock badge.)
+
+**Round 12 (crew, the user's open ask): pane-server phase 1 step 2, the serialiser and the cap.**
+The spike's VT snapshot (`TermCore` written back as bytes a fresh core rebuilds from) moves from
+`spike/pane-server` into crew-term behind ONE entry point, `HeadlessTerm::snapshot(cap, tail)`:
+it flushes a held synchronized update, writes the snapshot, and appends the parser's unfinished
+tail (`pending_tail`, re-exported for step 3's server, which must keep the bytes it fed). The cap
+(user, 2026-12-16: "cap it", set by time) keeps only the newest whole logical lines of the primary
+scrollback that fit; screen, alt screen and modes are never trimmed; the dropped row count rides
+on `Snapshot.trimmed`, not in the grid. Measured by the round trip un-ignored on the 12 synthetic
+streams (every cut, every compare), cap tests (kept rows = newest rows cell for cell, alt up, budget
+below the fixed part) and an ignored release test timing the worst stream. Nothing on screen; no
+rows.
+
+**Round 13 (ai): a whole-file write over a file that changed since the task read it is refused.**
+`readset.rs` remembered THAT a task read a file, not WHAT it read: a read at minute 1, then another
+task, a formatter or the user changing the file, then `sys:write_file` at minute 5 wrote the stale
+picture back over the new bytes, and said it succeeded (two background tasks share one cwd, no
+isolation — Sonnet survey this round). Now the set keeps each file's size + mtime as the task last
+saw it (its read, its write, its own `sys:edit`); a write over a file whose stamp moved is refused
+with "changed since this task read it — read it again". Costs one `stat` per read/write/edit.
+Limit: workers inside ONE task share one set, so one worker's write refreshes another's stamp.
+Measured by surface tests (read, change behind its back, write refused, file intact) + mutants.
+Rows: none. (Claude Code's Write/Edit "file has been modified since read".) Worktree isolation
+(row 5) re-sized L: per-task root through every tool + merge back; not this round.
+
+**Round 14 (smith lane, spent on round 13's other half): an edit on a file that changed since the
+read says so.** Round 13 refuses a whole-file write from a stale read, but `sys:edit` is let
+through (exact text, so no clobber) and only quietly poisons the picture: the model is never told
+that what it remembers of the file is out of date, so a miss reads as a bare "`old` is not in the
+file" and a hit lands on code it has not seen. Now the edit that FIRST finds the file moved since
+the task last saw it carries one line, on its success or its error: "{path} changed since this
+task read it (a command, a hook, another task or the user) — what you remember of it may be out of
+date; read it again". Edge only (said once per change; a re-read re-arms it); decided in `check`
+before the edit runs, the same decision that poisons the stamp. Measured by surface tests (foreign
+change → edit hit says it, edit miss says it, second edit silent, own edit silent) + mutants.
+Rows: none on screen; one line in one tool result per change. (Claude Code's "modified since read"
+reminder.) Smith queue mined (Sonnet sweep): blast radius SHIPPED (`stalecallers.rs`,
+`receiptreach.rs`); honest outcome PARTLY (`chatnofix.rs`, `replyverify.rs`); second-opinion review
+PARTLY (manual `/review` only, nothing after a turn); opening diet PARTLY (`stdio.rs:180-190` still
+sends roster, banner and opening line apart); debug route ABSENT (needs a live probe).
+
+**Round 15 (ui): `bold_is_bright = true` draws bold text in the bright palette.** Older
+programs (ls in some setups, irssi, mutt, old build tools, many `PS1`s) say "bright" with SGR 1
+and colours 30–37, written for terminals that brightened bold; in crew they came out the dark
+slot, merely heavier. Now the knob (default off, as Ghostty/Alacritty/WezTerm ship it) remaps the
+FOREGROUND of a bold, not-dim cell from slot 0–7 (named or indexed) to its bright twin 8–15
+before the colour resolves, so an OSC 4 redefinition still wins; truecolour and 16–255 untouched.
+Measured by pure tests on `pair`, a load round-trip for `clamped()`, and a count over the 20
+palettes of how many drawn colours actually change. Rows: none on screen; config-only (no Settings
+checkbox this round).
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (v0.30.43) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
+| 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (v0.30.43) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
+| 3 | ui | c20470ad | Typing hides the pointer; the mouse brings it back (v0.30.43) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is guarded, though winit's macOS source shows the hide is a cursor rect over crew's view only (`view.rs` `reset_cursor_rects`), so it could not leak. Whether the rect hides before the next move is unverified live (Alacritty's `hide_when_typing` uses the same call). Full workspace gate ran before the guard; after it, crew-app tests + workspace check + clippy |
+
+| 4 | crew | 76a94c70 | A drag after a double/triple click widens by word or line (v0.30.43) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
+
+| 5 | ai | cbf70944 | Recall shows the newer of two near-equal memories (ontology 3b, recency half) (v0.30.43) | recency broke only exact float ties; on a scratch copy of this repo's graph (38 turns) 29/38 requests cleared >4 turns and 16 cut a turn within 20% of the 4th that was 7+ days newer → order is score × (1 + 0.25 × 0.5^(age/30 d)), age from the newest hit; floor untouched. Same graph: 7/38 top-4 sets change (8 turns swapped), mean age shown e.g. 65 → 43 d. 4 tests; 2 mutants red (plain score order: 1/4; inverted decay: 3/4). Gate 9695 passed / 0 failed, 0 warnings. A Sonnet review found no defect (2 doc nits fixed, test margin widened 0.5% → 2%). No live probe: no model call in the path |
+
+| 6 | smith (user's ask) | 0dfdc16c | A todo's issue says where the work is: in progress, in review (labels; boards next) (v0.30.44) | an agent-run todo's issue showed nothing until it closed → each pass's existing `gh issue view` (widened: linked PRs, labels, board items) steps an open issue to `in progress` (run) or `in review` (a PR that closes it), forward only, past the stage crew last set (`TodoIssue.stage`); a label/board Status that already says it is recorded, not written; issues on a board untouched; a token with no `read:project` falls back to the old view (stage off, sync unchanged — the Sonnet review's catch). 7 pure tests; 4 mutants red (stored-stage guard, PR test, board guard, shown check). Gate 9702 passed / 0 failed, 0 warnings, re-run after the last edit (the fallback). Read-only gh probes on rdactd: #848 prs=1, #757 board ["Done"]. Label create/edit NOT driven live (no writes to real GitHub in an unattended round) |
+
+| 7 | ui | a9fc167c, 70c9e598 | A drag after a double/triple click widens by word/line in every pane (v0.30.44) | chat/Far/settings panes kept the double click's word and ignored the drag (`select.rs` returned early) → each move selects the origin word/line (recomputed from the press cell) joined with the one under the pointer, anchor inside the origin; a separator/blank takes the bare cell; a blank origin stays inert. 8 pure tests + 5 app tests on a Far pane through `build_frame()` cells (copied text = washed glyphs); 4 mutants red (inert return 3/12, backward lo/hi 4/12, bare-cell origin 9/12, scroll drop 1/1). A Sonnet review caught 2: a same-cell move rebuilt the transcript's cells (now skipped via `Drag.at`) and a wheel mid-drag widened from stale coords (the drag now ends). Gate 9715 passed / 0 failed, 0 warnings, after the last edit. Nothing new drawn, so no shot; the live drag was NOT driven (screencapture denied), the hit path is proven in-process. Far-pane app tests unix-gated (70c9e598: they spawn `/bin/sh`) |
+
+| 8 | crew | 700ee7ca, 23d40c4a | A password prompt turns on Secure Keyboard Entry (macOS) (v0.30.44) | `sudo`/`ssh`/`read -s` passwords typed into crew were readable by any app's key event tap → while crew is focused and the focused pane's pty reads a line with echo off (`ICANON` on, `ECHO` off; zle/readline prompts have both off, so never), crew holds `EnableSecureEventInput`; edges only (balanced), blur lets go. Checked each 16 ms poll tick (the Sonnet review's catch: `read -s -p` prints before echo goes off, so a frame-only check was one key late). 2 crew-term tests (real `/bin/sh`: `sleep` false, `stty -echo; sleep` true) + 2 app tests (edge calls `[on, off, on, off]` through blur/focus/end); 4 mutants red. Gate 9719 passed / 0 failed, 0 warnings, after the last edit. The Carbon call itself NOT driven live (tests count calls; no way to read another process's secure-input state unattended). Windows CI red on 76da9470 (the app tests import the unix-only pane fixture); unix-gated in 23d40c4a |
+
+| 9 | ai | d5d72cd1 | `CREW_SYS_MODE=workspace` fences the shell too (macOS) (v0.30.44) | workspace mode fenced only the file tools; `sys:run`/`sys:spawn` ran plain `/bin/sh` and could write anywhere (CREW.md: "not an OS sandbox") → under the mode on macOS both run in `sandbox-exec`: writes refused outside the canonical cwd, `/private/tmp`, `/private/var/tmp`, `/private/var/folders`, `/dev`; reads + network open; an unresolvable cwd fences closed; a refused `sys:run` write says where it may write. 5 real-`sandbox-exec` tests (inside ok / outside refused + file absent / reads + temp ok / plain shell unfenced / literal escaping / hint); 5 mutants red (deny→allow, temp roots dropped, empty profile, hint inverted, no escaping). `cargo check -p crew-term`, `git status`, `npm --version` run fine under the profile by hand. Gate 9724 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no blocker; took its fail-closed root, `/var/tmp` and name fixes. Not covered: `sys:logs` output gets no hint; the env → fence wiring (`root()`) has no test (process-wide env); no live probe (no model call in the path) |
+
+| 10 | smith (user's ask) | c9489c5f | A boarded issue's card moves to In progress / In review (v0.30.44) | an issue on a Projects v2 board got no stage at all (round 6 left boards alone) → on a stage edge one GraphQL read (item, project, Status field, options in column order, current option) and `updateProjectV2ItemFieldValue` to the board's own In progress / In review option, on every board, only from a column LEFT of it or none (Done, a QA column to the right, an unlisted option: stay); a board without the column is logged once; tried once per issue+stage per run; a failed write still tries the other boards, then errs (stage not recorded); a blind token (no `read:project`) takes no step. 6 pure `pick` tests on the rdactd probe shape + the decide tests; 8 mutants red (order `>=`→`>`, unknown-column leave, Done-as-column, blind guard, Board→Label, shown-before-board, null-project skip, …). Read-only probes: the exact READ query on rdactd#757 (Done) and trinverse/jessi#55 (org board "Flourish Forward", In progress); mutation input/payload types by introspection. Gate 9730 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 2 real faults (one board's Status recorded the stage and froze the others; the first failed write stopped the rest), both fixed. The mutation NOT driven live (no writes to a real board unattended) |
+
+| 11 | ui | 7ab80f5c | A password prompt's card says `secure` while Secure Keyboard Entry is held (unreleased) | the round-8 hold was silent: nothing said crew had taken secure input → the holding pane's top border says `secure` (accent, bold) ahead of the status badges, from `app.secure_input` + `app.focused` (`secure_pane()`, one reading for draw and hold); a zoomed card rebases the index; a card too narrow drops the word and keeps its legend; the hold's edge now asks for a frame. Unread/clock draw loops folded into one `word()` helper. 3 tests (real `/bin/sh` `stty -echo; sleep` through `build_frame()` borders: on, input-bar focus keeps it, blur drops it, read over drops it; grid 2 panes + zoomed = exactly 1 card; narrow/accent/bold/order on `pane_card`); 5 mutants red (never draw, grid gets None, zoom unrebased, no floor, always-on). Offscreen shots looked at: glass-night over lavender and neon-dark, word legible. Gate 9733 passed / 0 failed, 0 warnings. A Sonnet review found no blocker; left as is: on a pane-focus change the badge can sit on the new pane for ≤1 poll tick (16 ms) until the check re-runs, the same lag the hold has. Not driven live (screencapture denied) |
+
+| 12 | crew (user's ask) | daf26da6 | Pane server step 2: the VT snapshot and its time-set cap (unreleased) | the serialiser lived only on the unmerged spike, ignored tests run with env flags, no cap → crew-term `HeadlessTerm::snapshot(cap, tail)`: flushes a held 2026 update, writes the state with the newest whole logical lines that fit, appends the parser tail; `SNAPSHOT_CAP` 4 MiB. Release, this Mac: 50k worst lines (101 MB) → 4.19 MB, write 25 ms, feed 116–122 ms alone (145 ms under parallel tests), budget 150; typical 50k (3.7 MB) untrimmed. Round trip un-ignored on 12 synthetic streams (debug 40 cuts + sampled mid-sequence, ~30 s; release 400, clean); 5 cap tests + two-cores (theme lock). 11 mutants red (fg colour, alt switch, tail, sync flush, mid-line cut, straddling line, budget ignores fixed, trimmed +1, overshoot, cursor shift, …). Gate 9740 passed / 0 failed, 0 warnings. A Sonnet review found no bug; its cursor gap (cap tests skipped the live cursor) fixed. Not driven live (no server yet: step 3) |
+
+| 13 | ai | 1d9e5a8f | A whole-file write over a file changed since the task read it is refused (unreleased) | `readset` kept THAT a task read a file, not what it saw: read → another task / formatter / the user changes it → `sys:write_file` put the stale picture back, "success" → each entry holds size + mtime; a moved stamp refuses the write ("changed since this task read it — read it again"); the task's own `sys:edit` refreshes it only if the file had not changed before the edit (else stale until a re-read). Costs one `stat` per read/write/edit. 3 new surface tests (two tasks, same-size change by mtime, own edit vs edit over a foreign change); 5 mutants red (stamp ignored 3/9, no mtime, no edit refresh, no poison, refresh clears poison). Gate 9743 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 1 real fault (an edit over a foreign change re-stamped it and laundered the clobber; fixed with the STALE stamp); left as documented: a post-tool formatter hook makes the next whole write need a read; workers inside ONE task share one set (no lock between them). No live probe (no model call in the path). Worktree isolation (ai row 5) re-sized L |
+
+| 14 | smith (spent on round 13's other half) | b84071df | An edit on a file that changed since the read says so (unreleased) | `sys:edit` on a file changed behind the task (a command, a hook, another task, the user) went quietly: a miss read as a bare "`old` is not in the file", a hit landed on unseen lines, and only a later whole-file write learned of it → the first such edit's result (Ok or error) carries "note: <path> changed since this task read it … read it again (sys:read_file)", decided in `check` before the edit with the STALE poison; once per change, a re-read re-arms; own edits and never-read files stay quiet. 2 surface tests (+ the write still refused after a noted miss); 5 mutants red (every edit, Ok-only, own edit noted, never, no poison). Gate 9745 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no fault; left as is: a post-tool formatter hook makes the task's next edit carry the note (true, and names hooks), and workers in one task share the set (a race window can give a false note). No live probe (no model call in the path) |
+
+| 15 | ui | MERGE | Bold is bright: `bold_is_bright` draws bold colours 0–7 in the bright slots (unreleased) | `ESC[1;31m` drew slot 1, only heavier; nothing offered the old reading → `bold_is_bright = true` (default off; config + Settings → CANVAS checkbox) lifts a bold, not-dim fg from slot 0–7 (named or indexed) to 8–15 before resolution, so OSC 4 still wins; truecolour, 16–255, underline colour, cursor and the VT snapshot untouched. Measured: 160/160 slot×palette drawn colours change with it on (20 palettes × 8); offscreen shots looked at (dark: bold row = bright row; light: the paler bright slots, still floored) and the settings form at 3 widths (one row added to CANVAS). 5 tests (3 pure `lift`, a load round-trip, publish → `HeadlessTerm` cells); 4 mutants red (clamp drop, publish drop, dim-bold guard, lift off in `pair`). `theme_test_guard` saves/resets/restores the flag. Gate 9750 passed / 0 failed, 0 warnings. A Sonnet review found no code defect; its one doc catch (CREW.md's CANVAS sentence) fixed. Not driven live (screencapture denied) |
+
+**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
+signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
+`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
+without `claude`. With an invalid/empty API provider the chain fell to the `claude`
+CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
+(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
+An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
+base of this round; it can be deleted once the worktree entry is pruned.
+
+## Pending release
+
+(Rounds since v0.30.44, which shipped rounds 6–10. The harness writes the CHANGELOG from `git log`;
+these paragraphs are the house-voice draft for it.)
+
+- When crew turns on Secure Keyboard Entry for a password prompt, the pane now says so: its top
+  border reads `secure`, in the accent, for as long as the prompt waits, and the word goes the
+  moment crew lets go (the prompt ends, or crew loses focus). Until now the shield was invisible,
+  so nothing explained why another app's hotkey went quiet for a moment. It costs six border
+  columns while a password prompt waits and nothing otherwise; a card too narrow for it keeps
+  its name instead. (Ghostty's secure-input lock badge.)
+- (Not user-visible yet; for the notes.) The pane server's groundwork: crew can now write a
+  terminal back out as the bytes that rebuild it — screen, scrollback, cursor, modes — so a window
+  that attaches to a running pane sees exactly what was there. A long, colourful history is cut to
+  its newest lines so the attach stays near 120 ms (4 MiB); a usual 50,000-line session goes whole.
+  Costs nothing until the server lands. (tmux/zellij re-attach; Rex's `capture --format vt`.)
+- An agent no longer writes a file back from an out-of-date read. Crew already refused to replace a
+  file the task had never read; but a read at minute one, then another task, a formatter or you in
+  your editor changing the file, then a whole-file write at minute five put the old picture back
+  over the new bytes, and said it succeeded. Now crew remembers each file's size and modification
+  time as the task last saw it and refuses that write with "changed since this task read it — read
+  it again"; the task's own edits keep its picture current, unless the file had already changed
+  under them. It costs one `stat` per read, write and edit, and nothing on screen. (Claude Code's
+  "file has been modified since read".)
+- An agent now hears when a file changed under it. When a command, a formatter hook, another task
+  or you in your editor changed a file after the agent read it, its next `sys:edit` there went through
+  quietly: a miss looked like a typo, a hit landed next to lines it had never seen. Now that edit's
+  result, success or failure, adds one line, "changed since this task read it … read it again", once
+  per change. It costs nothing when no file moved, and nothing on screen. (Claude Code's "modified
+  since read" reminder.)
+- Bold text can now mean bright, the way older programs expect. Many prompts, `ls` colour
+  schemes and tools like irssi and mutt say "bright red" as bold red (`ESC[1;31m`), written for
+  terminals that lit the colour instead of thickening the glyph; in crew that came out the dark
+  red, only heavier. Settings → Canvas → **Bold is bright** (`bold_is_bright = true`) draws bold
+  text in colours 0–7 from the bright palette as well; truecolour, the 256-colour cube and a slot
+  a program redefined keep their colour, and bold-and-dim stays dim. Off by default, as everywhere
+  else; it costs nothing either way. (Ghostty's `bold-is-bright`, Alacritty, WezTerm, iTerm2.)
+
+## Archive
+
+Design notes of rounds 1–10, moved here in round 15 to keep the head short.
 
 **Round 1 (ai): `sys:know {name}`.** The `Known:` line names at most three entities, once, at
 task start, with two files each. Mid-task the agent meets a name (`@octocat` in a diff, `#12` in
@@ -175,123 +321,3 @@ by pure tests on the rdactd probe JSON + mutants; read-only GraphQL probes (rdac
 and the mutation's input type read by introspection. The mutation is NOT driven live (no writes to
 a real board unattended). Rows: none on screen; one Info log line per move.
 
-**Round 11 (ui): the card says `secure` while Secure Keyboard Entry is held.** Round 8 turns on
-macOS secure input for a password prompt, silently: nothing told you crew had taken it, or why
-another app's hotkey stopped working for a moment. Now, while the hold is on, the pane it is held
-for says `secure` on its top border, first of the right-hand badges (before broadcast, bell,
-unread, clock, git), in the accent, bold; it goes the frame the hold lets go. One reading for draw
-and truth: `app.secure_input` + `app.focused`, the same pair `secure_input_check` sets. A word,
-not a lock glyph: the embedded Lilex and the common mono faces carry no lock (probed `has_glyph`:
-`has_glyph` reports none of U+1F512, U+26BF, U+F023 — no positive control was run). Measured by an offscreen shot (looked at) and border-cell
-tests on `build_frame()`. Rows: none; six border columns only while a password prompt waits.
-The unread and clock badges' copy-pasted draw loops fold into one helper. (Ghostty's lock badge.)
-
-**Round 12 (crew, the user's open ask): pane-server phase 1 step 2, the serialiser and the cap.**
-The spike's VT snapshot (`TermCore` written back as bytes a fresh core rebuilds from) moves from
-`spike/pane-server` into crew-term behind ONE entry point, `HeadlessTerm::snapshot(cap, tail)`:
-it flushes a held synchronized update, writes the snapshot, and appends the parser's unfinished
-tail (`pending_tail`, re-exported for step 3's server, which must keep the bytes it fed). The cap
-(user, 2026-12-16: "cap it", set by time) keeps only the newest whole logical lines of the primary
-scrollback that fit; screen, alt screen and modes are never trimmed; the dropped row count rides
-on `Snapshot.trimmed`, not in the grid. Measured by the round trip un-ignored on the 12 synthetic
-streams (every cut, every compare), cap tests (kept rows = newest rows cell for cell, alt up, budget
-below the fixed part) and an ignored release test timing the worst stream. Nothing on screen; no
-rows.
-
-**Round 13 (ai): a whole-file write over a file that changed since the task read it is refused.**
-`readset.rs` remembered THAT a task read a file, not WHAT it read: a read at minute 1, then another
-task, a formatter or the user changing the file, then `sys:write_file` at minute 5 wrote the stale
-picture back over the new bytes, and said it succeeded (two background tasks share one cwd, no
-isolation — Sonnet survey this round). Now the set keeps each file's size + mtime as the task last
-saw it (its read, its write, its own `sys:edit`); a write over a file whose stamp moved is refused
-with "changed since this task read it — read it again". Costs one `stat` per read/write/edit.
-Limit: workers inside ONE task share one set, so one worker's write refreshes another's stamp.
-Measured by surface tests (read, change behind its back, write refused, file intact) + mutants.
-Rows: none. (Claude Code's Write/Edit "file has been modified since read".) Worktree isolation
-(row 5) re-sized L: per-task root through every tool + merge back; not this round.
-
-**Round 14 (smith lane, spent on round 13's other half): an edit on a file that changed since the
-read says so.** Round 13 refuses a whole-file write from a stale read, but `sys:edit` is let
-through (exact text, so no clobber) and only quietly poisons the picture: the model is never told
-that what it remembers of the file is out of date, so a miss reads as a bare "`old` is not in the
-file" and a hit lands on code it has not seen. Now the edit that FIRST finds the file moved since
-the task last saw it carries one line, on its success or its error: "{path} changed since this
-task read it (a command, a hook, another task or the user) — what you remember of it may be out of
-date; read it again". Edge only (said once per change; a re-read re-arms it); decided in `check`
-before the edit runs, the same decision that poisons the stamp. Measured by surface tests (foreign
-change → edit hit says it, edit miss says it, second edit silent, own edit silent) + mutants.
-Rows: none on screen; one line in one tool result per change. (Claude Code's "modified since read"
-reminder.) Smith queue mined (Sonnet sweep): blast radius SHIPPED (`stalecallers.rs`,
-`receiptreach.rs`); honest outcome PARTLY (`chatnofix.rs`, `replyverify.rs`); second-opinion review
-PARTLY (manual `/review` only, nothing after a turn); opening diet PARTLY (`stdio.rs:180-190` still
-sends roster, banner and opening line apart); debug route ABSENT (needs a live probe).
-
-## Log
-
-| Round | Lane | Merge | Title | Before → after |
-|---|---|---|---|---|
-| 1 | ai | 60ec675d | `sys:know`: the agent asks memory about a name (v0.30.43) | mid-task no way to ask the graph; Known: line ≤3 entities, 2 files each, once → on demand: kind, said-status, turn count + newest 3 requests with age, files, company, ≤1200 chars; a miss lists ≤4 names memory holds. Gate 9681 passed / 0 failed, 0 warnings; 4 mutants red (miss list, tier, dispatch arm, unseen issue); know tests green on CI (Coverage job). Live probe NOT run: Gemini key invalid ("API key not valid"), OpenRouter free tier answers empty, and the chain then falls to the `claude` CLI even with `CREW_SUBSCRIPTIONS=0` (worth a look) |
-| 2 | smith (spent on red CI) | e0574c4a, ef43e8f1 | main's CI green: Linux bash fallback, Windows-absolute fixtures, LF skill guide (v0.30.43) | CI 2 failed, Windows 9 failed (red since 455c6679) → both green at ef43e8f1. Local gate 9681 passed / 0 failed, 0 warnings. The bash branch was forced locally on macOS (13/13 session-file tests). Windows cross-check impossible here (`ring` needs MSVC headers). A Sonnet review caught a 3rd `/work` test passing for the wrong reason on Windows (fixed, ef43e8f1). Not a smith feature: the smith queue is untouched |
-| 3 | ui | c20470ad | Typing hides the pointer; the mouse brings it back (v0.30.43) | the arrow/I-beam stayed over the text being typed into → a typing key (not a bare modifier, not a Cmd/Ctrl chord, not synthetic, only while the pointer is over crew) hides it; a real move, press, wheel, leaving or blur shows it. Gate 9685 passed / 0 failed, 0 warnings (crew-app 5772/0 again after the review's `cursor_in` guard); 6 mutants red. Platform call (`set_cursor_visible`) NOT driven live: `window` is None in tests and screencapture is denied. A Sonnet review found no defect; its one plausible case (key typed while the pointer is over another app) is guarded, though winit's macOS source shows the hide is a cursor rect over crew's view only (`view.rs` `reset_cursor_rects`), so it could not leak. Whether the rect hides before the next move is unverified live (Alacritty's `hide_when_typing` uses the same call). Full workspace gate ran before the guard; after it, crew-app tests + workspace check + clippy |
-
-| 4 | crew | 76a94c70 | A drag after a double/triple click widens by word or line (v0.30.43) | double click took the word, dropped the drag: moving selected nothing more, and with 2+ panes the drag picked the card up and swapped panes (reproduced: test red on main's code, uid 2 ≠ 1) → the drag stays armed; ends snap to whole words/lines both ways; a jitter in the word keeps the word; no card pick-up. 5 in-process tests on a real `/bin/sh` pane through `build_frame()` cells; 2 mutants red (old `drag = None`: 4/5 red; `sel_start` on the first move: 4/5 red). Gate 9691 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no bug (added the `linkhover` guard it suggested). Chat/viewer panes: inert drag, not yet widening |
-
-| 5 | ai | cbf70944 | Recall shows the newer of two near-equal memories (ontology 3b, recency half) (v0.30.43) | recency broke only exact float ties; on a scratch copy of this repo's graph (38 turns) 29/38 requests cleared >4 turns and 16 cut a turn within 20% of the 4th that was 7+ days newer → order is score × (1 + 0.25 × 0.5^(age/30 d)), age from the newest hit; floor untouched. Same graph: 7/38 top-4 sets change (8 turns swapped), mean age shown e.g. 65 → 43 d. 4 tests; 2 mutants red (plain score order: 1/4; inverted decay: 3/4). Gate 9695 passed / 0 failed, 0 warnings. A Sonnet review found no defect (2 doc nits fixed, test margin widened 0.5% → 2%). No live probe: no model call in the path |
-
-| 6 | smith (user's ask) | 0dfdc16c | A todo's issue says where the work is: in progress, in review (labels; boards next) (v0.30.44) | an agent-run todo's issue showed nothing until it closed → each pass's existing `gh issue view` (widened: linked PRs, labels, board items) steps an open issue to `in progress` (run) or `in review` (a PR that closes it), forward only, past the stage crew last set (`TodoIssue.stage`); a label/board Status that already says it is recorded, not written; issues on a board untouched; a token with no `read:project` falls back to the old view (stage off, sync unchanged — the Sonnet review's catch). 7 pure tests; 4 mutants red (stored-stage guard, PR test, board guard, shown check). Gate 9702 passed / 0 failed, 0 warnings, re-run after the last edit (the fallback). Read-only gh probes on rdactd: #848 prs=1, #757 board ["Done"]. Label create/edit NOT driven live (no writes to real GitHub in an unattended round) |
-
-| 7 | ui | a9fc167c, 70c9e598 | A drag after a double/triple click widens by word/line in every pane (v0.30.44) | chat/Far/settings panes kept the double click's word and ignored the drag (`select.rs` returned early) → each move selects the origin word/line (recomputed from the press cell) joined with the one under the pointer, anchor inside the origin; a separator/blank takes the bare cell; a blank origin stays inert. 8 pure tests + 5 app tests on a Far pane through `build_frame()` cells (copied text = washed glyphs); 4 mutants red (inert return 3/12, backward lo/hi 4/12, bare-cell origin 9/12, scroll drop 1/1). A Sonnet review caught 2: a same-cell move rebuilt the transcript's cells (now skipped via `Drag.at`) and a wheel mid-drag widened from stale coords (the drag now ends). Gate 9715 passed / 0 failed, 0 warnings, after the last edit. Nothing new drawn, so no shot; the live drag was NOT driven (screencapture denied), the hit path is proven in-process. Far-pane app tests unix-gated (70c9e598: they spawn `/bin/sh`) |
-
-| 8 | crew | 700ee7ca, 23d40c4a | A password prompt turns on Secure Keyboard Entry (macOS) (v0.30.44) | `sudo`/`ssh`/`read -s` passwords typed into crew were readable by any app's key event tap → while crew is focused and the focused pane's pty reads a line with echo off (`ICANON` on, `ECHO` off; zle/readline prompts have both off, so never), crew holds `EnableSecureEventInput`; edges only (balanced), blur lets go. Checked each 16 ms poll tick (the Sonnet review's catch: `read -s -p` prints before echo goes off, so a frame-only check was one key late). 2 crew-term tests (real `/bin/sh`: `sleep` false, `stty -echo; sleep` true) + 2 app tests (edge calls `[on, off, on, off]` through blur/focus/end); 4 mutants red. Gate 9719 passed / 0 failed, 0 warnings, after the last edit. The Carbon call itself NOT driven live (tests count calls; no way to read another process's secure-input state unattended). Windows CI red on 76da9470 (the app tests import the unix-only pane fixture); unix-gated in 23d40c4a |
-
-| 9 | ai | d5d72cd1 | `CREW_SYS_MODE=workspace` fences the shell too (macOS) (v0.30.44) | workspace mode fenced only the file tools; `sys:run`/`sys:spawn` ran plain `/bin/sh` and could write anywhere (CREW.md: "not an OS sandbox") → under the mode on macOS both run in `sandbox-exec`: writes refused outside the canonical cwd, `/private/tmp`, `/private/var/tmp`, `/private/var/folders`, `/dev`; reads + network open; an unresolvable cwd fences closed; a refused `sys:run` write says where it may write. 5 real-`sandbox-exec` tests (inside ok / outside refused + file absent / reads + temp ok / plain shell unfenced / literal escaping / hint); 5 mutants red (deny→allow, temp roots dropped, empty profile, hint inverted, no escaping). `cargo check -p crew-term`, `git status`, `npm --version` run fine under the profile by hand. Gate 9724 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no blocker; took its fail-closed root, `/var/tmp` and name fixes. Not covered: `sys:logs` output gets no hint; the env → fence wiring (`root()`) has no test (process-wide env); no live probe (no model call in the path) |
-
-| 10 | smith (user's ask) | c9489c5f | A boarded issue's card moves to In progress / In review (v0.30.44) | an issue on a Projects v2 board got no stage at all (round 6 left boards alone) → on a stage edge one GraphQL read (item, project, Status field, options in column order, current option) and `updateProjectV2ItemFieldValue` to the board's own In progress / In review option, on every board, only from a column LEFT of it or none (Done, a QA column to the right, an unlisted option: stay); a board without the column is logged once; tried once per issue+stage per run; a failed write still tries the other boards, then errs (stage not recorded); a blind token (no `read:project`) takes no step. 6 pure `pick` tests on the rdactd probe shape + the decide tests; 8 mutants red (order `>=`→`>`, unknown-column leave, Done-as-column, blind guard, Board→Label, shown-before-board, null-project skip, …). Read-only probes: the exact READ query on rdactd#757 (Done) and trinverse/jessi#55 (org board "Flourish Forward", In progress); mutation input/payload types by introspection. Gate 9730 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 2 real faults (one board's Status recorded the stage and froze the others; the first failed write stopped the rest), both fixed. The mutation NOT driven live (no writes to a real board unattended) |
-
-| 11 | ui | 7ab80f5c | A password prompt's card says `secure` while Secure Keyboard Entry is held (unreleased) | the round-8 hold was silent: nothing said crew had taken secure input → the holding pane's top border says `secure` (accent, bold) ahead of the status badges, from `app.secure_input` + `app.focused` (`secure_pane()`, one reading for draw and hold); a zoomed card rebases the index; a card too narrow drops the word and keeps its legend; the hold's edge now asks for a frame. Unread/clock draw loops folded into one `word()` helper. 3 tests (real `/bin/sh` `stty -echo; sleep` through `build_frame()` borders: on, input-bar focus keeps it, blur drops it, read over drops it; grid 2 panes + zoomed = exactly 1 card; narrow/accent/bold/order on `pane_card`); 5 mutants red (never draw, grid gets None, zoom unrebased, no floor, always-on). Offscreen shots looked at: glass-night over lavender and neon-dark, word legible. Gate 9733 passed / 0 failed, 0 warnings. A Sonnet review found no blocker; left as is: on a pane-focus change the badge can sit on the new pane for ≤1 poll tick (16 ms) until the check re-runs, the same lag the hold has. Not driven live (screencapture denied) |
-
-| 12 | crew (user's ask) | daf26da6 | Pane server step 2: the VT snapshot and its time-set cap (unreleased) | the serialiser lived only on the unmerged spike, ignored tests run with env flags, no cap → crew-term `HeadlessTerm::snapshot(cap, tail)`: flushes a held 2026 update, writes the state with the newest whole logical lines that fit, appends the parser tail; `SNAPSHOT_CAP` 4 MiB. Release, this Mac: 50k worst lines (101 MB) → 4.19 MB, write 25 ms, feed 116–122 ms alone (145 ms under parallel tests), budget 150; typical 50k (3.7 MB) untrimmed. Round trip un-ignored on 12 synthetic streams (debug 40 cuts + sampled mid-sequence, ~30 s; release 400, clean); 5 cap tests + two-cores (theme lock). 11 mutants red (fg colour, alt switch, tail, sync flush, mid-line cut, straddling line, budget ignores fixed, trimmed +1, overshoot, cursor shift, …). Gate 9740 passed / 0 failed, 0 warnings. A Sonnet review found no bug; its cursor gap (cap tests skipped the live cursor) fixed. Not driven live (no server yet: step 3) |
-
-| 13 | ai | 1d9e5a8f | A whole-file write over a file changed since the task read it is refused (unreleased) | `readset` kept THAT a task read a file, not what it saw: read → another task / formatter / the user changes it → `sys:write_file` put the stale picture back, "success" → each entry holds size + mtime; a moved stamp refuses the write ("changed since this task read it — read it again"); the task's own `sys:edit` refreshes it only if the file had not changed before the edit (else stale until a re-read). Costs one `stat` per read/write/edit. 3 new surface tests (two tasks, same-size change by mtime, own edit vs edit over a foreign change); 5 mutants red (stamp ignored 3/9, no mtime, no edit refresh, no poison, refresh clears poison). Gate 9743 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review caught 1 real fault (an edit over a foreign change re-stamped it and laundered the clobber; fixed with the STALE stamp); left as documented: a post-tool formatter hook makes the next whole write need a read; workers inside ONE task share one set (no lock between them). No live probe (no model call in the path). Worktree isolation (ai row 5) re-sized L |
-
-| 14 | smith (spent on round 13's other half) | b84071df | An edit on a file that changed since the read says so (unreleased) | `sys:edit` on a file changed behind the task (a command, a hook, another task, the user) went quietly: a miss read as a bare "`old` is not in the file", a hit landed on unseen lines, and only a later whole-file write learned of it → the first such edit's result (Ok or error) carries "note: <path> changed since this task read it … read it again (sys:read_file)", decided in `check` before the edit with the STALE poison; once per change, a re-read re-arms; own edits and never-read files stay quiet. 2 surface tests (+ the write still refused after a noted miss); 5 mutants red (every edit, Ok-only, own edit noted, never, no poison). Gate 9745 passed / 0 failed, 0 warnings, after the last edit. A Sonnet review found no fault; left as is: a post-tool formatter hook makes the task's next edit carry the note (true, and names hooks), and workers in one task share the set (a race window can give a false note). No live probe (no model call in the path) |
-
-**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
-signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
-`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
-without `claude`. With an invalid/empty API provider the chain fell to the `claude`
-CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
-(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
-An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
-base of this round; it can be deleted once the worktree entry is pruned.
-
-## Pending release
-
-(Rounds since v0.30.44, which shipped rounds 6–10. The harness writes the CHANGELOG from `git log`;
-these paragraphs are the house-voice draft for it.)
-
-- When crew turns on Secure Keyboard Entry for a password prompt, the pane now says so: its top
-  border reads `secure`, in the accent, for as long as the prompt waits, and the word goes the
-  moment crew lets go (the prompt ends, or crew loses focus). Until now the shield was invisible,
-  so nothing explained why another app's hotkey went quiet for a moment. It costs six border
-  columns while a password prompt waits and nothing otherwise; a card too narrow for it keeps
-  its name instead. (Ghostty's secure-input lock badge.)
-- (Not user-visible yet; for the notes.) The pane server's groundwork: crew can now write a
-  terminal back out as the bytes that rebuild it — screen, scrollback, cursor, modes — so a window
-  that attaches to a running pane sees exactly what was there. A long, colourful history is cut to
-  its newest lines so the attach stays near 120 ms (4 MiB); a usual 50,000-line session goes whole.
-  Costs nothing until the server lands. (tmux/zellij re-attach; Rex's `capture --format vt`.)
-- An agent no longer writes a file back from an out-of-date read. Crew already refused to replace a
-  file the task had never read; but a read at minute one, then another task, a formatter or you in
-  your editor changing the file, then a whole-file write at minute five put the old picture back
-  over the new bytes, and said it succeeded. Now crew remembers each file's size and modification
-  time as the task last saw it and refuses that write with "changed since this task read it — read
-  it again"; the task's own edits keep its picture current, unless the file had already changed
-  under them. It costs one `stat` per read, write and edit, and nothing on screen. (Claude Code's
-  "file has been modified since read".)
-- An agent now hears when a file changed under it. When a command, a formatter hook, another task
-  or you in your editor changed a file after the agent read it, its next `sys:edit` there went through
-  quietly: a miss looked like a typo, a hit landed next to lines it had never seen. Now that edit's
-  result, success or failure, adds one line, "changed since this task read it … read it again", once
-  per change. It costs nothing when no file moved, and nothing on screen. (Claude Code's "modified
-  since read" reminder.)
