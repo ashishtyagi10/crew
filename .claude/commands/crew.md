@@ -69,6 +69,49 @@ backlog and the shipped table, and each round writes its row there.
   run one after another in the main checkout; parallel help is for
   read-only surveys.
 
+## Context — spend it on the change, not on reading
+
+A round's context is its working memory, and it rots as it fills: a round
+that reads 30 files and dumps three test runs decides worse at the end than at
+the start, and a long session is compacted, after which only what was WRITTEN
+DOWN survives. So:
+
+- **One round, one context.** Under `scripts/improve-loop.sh` every round is
+  a fresh session. Carry nothing in your head between rounds: what the next
+  round needs goes into the charter (row, design note, pending changelog
+  paragraph, open asks) or the recall graph, before the round ends.
+- **The charter is the memory, so keep it short.** Read its head (asks,
+  ranked backlog, pending release) and the last few shipped rows, not the
+  whole file. When it passes ~300 lines, move shipped rows older than the
+  last release into a `## Archive` at the bottom, or into the previous
+  charter, and keep the backlog ranked and pruned. A row is one line: lane,
+  sha, title, before → after.
+- **Fetch just in time, in small pieces.** Find with `rg`/`grep -n` first,
+  then read the lines that matter (`offset`/`limit`, `sed -n a,bp`). Never
+  read `CHANGELOG.md` (~10k lines) whole: the top entry is what the house style
+  needs. Don't re-read a file you just edited. Don't open a generated or
+  vendored file (`vendor/`, `target/`, lockfiles) unless the change is in it.
+- **Keep command output out of the context.** Send every build and test run
+  to a log file and read back only the verdict and the failures:
+  `cargo test --workspace --no-fail-fast >$LOG 2>&1; grep -E '^test .* FAILED|^failures:|panicked|test result:' $LOG | head -40`.
+  The same goes for `cargo check` (`grep -E '^(warning|error)' | head`), `git log`
+  (`--oneline -n 20`) and `gh run view --log-failed | tail -80`. Never pipe a
+  gate through `tee` to the screen: it buries the failure, and it fills the
+  context. Read the full log only when the grep doesn't explain the failure.
+- **Delegate wide reads, keep the conclusion.** A survey across many files, a
+  web/competitor lookup or a "where is X handled" sweep goes to a subagent
+  (`model: "sonnet"`), which returns a short answer with `file:line` refs. Ask
+  for the conclusion and the evidence, not file dumps. Reading one known file
+  is cheaper done yourself.
+- **Write state before it's needed.** Put the design note in the charter before
+  building, the numbers in it as soon as they're measured, and the row in it
+  the moment the merge lands. If the session is compacted mid-round, the
+  charter plus `git status`/`git log -3` must be enough to finish the round.
+- **Stop reading when you know enough to act.** Before opening another file,
+  check whether its answer would change the change. Most rounds touch two to
+  five files. If a round needs to understand much more than that, it's two
+  rounds: ship the smaller one and put the rest in the backlog.
+
 ## Guardrails (these outrank any idea)
 
 - Crew is a native GPU terminal, not a TUI. In-pane UI only — laid into a
