@@ -8,6 +8,21 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.45
+
+**Bold is bright; agents stop overwriting files that changed.**
+
+Panes:
+- A new setting, Bold is bright (Settings → Canvas, or `bold_is_bright`, off by default), draws bold text in the eight basic colours from the bright palette as well as heavier, the way older programs and prompts expect. Only the text colour changes, bold text that is also dim is left alone, and a colour a program redefined itself keeps its colour. On a light palette the bright colours are the paler ones.
+- While a password prompt has Secure Keyboard Entry turned on, the pane's top border now says `secure`, ahead of its other badges. A narrow card leaves the word out.
+
+Agents:
+- The built-in agent no longer replaces a whole file that changed after it last read it, whether another task, a formatter or you in an editor changed it. The write is refused and the agent is told to read the file again, or to change only part of it with an edit.
+- When the agent edits part of a file that changed since it last saw it, the result now carries one line telling it to read the file again, once per change.
+
+Under the hood:
+- More groundwork for panes that outlive the app: crew can now save a terminal's screen and recent scrollback, up to 4 MiB, and rebuild the terminal from that copy. Nothing behaves differently yet.
+
 ## 0.30.44
 
 **Password prompts lock the keyboard; issues show their stage.**
