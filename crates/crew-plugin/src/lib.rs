@@ -20,6 +20,11 @@ pub mod hunks {
     pub use crate::broker::hunkpicks::*;
 }
 pub mod credentials;
+/// The shell commands even auto-approve stops to ask about (pane autopilot
+/// never approves one).
+pub mod danger {
+    pub use crate::broker::danger::of;
+}
 /// HTML read as text, the way `sys:fetch` reads a page: what the inbox shows
 /// of a mail that came as HTML only.
 pub mod html {
@@ -40,11 +45,11 @@ mod orchestrator;
 mod protocol;
 mod signinopt;
 pub use broker::{
-    active_provider, broker_constructs, construct_summary, direct_by_name, expand_alias,
-    explain_output, known_adapters, no_provider_advice, no_provider_forms, parse_routing,
-    run_broker_stdio, skills_list, suggest_command, suggest_far_command, Adapter, Broker,
-    CliAdapter, DirectProvider, Envelope, Hop, HopKind, Normalize, Provider, Registry, Routing,
-    RunStats, Skill, ToolRunner, DIRECT,
+    active_provider, autopilot_decide, broker_constructs, construct_summary, direct_by_name,
+    expand_alias, explain_output, known_adapters, no_provider_advice, no_provider_forms,
+    parse_routing, run_broker_stdio, skills_list, suggest_command, suggest_far_command, Adapter,
+    Broker, CliAdapter, DirectProvider, Envelope, Hop, HopKind, Normalize, Provider, Registry,
+    Routing, RunStats, Skill, ToolRunner, DIRECT,
 };
 pub use echo::respond;
 pub use host::{Plugin, BROKER_ENDED};

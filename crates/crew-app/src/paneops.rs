@@ -38,6 +38,17 @@ pub enum PaneAct {
     /// written to its terminal, had it one (`crew hook`: Claude Code runs
     /// hooks with no controlling tty). Checked as a written one is.
     Report { seq: String },
+    /// Turn the pane's autopilot on with a goal, off, or say where it
+    /// stands (`crew pane autopilot`, docs/plan/pane-autopilot.md step 5).
+    Autopilot(AutoAct),
+}
+
+/// What `crew pane autopilot` asks.
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
+pub enum AutoAct {
+    On { goal: String },
+    Off,
+    Status,
 }
 
 /// What `crew pane run` opens.

@@ -46,6 +46,8 @@ impl CrewApp {
             }
         } else if let Some(a) = other.strip_prefix("tab ") {
             self.tab_command(a);
+        } else if let Some(g) = other.strip_prefix("autopilot ") {
+            self.autopilot_command(g);
         } else if let Some(n) = other.strip_prefix("name ") {
             self.name_focused_pane(n.trim());
         } else if let Some(c) = other.strip_prefix("run ") {

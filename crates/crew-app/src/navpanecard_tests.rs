@@ -22,6 +22,7 @@ fn card(name: &str, detail: Option<&str>, state: EntryState) -> Card {
         detail: detail.map(str::to_string),
         glyph: '✳',
         state,
+        auto: None,
         fx: Default::default(),
     }
 }
@@ -127,4 +128,30 @@ fn a_narrow_card_keeps_its_name() {
             );
         }
     }
+}
+
+/// A minimized pane on autopilot says so on line two, and louder once paused.
+#[test]
+fn autopilot_shows_on_the_card() {
+    use crate::autopilotbadge::Badge;
+    let _g = crate::app::theme_test_guard();
+    let draw = |answers, paused| {
+        let mut c = card("claude", Some("~/code"), EntryState::Idle);
+        c.auto = Some(Badge { answers, paused });
+        let mut r = row(2, c);
+        r.minimized = true;
+        card_cells(&r, r.card.as_ref().unwrap(), 30, 0)
+    };
+    let on = draw(3, false);
+    assert!(
+        line(&on, 1, 30).ends_with("auto 3 +"),
+        "{}",
+        line(&on, 1, 30)
+    );
+    let paused = draw(3, true);
+    let two = line(&paused, 1, 30);
+    assert!(two.ends_with("auto paused +"), "{two}");
+    let ink = |cells: &[CellView]| cells.iter().find(|c| c.row == 1 && c.c == 'u').unwrap().fg;
+    assert_eq!(ink(&on), crate::palette::accent());
+    assert_eq!(ink(&paused), crew_theme::theme().bell);
 }

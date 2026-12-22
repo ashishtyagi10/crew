@@ -48,6 +48,30 @@ fn one_shot(role: &str) -> Result<Box<dyn Adapter>, String> {
         .ok_or_else(|| format!("no AI provider — {}", super::discover::no_provider_advice()))
 }
 
+/// Pane autopilot's decision (`crew-app`'s `autopilot`): `prompt` already
+/// holds the goal, the screen and the four-word reply grammar; the reply comes
+/// back raw for the caller to parse. Same provider stack and threading rules
+/// as [`suggest_command`], with one difference: no CLI-agent fallback. The
+/// prompt carries a screen of untrusted text, and a CLI agent has tools; only
+/// a plain completion may read it. The `claude` subscription provider is one:
+/// it runs with `--tools ""` and no MCP servers (`ClaudeCliProvider::args`).
+pub fn autopilot_decide(prompt: &str, timeout: Duration) -> Result<String, String> {
+    if std::env::var("CREW_BROKER_MOCK_REPLY").is_err() {
+        static HYDRATE: std::sync::Once = std::sync::Once::new();
+        HYDRATE.call_once(super::shellenv::hydrate);
+    }
+    let (provider, model) = super::discover::provider_and_model_for(crew_hive::ModelTier::Standard)
+        .ok_or_else(|| format!("no AI provider — {}", super::discover::no_provider_advice()))?;
+    super::apiadapter::ApiAdapter::specialist(
+        "assistant",
+        "deciding on a person's behalf",
+        model,
+        provider,
+    )
+    .map_err(|e| e.to_string())?
+    .call(prompt, timeout)
+}
+
 /// Explain a terminal pane's output (à la Warp's "ask AI about this"):
 /// `context` is the pane's recent scrollback, `question` the user's ask (a
 /// default stands in when blank). Returns a markdown answer for the viewer.

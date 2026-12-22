@@ -8,6 +8,33 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.46
+
+**Autopilot answers a pane's agent while you are away.**
+
+Autopilot:
+- `/autopilot <goal>` turns it on for the focused terminal pane, `/autopilot off` turns it off, and a bare `/autopilot` says where it stands. It is never on by default.
+- It acts only while you are away: no key, click or scroll into crew for 2 minutes, or crew's window not focused. If you come back or the screen changes while it is deciding, the answer is thrown away.
+- When the pane's agent stops on a question, a model that knows your goal answers it. When the agent finishes a turn, autopilot types the next instruction, or says the goal is met and turns itself off. It gives instructions only to agents (Claude Code, Codex, Gemini, or a program that reports its state to crew), never to a shell or an editor.
+- It stops at 30 answers or 60 model calls an hour in a pane and stays paused until you turn it on again. The same question five times in a row within one turn is left for you.
+- The last 60 rows of the pane go to your AI provider with each decision. The model that decides has no tools.
+
+What it may approve:
+- Only reads, edits to files inside the pane's project, and common build, test and lint commands. Crew checks this itself, before the model is asked and again just before the key goes in.
+- Network access, installs, `git push`, deletes, anything outside the project, `.env` and key files, an agent's own settings, and any permission dialog crew cannot read are left for you, with a notification saying why.
+- At a permission dialog it only ever presses the plain "Yes" or Esc, never "always allow" or "don't ask again". It never types a password or code, and does not send a draft you left at the agent's prompt.
+- An agent in a mode that never asks (auto-accept, or skipping permissions) still gets its next instructions, and what it does with them is not checked.
+- The dialogs were checked live with Claude Code 2.1.354. Older versions may draw theirs differently, and those go to you. Codex has not been checked live, and its edits are always left for you.
+
+Seeing what it did:
+- The pane's top border and its nav card say `auto`, then `auto N` once it has answered N times, or `auto paused` when it has stopped.
+- `/autopilot log` lists what the pane asked, and what autopilot did or why it left it for you. The log stays until the pane closes.
+- When you come back, the status line says how many times it answered, and in how many panes. Every answer is also in `crew ledger` and `crew pane events`.
+
+Scripts and sleep:
+- `crew pane autopilot -p PANE GOAL` turns it on from a script and `--off` turns it off. `crew pane autopilot PANE` prints where it stands and its log, and exits 1 when it is off.
+- On macOS, the Mac does not go to sleep from idling while any pane has autopilot on. The display still sleeps and the screen still locks.
+
 ## 0.30.45
 
 **Bold is bright; agents stop overwriting files that changed.**

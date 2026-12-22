@@ -120,3 +120,15 @@ pub struct IntentCard {
     pub repeat: String,
     pub created_ms: u64,
 }
+
+/// A pane's autopilot in `crew pane autopilot`: where it stands and what it
+/// did (the `/autopilot log` lines, oldest first).
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
+pub struct AutopilotCard {
+    pub goal: String,
+    /// Why it stopped answering, if it did.
+    pub paused: Option<String>,
+    /// Answers since it was turned on.
+    pub answers: usize,
+    pub log: Vec<String>,
+}

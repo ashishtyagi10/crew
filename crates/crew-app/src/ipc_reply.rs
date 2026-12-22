@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ipc_cards::{
-    CastAnswer, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard, StatusCard,
+    AutopilotCard, CastAnswer, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard, StatusCard,
 };
 
 /// The GUI's reply to a `Request`.
@@ -11,6 +11,11 @@ use crate::ipc_cards::{
 pub enum Reply {
     Answered {
         text: String,
+    },
+    /// `crew pane autopilot`: the pane's autopilot after the act; `None` off.
+    Autopilot {
+        pane: String,
+        card: Option<AutopilotCard>,
     },
     NoAnswer {
         reason: NoAnswer,

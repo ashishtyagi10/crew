@@ -63,6 +63,7 @@ pub(crate) fn request(l: &Line) -> Result<Request, String> {
         }
         "close" => return close(l),
         "label" => return label(l),
+        "autopilot" => return crate::autopilotcli::request(l, pane),
         other => return Err(format!("unknown verb `{other}`")),
     };
     Ok(Request::Pane { v, pane, act })

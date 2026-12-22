@@ -118,8 +118,9 @@ impl CrewApp {
             "focus" => self.toggle_focus_mode(),
             "sidebar" => self.toggle_sidebar(),
             "name" => self.name_focused_pane(""), // clear the pane's name
-            "findall" => self.find_all(""),       // show usage hint
-            "find" => self.find_in_terminal(""),  // show usage hint
+            "autopilot" => self.autopilot_command(""),
+            "findall" => self.find_all(""),      // show usage hint
+            "find" => self.find_in_terminal(""), // show usage hint
             // Everything that carries an argument. The chain moved WHOLE
             // rather than by subject: its order is load-bearing (`find ` must
             // be tried after `findall `, or `/findall x` routes to `/find`),

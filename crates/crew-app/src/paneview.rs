@@ -206,7 +206,6 @@ pub(crate) fn push_pane_scenes(
         font: crate::panefont::size(p),
         ..crate::scrollpx::scene(p, ph)
     });
-    // Border card: the rounded frame + legend + status, drawn over the rect.
     let title = crate::viewpane::pane_legend(p, foc);
     let bar = Bar {
         index,
@@ -234,6 +233,7 @@ pub(crate) fn push_pane_scenes(
         unread,
         doc: crate::panehome::of(&p.content),
         secure,
+        autopilot: crate::autopilotbadge::of(p.uid),
     };
     let frame = crate::panecardglow::pane_card_glowing(p, &bar);
     scenes.push(PaneScene {

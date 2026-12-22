@@ -13,7 +13,7 @@
 
 /// Why `cmd` should ask before it runs even in auto-approve — `None` for an
 /// ordinary command. The reason finishes the sentence "… — it …".
-pub(crate) fn of(cmd: &str) -> Option<&'static str> {
+pub fn of(cmd: &str) -> Option<&'static str> {
     let lower = cmd.to_ascii_lowercase();
     // Each `;`, `&&`, `||` and `|` piece is a command of its own: `cd x && rm -rf /`.
     let pieces: Vec<Vec<&str>> = lower

@@ -33,6 +33,27 @@ mod askrender;
 mod askroute;
 mod askwait;
 mod attention;
+mod autopilot;
+mod autopilotact;
+mod autopilotallow;
+mod autopilotask;
+mod autopilotawake;
+mod autopilotback;
+mod autopilotbadge;
+mod autopilotcli;
+mod autopilotcmd;
+mod autopilotdialog;
+mod autopilotgrammar;
+mod autopilotlog;
+mod autopilotmenu;
+mod autopilotprompt;
+mod autopilotrecord;
+mod autopilots;
+mod autopilotsafe;
+#[cfg(test)]
+mod autopilottestkit;
+mod autopilottick;
+mod autopilotturn;
 mod autoupdate;
 #[cfg(test)]
 #[path = "badgeshot_tests.rs"]
@@ -590,6 +611,7 @@ mod navlogscroll;
 mod navmode;
 mod navopen;
 mod navpanecard;
+mod navpanecardink;
 mod navpanel;
 mod navpanememo;
 mod navpanemotion;
