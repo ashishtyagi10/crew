@@ -150,7 +150,7 @@ impl CrewApp {
             .enumerate()
             .map(|(i, p)| crate::panelist::PaneRow {
                 index: i + 1,
-                title: p.title_text(),
+                title: crate::autopilotbadge::row_title(p.uid, p.title_text()),
                 focused: i == self.focused,
                 activity: p.activity,
                 // In a tab behind this one, only what was put away is.
@@ -173,6 +173,7 @@ impl CrewApp {
                     detail: details[i].clone(),
                     glyph: crate::panestate::glyph_of(p),
                     state: states[i],
+                    auto: crate::autopilotbadge::of(p.uid),
                     fx: fx.as_ref().map_or_else(Default::default, |f| f[i]),
                 }),
             })

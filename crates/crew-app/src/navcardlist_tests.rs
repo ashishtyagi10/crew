@@ -16,6 +16,7 @@ fn row(index: usize, name: &str) -> PaneRow {
         unread: 0,
         hovered: false,
         card: Some(Card {
+            auto: None,
             name: name.into(),
             detail: Some(format!("{name} detail")),
             glyph: '❯',

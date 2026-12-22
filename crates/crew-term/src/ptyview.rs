@@ -60,6 +60,12 @@ impl PtyTerm {
         self.core.display_offset()
     }
 
+    /// Whether screen row `row` from column `from` on is all faint text
+    /// (SGR 2): an agent's suggestion at its prompt, not what someone typed.
+    pub fn dim_from(&self, row: usize, from: usize) -> bool {
+        self.core.dim_from(row, from)
+    }
+
     /// Every line the viewport can reach — scrollback plus the live screen.
     pub fn scrollable_lines(&self) -> usize {
         self.core.scrollable_lines()

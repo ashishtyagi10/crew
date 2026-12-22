@@ -32,4 +32,19 @@ impl TermCore {
         let wrapped = cols > 0 && row[Column(cols - 1)].flags.contains(Flags::WRAPLINE);
         Some((text, wrapped))
     }
+
+    /// Whether what screen row `row` shows from column `from` on is all faint
+    /// (SGR 2). The cell under a drawn cursor (inverse) does not count; a
+    /// blank rest is not faint.
+    pub(crate) fn dim_from(&self, row: usize, from: usize) -> bool {
+        let grid = self.term.grid();
+        if row >= grid.screen_lines() {
+            return false;
+        }
+        let cells = (from..grid.columns()).map(|c| &grid[Line(row as i32)][Column(c)]);
+        let mut said = cells
+            .filter(|c| !c.c.is_whitespace() && !c.flags.contains(Flags::INVERSE))
+            .peekable();
+        said.peek().is_some() && said.all(|c| c.flags.contains(Flags::DIM))
+    }
 }

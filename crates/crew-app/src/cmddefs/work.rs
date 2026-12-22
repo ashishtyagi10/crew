@@ -58,6 +58,10 @@ pub(crate) const WORK: &[Cmd] = &[
         desc: "Rename the focused pane (/name <text>)",
     },
     Cmd {
+        name: "/autopilot",
+        desc: "Answer this pane's agent while you are away (/autopilot <goal>, off, log)",
+    },
+    Cmd {
         name: "/clear",
         desc: "Clear scrollback — this pane, or /clear all, or /clear log",
     },

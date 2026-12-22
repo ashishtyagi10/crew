@@ -56,7 +56,7 @@ pub(crate) const PROMPT_PATTERNS: &[&str] = &[
 const PERMISSION_WORDS: &[&str] = &["allow", "approve", "permission"];
 
 /// The last `n` non-empty rows, trimmed and lowercased.
-fn tail(rows: &[String], n: usize) -> Vec<String> {
+pub(crate) fn tail(rows: &[String], n: usize) -> Vec<String> {
     let non_empty: Vec<String> = rows
         .iter()
         .map(|r| r.trim().to_lowercase())

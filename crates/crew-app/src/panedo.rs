@@ -16,6 +16,7 @@ impl CrewApp {
             PaneAct::Run(spec) => return self.pane_run(Some(i), spec),
             PaneAct::Wait => return self.pane_wait(i),
             PaneAct::Label { text } => return self.pane_label(i, text),
+            PaneAct::Autopilot(act) => return self.pane_autopilot(i, act),
             PaneAct::Status => {
                 return match self.panes.get(i) {
                     Some(p) => crate::panestatuscards::reply(p),
@@ -79,6 +80,7 @@ impl CrewApp {
             PaneAct::Run(_)
             | PaneAct::Wait
             | PaneAct::Label { .. }
+            | PaneAct::Autopilot(_)
             | PaneAct::Status
             | PaneAct::Resume
             | PaneAct::Close { .. }

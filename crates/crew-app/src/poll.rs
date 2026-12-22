@@ -699,7 +699,8 @@ impl CrewApp {
                 changed = true;
             }
         }
-        changed
+        // Autopilot reads the tails just observed (`crate::autopilottick`).
+        changed | self.tick_autopilot(now)
     }
 
     /// Land any finished OpenRouter browser sign-in, in EVERY pane — not just

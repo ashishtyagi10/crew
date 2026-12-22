@@ -32,7 +32,7 @@ mod commands;
 mod compact;
 mod constructs;
 mod correction;
-mod danger;
+pub(crate) mod danger;
 mod decide;
 mod diff;
 mod directs;
@@ -202,7 +202,7 @@ mod zerostat;
 
 pub use adapter::{Adapter, CliAdapter, Normalize};
 pub use agents::known_adapters;
-pub use ask::{explain_output, suggest_command, suggest_far_command};
+pub use ask::{autopilot_decide, explain_output, suggest_command, suggest_far_command};
 pub use commands::{broker_constructs, construct_summary, expand_alias};
 pub use discover::{
     direct_by_name, no_provider_advice, no_provider_forms, pick_provider as active_provider,

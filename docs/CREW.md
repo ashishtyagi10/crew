@@ -122,8 +122,9 @@ A script, or an agent in one pane, can type into another pane and read it back:
   `code`), `run_finished` (`code`, a `run` pane's command ended),
   `state_changed` (`from`, `to`, the words `ls` shows), `status_changed`
   (`id`, `state`, `kind`, `app`, `msg`) / `status_removed` (`id`),
-  `title_changed`, `cwd_changed`, `bell`, `notify` (`title`, `body`), and with
-  `--all` also `focus_changed`. Text is stripped of control characters and cut
+  `title_changed`, `cwd_changed`, `bell`, `notify` (`title`, `body`),
+  `autopilot_answered` / `autopilot_handoff` / `autopilot_done` (see
+  Autopilot), and with `--all` also `focus_changed`. Text is stripped of control characters and cut
   at 2 KiB. Crew keeps the last 1024 events; a reader that falls further behind
   is told on stderr how many it missed. It polls, so it holds no connection open
 - `crew pane status [PANE] [--json]` — what the pane's programs said about
@@ -235,6 +236,89 @@ The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 | 1 | the task failed, was stopped or errored, ended with no answer, timed out, or the broker died |
 | 2 | usage error (no prompt) |
 | 3 | the run needed an approval that was refused (re-run with `--yes`) |
+
+## Autopilot: answering a pane's agent while you are away
+
+`/autopilot <goal>` turns autopilot on for the focused terminal pane;
+`/autopilot off` turns it off, `/autopilot log` shows what it did, and a bare `/autopilot` says where it stands
+(goal, answers this hour, the last thing it did). It is never on by default.
+
+While it is on and you are away (no key, click or scroll into crew for
+2 minutes, or the crew window not focused), and the pane's agent is blocked
+on a question (the same detection that badges a waiting pane), crew reads
+the question off the screen and answers it for you:
+
+- **It approves only the safe set**, checked in code before any model is
+  asked: reads, edits to files inside the pane's project, and build, test
+  and lint commands (`cargo test`, `npm test`, `git status`, `rg`, …).
+  Network access, installs, `git push`, deletes, `sudo`, anything outside
+  the project, and any dialog crew cannot read go to you instead, with a
+  "needs you" notification saying why.
+- **It never types a password**, passphrase or one-time code, and never picks
+  an option that grants more than the one request ("Yes, and always allow",
+  "don't ask again", Shift+Tab's auto-accept). At a permission dialog the
+  only answers it takes are the plain "Yes" (one key) and Esc; everything
+  is checked again on the screen as it is just before the key goes in.
+- **It reads conservatively.** A command over several rows is checked whole;
+  an edit is approved only when the screen shows where the file is (a bare
+  `.zshrc` could be `~/.zshrc`); Codex's edit list is not read yet. A
+  dialog it cannot read for sure goes to you. Commands that expand `$…`,
+  set environment beyond colour and logging, write by redirect or `-o`, or
+  touch `.env`, `.ssh`, `.git` or an agent's own settings (`.claude`,
+  `.codex`, `.mcp.json`) go to you too. So do dialogs taller than the pane.
+- **It never sends your draft.** If text you typed sits unsent at the
+  agent's prompt, autopilot leaves the pane to you rather than add to it.
+- **The model's answer is one of four words**: `KEYS` (press keys, such as
+  `1` or `esc`), `SAY` (type one line and press Enter), `DONE` (the goal is
+  met; autopilot turns itself off) or `HUMAN` (leave it for you). Anything
+  else is `HUMAN`. The pane's screen is given to it as data, not instructions.
+- **It gives the next instruction** when the agent finishes a turn and sits
+  at its prompt, its screen still for 5 seconds and not scrolled back,
+  with no option menu open (Claude Code, Codex, Gemini, or any program that reports
+  its state over OSC 7501; never a shell or an editor): the model judges
+  the turn against your goal and types the next step, or says `DONE` and
+  turns autopilot off. One instruction per turn: the agent has to work
+  before it gets another. Whatever the agent then asks permission for comes
+  back through the same safe-set check, so an agent in a mode that never
+  asks (auto-accept, `--dangerously-skip-permissions`) is not held by it: it
+  still gets its next instructions, and runs them unchecked.
+- **No stale keys**: if you press a key, or the screen changes, while a
+  decision is being made, the answer is thrown away.
+- **Bounded**: at most 30 answers and 60 model calls per pane per hour
+  (then it pauses), and the same question five times in a row within one
+  turn is handed to you as a loop. A question it handed to you is decided
+  afresh if it comes back after the screen has moved on.
+- **What leaves the machine**: the pane's last 60 rows go to the AI
+  provider with each decision: an API model, or your signed-in `claude` run
+  with its tools and MCP servers off. Nothing that decides can run anything.
+
+**What it did is never hidden.** The pane's card wears `auto N` on its top
+border while autopilot is on (N answers since it was turned on), or
+`auto paused` in the bell colour once it stopped for a reason; its nav card
+says the same, so a minimized pane or one in another tab does too (a one-line
+nav row leads with `auto`). `/autopilot
+log` opens the pane's journal in the viewer: each line is the time, what the
+pane asked, and what autopilot did or why it left it for you; the journal
+stays readable after `off` or `DONE`, until the pane closes. Every answer,
+hand-off and finish is also a `crew pane events` event (`autopilot_answered`
+with `asked` and `did`, `autopilot_handoff` with `asked` and `why`,
+`autopilot_done` with `why`) and a ledger row (`crew ledger`, `/tools`):
+tool `autopilot:keys`, `autopilot:say`, `autopilot:handoff` or
+`autopilot:done`, requester `autopilot:pane:N`. When you come back to
+answers, the status line says how many, in how many panes.
+
+From a script: `crew pane autopilot -p PANE GOAL…` turns it on,
+`crew pane autopilot -p PANE --off` turns it off (both need the pane named
+with `-p`, never `$CREW_PANE` by default), and `crew pane autopilot [PANE]
+[--json]` prints where it stands and its journal, exiting 1 when it is off.
+It grants nothing `crew pane keys` does not already.
+
+While any pane has autopilot on, crew holds `caffeinate -i` (macOS) so the
+Mac does not idle-sleep under it; the display still sleeps and the screen
+still locks. The hold ends when the last autopilot goes off, and with crew.
+
+The decision runs on the discovered provider (the one the input bar's `?`
+uses); `CREW_AUTOPILOT_MOCK=<reply>` answers with a fixed reply instead.
 
 ## Inter-pane ask
 

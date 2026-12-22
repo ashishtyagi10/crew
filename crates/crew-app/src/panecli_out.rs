@@ -19,6 +19,8 @@ pub(crate) const USAGE: &str = "usage:
   crew pane focus PANE                          (its window, its tab, the keyboard)
   crew pane label -p PANE TEXT… | --clear       (a pane's /name still titles it)
   crew pane close PANE…                         (no busy confirm; all found or none closed)
+  crew pane autopilot -p PANE GOAL… | -p PANE --off | [PANE] [--json]
+                                                (answer its agent while you are away)
   crew pane --help                              (this text)
 PANE is pane:N, a name or label, or p0 / w1p0. Without one: $CREW_PANE, else
 the focused pane; wait, focus, label and close need one named. --instance ID
@@ -38,6 +40,7 @@ pub(crate) fn outcome(got: Result<Reply, Miss>, l: &Line) -> (String, i32) {
         }
     };
     match reply {
+        Reply::Autopilot { pane, card } => crate::autopilotcli::outcome(&pane, card, l),
         Reply::Roster { panes } if l.json => (json(&panes), 0),
         Reply::Roster { panes } => (crate::askrender::render_roster(&panes) + "\n", 0),
         Reply::Text {

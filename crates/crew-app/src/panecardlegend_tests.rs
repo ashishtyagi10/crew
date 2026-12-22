@@ -97,3 +97,35 @@ fn secure_leads_the_badges_and_never_eats_the_legend() {
         "off draws nothing"
     );
 }
+
+/// Autopilot says itself on the border: its count in the accent, `paused`
+/// in the bell colour, nothing when off.
+#[test]
+fn autopilot_wears_its_count_and_says_when_paused() {
+    use crate::autopilotbadge::Badge;
+    let _g = crate::app::theme_test_guard();
+    let with = |answers, paused| Bar {
+        autopilot: Some(Badge { answers, paused }),
+        ..bar("claude")
+    };
+    let cells = pane_card(60, 5, &with(3, false));
+    assert!(top_row(&cells).contains("auto 3"), "{:?}", top_row(&cells));
+    let a = first_of(&cells, "auto");
+    assert_eq!(a.fg, crate::palette::accent());
+    let cells = pane_card(60, 5, &with(3, true));
+    assert!(top_row(&cells).contains("auto paused"));
+    let a = first_of(&cells, "auto");
+    assert_eq!(a.fg, crew_theme::theme().bell);
+    assert!(!top_row(&pane_card(60, 5, &bar("claude"))).contains("auto"));
+}
+
+/// The first cell of `word` on the top border.
+fn first_of<'a>(cells: &'a [crew_render::CellView], word: &str) -> &'a crew_render::CellView {
+    let mut row: Vec<_> = cells.iter().filter(|c| c.row == 0).collect();
+    row.sort_by_key(|c| c.col);
+    let n = word.chars().count();
+    let w = row
+        .windows(n)
+        .find(|w| w.iter().map(|c| c.c).eq(word.chars()));
+    w.expect("drawn")[0]
+}

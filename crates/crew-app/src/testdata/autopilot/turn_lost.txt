@@ -1,0 +1,22 @@
+❯ Add a parse() test for empty input, then run cargo test
+
+  Searched for 1 pattern, read 1 file
+
+⏺ src/lib.rs has no parse(). I'll check the rest of the directory for it and run the existing tests.
+
+  Ran 2 shell commands
+
+⏺ I didn't add the test, because this crate has no parse() function. src/lib.rs only contains add(a, b) and its test.
+
+  I ran cargo test on the code as it is, and the one existing test (tests::adds) passes.
+
+  How do you want to proceed?
+  1. parse() is somewhere else: point me to it and I'll add the test there.
+  2. You want me to write parse() too: tell me what it should take and return, and what empty input should do.
+
+✻ Cooked for 9s · done 6:31 PM
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ accept edits on (shift+tab to cycle)

@@ -21,6 +21,7 @@
 //! read the same answer.
 use crew_render::CellView;
 
+use crate::navpanecardink::{spine, word_fg};
 use crate::panelist::PaneRow;
 use crate::panestate::EntryState;
 
@@ -31,6 +32,9 @@ pub struct Card {
     pub detail: Option<String>,
     pub glyph: char,
     pub state: EntryState,
+    /// The pane's autopilot, when on: `auto N` at the end of line two, so a
+    /// pane minimized or in another tab still says it.
+    pub auto: Option<crate::autopilotbadge::Badge>,
     /// The card's motion ([`crate::navpanemotion`]); `Default` is still.
     pub fx: crate::navpanemotion::Fx,
 }
@@ -59,31 +63,6 @@ pub(crate) fn push_entries(
         if cards {
             out.push(Line::Detail(i));
         }
-    }
-}
-
-/// The spine's colour for `state`: the bell's when it needs you or failed,
-/// else the accent for the focused card.
-fn spine(state: EntryState, focused: bool) -> (u8, u8, u8) {
-    let t = crew_theme::theme();
-    match state {
-        EntryState::Waiting | EntryState::Failed => t.bell,
-        _ if focused => crate::palette::accent(),
-        EntryState::Working => crate::palette::accent(),
-        EntryState::Done => t.activity,
-        EntryState::Exited | EntryState::Idle => t.border_normal,
-    }
-}
-
-/// The state word's colour: the spine's, but never the quiet border —
-/// a word is text and keeps a text colour's contrast.
-fn word_fg(state: EntryState) -> (u8, u8, u8) {
-    let t = crew_theme::theme();
-    match state {
-        EntryState::Waiting | EntryState::Failed => t.bell,
-        EntryState::Working => crate::palette::accent(),
-        EntryState::Done => t.activity,
-        EntryState::Exited | EntryState::Idle => t.text_muted,
     }
 }
 
@@ -171,6 +150,9 @@ pub(crate) fn card_cells(r: &PaneRow, c: &Card, cols: u16, row: u16) -> Vec<Cell
     }
     if r.minimized {
         tail("+", crate::palette::accent(), &mut marks);
+    }
+    if let Some(a) = &c.auto {
+        tail(&a.text(), a.fg(), &mut marks);
     }
     // New output is news on a pane at rest; one working is making it, and
     // one waiting has a question that matters more than its count.

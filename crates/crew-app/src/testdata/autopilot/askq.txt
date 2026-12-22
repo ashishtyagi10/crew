@@ -1,0 +1,44 @@
+ ▐▛███▛█   Claude Code v2.1.354
+▝▜██████▀  Opus 5.6 with high effort · Claude Ultra
+ ▝▝   ▝▝   /w/apwork
+
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+
+❯ Use the AskUserQuestion tool to ask me which test framework to use: proptest or quickcheck. One question, two options.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Test library
+
+  Which property-based testing framework should this Rust project use?
+  ❯ 1. proptest
+       Strategy-based generation with integrated shrinking that respects value constraints, and saves failing cases for replay. More
+       expressive, but heavier to compile and more verbose.
+    2. quickcheck
+       Type-based generation through the Arbitrary trait. Smaller and simpler, but custom constraints usually need newtype wrappers and
+       shrinking is written per type.
+    3. Type something else
+
+  ↑/↓ to navigate · enter to select · esc to cancel

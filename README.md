@@ -396,7 +396,7 @@ typed into its composer for you to edit and send.
 Slash commands complete the bar (type `/` for a fuzzy palette): `/smith`
 (alias `/crew`), `/goal <text>`, `/batch <file>`, `/view <file>`, `/doc <file>`,
 `/diff`, `/settings`, `/find [all] <text>`, `/errors`,
-`/out`, `/marks`, `/name <text>`, `/tab`, `/pin`, `/clear`, `/close`,
+`/out`, `/marks`, `/name <text>`, `/autopilot <goal>`, `/tab`, `/pin`, `/clear`, `/close`,
 `/copy`, `/dump`, `/reopen`,
 `/restore`, `/blame`, `/lsp`, `/pwd`, `/about`, `/log`, `/nav`,
 `/model`, `/restart`, `/broadcast`, `/zoom`, `/sidebar`, `/keys`, `/far`,

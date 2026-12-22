@@ -37,7 +37,8 @@ pub(crate) fn render(r: &Reply) -> (String, i32) {
         Reply::Done { pane }
         | Reply::Running { pane }
         | Reply::Status { pane, .. }
-        | Reply::Resume { pane, .. } => (pane.clone(), 0),
+        | Reply::Resume { pane, .. }
+        | Reply::Autopilot { pane, .. } => (pane.clone(), 0),
         Reply::Ended { code, .. } => (format!("ENDED: {code:?}"), 0),
         Reply::NoPane {
             message,

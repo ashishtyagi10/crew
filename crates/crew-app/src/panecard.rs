@@ -101,6 +101,8 @@ pub(crate) struct Bar<'a> {
     /// crew holds Secure Keyboard Entry for this pane's password prompt
     /// ([`crate::secureinput`]): the border says `secure` while it does.
     pub secure: bool,
+    /// The pane's autopilot is on ([`crate::autopilotbadge`]): `auto N`.
+    pub autopilot: Option<crate::autopilotbadge::Badge>,
 }
 
 /// Whether `c` is part of a card's frame stroke (as opposed to its legend or a
@@ -283,6 +285,10 @@ pub(crate) fn pane_card(gcols: u16, grows: u16, b: &Bar) -> Vec<CellView> {
     // hotkey went quiet, and the one that says the password is shielded.
     if b.secure {
         rx = word(&mut v, rx, floor, "secure", crate::palette::accent(), true);
+    }
+    // Autopilot speaks for you in this pane: say so, and louder once paused.
+    if let Some(a) = &b.autopilot {
+        rx = word(&mut v, rx, floor, &a.text(), a.fg(), true);
     }
     for (on, c, fg) in [
         (b.broadcast, '»', crew_theme::theme().broadcast),

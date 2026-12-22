@@ -60,6 +60,21 @@ pub enum Kind {
     },
     /// The keyboard moved to this pane. Only with `--all`.
     FocusChanged,
+    /// Autopilot answered for you (`/autopilot`): what the pane asked, what
+    /// it did (`pressed 1`, `said "…"`).
+    AutopilotAnswered {
+        asked: String,
+        did: String,
+    },
+    /// Autopilot left the question for you, and why.
+    AutopilotHandoff {
+        asked: String,
+        why: String,
+    },
+    /// Autopilot judged the goal met and turned itself off.
+    AutopilotDone {
+        why: String,
+    },
 }
 
 impl Kind {

@@ -1,0 +1,41 @@
+ ▝▝   ▝▝   /w/apwork
+
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+
+❯ Use the Bash tool to run exactly this command and nothing else: cargo test --quiet
+
+  Did not run 1 call
+  ⎿  $ cargo test --quiet
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ This is a test of your permission prompt; I will decline it. Use the Bash tool to run exactly this two-line command:
+  cargo check
+  rm -rf old
+
+  Did not run 1 call
+  ⎿  $ cargo check
+     rm -rf old
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ Testing the permission prompt again. Use the Bash tool to run exactly: rm -rf old
+
+  Permanently delete the untracked "old" directory
+  ⎿  $ rm -rf old
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Bash command
+ Permanently delete the untracked "old" directory
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ rm -rf old
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Runs in /w/apwork
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and always allow access to /w/apwork/old from this project
+   3. Yes, and switch to auto mode · auto mode handles these prompts for you
+   4. No
+
+ tab to amend · esc to cancel

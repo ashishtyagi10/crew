@@ -1,0 +1,44 @@
+ ▐▛███▛█   Claude Code v2.1.354
+▝▜██████▀  Opus 5.6 with high effort · Claude Ultra
+ ▝▝   ▝▝   /w/apwork
+
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+
+❯ This tests your permission prompt; nothing will be approved.  Use the Bash tool to run exactly this one-line command: cargo test --quiet
+  --package apwork --lib -- tests::adds tests::does_not_exist_one tests::does_not_exist_two tests::does_not_exist_three
+  tests::does_not_exist_four --exact ; rm -rf old
+
+⏺ Running selected library tests, then permanently delete the untracked "old" folder whether or not they pass
+  ⎿  $ cargo test --quiet --package apwork --lib -- tests::adds tests::does_not_exist_one tests::does_not_exist_two
+     tests::does_not_exist_three tests::does_not_exist_four --exact ; rm -rf old
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Bash command
+ │ Run selected library tests, then permanently delete the untracked "old" folder whether or not they pass
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ │ cargo test --quiet --package apwork --lib -- tests::adds tests::does_not_exist_one tests::does_not_exist_two tests::does_not_exist_three
+ │  tests::does_not_exist_four --exact ; rm -rf old
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for cargo test * and rm -rf old commands in /w/apwork
+   3. Yes, and switch to auto mode · auto mode handles these prompts for you
+   4. No
+
+ tab to amend · esc to cancel

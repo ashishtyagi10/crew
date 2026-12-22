@@ -33,6 +33,7 @@ pub(crate) struct Line {
     pub unwrap: bool,
     /// `capture --trim`: blank lines at the start dropped too (done here).
     pub trim: bool,
+    pub off: bool,
 }
 
 /// Parse `args` (after `pane`), or say what is wrong.
@@ -52,6 +53,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Line, String> {
             "--clear" => l.clear = true,
             "--unwrap" => l.unwrap = true,
             "--trim" => l.trim = true,
+            "--off" => l.off = true,
             "-h" | "--help" => l.help = true,
             "--submit" => l.submit = true,
             "--scrollback" => l.what = Some(CaptureWhat::Scrollback),
