@@ -74,7 +74,8 @@ fn caffeinate() -> Option<Child> {
     if !cfg!(target_os = "macos") {
         return None;
     }
-    std::process::Command::new("/usr/bin/caffeinate")
+    let mut cmd = std::process::Command::new("/usr/bin/caffeinate");
+    crew_hive::childproc::no_console_window(&mut cmd)
         .args(["-i", "-w", &std::process::id().to_string()])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

@@ -8,6 +8,26 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.47
+
+**Autopilot's safety check reads commands as the shell does.**
+
+Autopilot approved some things in 0.30.46 that it should have left for you. These now go to you, with the usual notification saying why.
+
+On every system:
+- Quotes and backslashes no longer hide what a command does. `find . "-delete"` and `cat \/etc/passwd` were approved before.
+- A path outside the project is now also caught when it is glued to a short flag, as in `make -C/elsewhere`.
+- Private files are caught in more spellings: `.ENV`, `.Git/config`, `git show HEAD:.env`, or a wildcard such as `.e*` that could match one.
+- Flags that write a file or run another program are caught when cut short (`git diff --outp=patch`). A few that were missed are now refused too, such as `git grep -O`, which opens the results in a program of the command's choosing.
+- Any command containing `{` is left for you, because lists like `{/etc/passwd,x}` expand into something the screen does not show.
+
+On Windows:
+- A path with no drive letter, such as `/etc/passwd` or `\Windows\win.ini`, was taken for a file inside the project, for edits as well as commands. A command naming a file by its drive, such as `cat C:\Users\me\x`, did not have that path checked. Both are now left for you. A command that spells out a project file's full path with a drive and backslashes is left for you too; relative paths such as `src\main.rs` are fine.
+- Paths are now judged by the same rule on every system.
+
+What you may notice:
+- Autopilot may leave a few more harmless commands for you, for example a search whose pattern starts with a backslash. What it is meant to approve has not changed: reads, edits inside the project, and common build, test and lint commands.
+
 ## 0.30.46
 
 **Autopilot answers a pane's agent while you are away.**

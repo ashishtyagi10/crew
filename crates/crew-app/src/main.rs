@@ -46,6 +46,7 @@ mod autopilotdialog;
 mod autopilotgrammar;
 mod autopilotlog;
 mod autopilotmenu;
+mod autopilotpath;
 mod autopilotprompt;
 mod autopilotrecord;
 mod autopilots;

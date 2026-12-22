@@ -19,7 +19,8 @@ pub(crate) fn allowed(cmd: &str, args: &[&str]) -> bool {
         "find" => true,
         // `-o FILE` writes its output there.
         "sort" | "tree" => !args.iter().any(|a| a.starts_with("-o")),
-        "git" if has("-c") => false,
+        // `-O` opens what `git grep` finds in a program of its choosing.
+        "git" if has("-c") || args.iter().any(|a| a.starts_with("-O")) => false,
         "git" => match sub {
             "status" | "diff" | "log" | "show" | "blame" | "ls-files" | "rev-parse"
             | "describe" | "grep" => true,

@@ -9,9 +9,10 @@
 //! Precision over coverage: a command not on the list is handed off, not
 //! guessed at. A hand-off costs the person one look; a wrong approval can cost
 //! them their work.
-use std::path::{Component, Path};
+use std::path::Path;
 
 use crate::autopilotask::Ask;
+use crate::autopilotpath::{in_project, is_private, names, plain, readings};
 
 /// Whether `ask` may be answered without the person, in the project at
 /// `project`. `Err` says why not, for the hand-off notice.
@@ -20,11 +21,16 @@ pub(crate) fn check(ask: &Ask, project: Option<&Path>) -> Result<(), String> {
         Ask::Question => Ok(()),
         Ask::Secret => Err("it asks for a password or code".into()),
         Ask::Opaque => Err("crew cannot tell what this dialog would allow".into()),
-        Ask::Edit(path) => match in_project(path, project) {
-            true if is_private(path) => Err(format!("it edits {path}")),
-            true => Ok(()),
-            false => Err(format!("{path} is outside the project")),
-        },
+        Ask::Edit(path) => {
+            let path = path.trim_matches(['"', '\'']);
+            if !in_project(path, project) || !in_project(&path.replace('\\', "/"), project) {
+                return Err(format!("{path} is outside the project"));
+            }
+            match is_private(path) {
+                true => Err(format!("it edits {path}")),
+                false => Ok(()),
+            }
+        }
         Ask::Command(cmd) => command(cmd, project),
     }
 }
@@ -35,8 +41,8 @@ pub(crate) fn command(cmd: &str, project: Option<&Path>) -> Result<(), String> {
     if let Some(why) = crew_plugin::danger::of(cmd) {
         return Err(format!("it {why}"));
     }
-    // `$(…)`, `${…}`, `$HOME`: what runs or what is read is not on screen.
-    if cmd.contains('$') || cmd.contains('`') || cmd.contains("<(") {
+    // `$(…)`, `$HOME`, `{a,b}`: what runs or what is read is not on screen.
+    if cmd.contains(['$', '`', '{']) || cmd.contains("<(") {
         return Err("it expands something the screen does not show".into());
     }
     // Sending output to the terminal or nowhere writes no file.
@@ -55,7 +61,9 @@ pub(crate) fn command(cmd: &str, project: Option<&Path>) -> Result<(), String> {
         {
             return Err(format!("it sets {v}"));
         }
-        let words: Vec<&str> = all[env.count()..].to_vec();
+        let typed = &all[env.count()..];
+        let plain: Vec<String> = typed.iter().map(|w| plain(w)).collect();
+        let words: Vec<&str> = plain.iter().map(String::as_str).collect();
         let Some(&first) = words.first() else {
             continue;
         };
@@ -71,16 +79,14 @@ pub(crate) fn command(cmd: &str, project: Option<&Path>) -> Result<(), String> {
         {
             return Err(format!("{f} runs or writes something"));
         }
-        // `--manifest-path=/x` names a path too.
-        let paths = words[1..]
-            .iter()
-            .map(|w| w.rsplit_once('=').map_or(*w, |(_, v)| v));
-        for p in paths {
-            if is_path(p) && !in_project(p, project) {
-                return Err(format!("it reaches {p}, outside the project"));
-            }
-            if is_private(p) {
-                return Err(format!("it reads {p}"));
+        for word in typed.iter().skip(1).flat_map(|w| readings(w)) {
+            for p in names(&word) {
+                if !in_project(p, project) {
+                    return Err(format!("it reaches {p}, outside the project"));
+                }
+                if is_private(p) {
+                    return Err(format!("it reads {p}"));
+                }
             }
         }
     }
@@ -112,6 +118,9 @@ const DENY_FLAGS: &[&str] = &[
     "--textconv",
     "--config",
     "--exec",
+    "--exec-path",
+    "--open-files-in-pager",
+    "--hostname-bin",
     "-exec",
     "-execdir",
     "-ok",
@@ -119,9 +128,11 @@ const DENY_FLAGS: &[&str] = &[
     "-delete",
 ];
 
-/// `w` is the flag `f`, alone or as `f=value`.
+/// `w` is the flag `f`, alone or as `f=value`. A long flag may be cut short
+/// (`--outp=x`), which git and the GNU tools accept.
 fn flag_is(w: &str, f: &str) -> bool {
-    w == f || w.starts_with(&format!("{f}="))
+    let name = w.split_once('=').map_or(w, |(n, _)| n);
+    name == f || (name.len() > 2 && name.starts_with("--") && f.starts_with(name))
 }
 
 /// `FOO=1 cargo test`: the assignment is not the command.
@@ -129,44 +140,6 @@ fn is_assignment(w: &str) -> bool {
     w.split_once('=').is_some_and(|(k, _)| {
         !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
     })
-}
-
-/// An argument that names a place on disk outside the current directory.
-fn is_path(w: &str) -> bool {
-    let w = w.trim_matches(['"', '\'']);
-    w.starts_with('/') || w.starts_with('~') || w.split('/').any(|c| c == "..")
-}
-
-/// Whether `path` (as a dialog or command names it) stays inside `project`.
-/// Relative paths without `..` do; absolute ones must sit under it. With no
-/// project known, only relative ones do.
-fn in_project(path: &str, project: Option<&Path>) -> bool {
-    let p = Path::new(path.trim_matches(['"', '\'']));
-    if p.components().any(|c| c == Component::ParentDir) || path.starts_with('~') {
-        return false;
-    }
-    match p.is_absolute() {
-        false => true,
-        true => project.is_some_and(|root| root.parent().is_some() && p.starts_with(root)),
-    }
-}
-
-/// Files that are not autopilot's to read or write, inside the project or
-/// not: secrets, the repository's own machinery, and the agents' settings
-/// (an agent that may edit those can allow itself everything).
-fn is_private(path: &str) -> bool {
-    Path::new(path.trim_matches(['"', '\'']))
-        .components()
-        .any(|c| {
-            let c = c.as_os_str().to_string_lossy();
-            [".git", ".claude", ".codex", ".mcp.json"].contains(&&*c)
-                || c.starts_with(".env")
-                || c == ".ssh"
-                || c == ".netrc"
-                || c.ends_with(".pem")
-                || c.starts_with("id_rsa")
-                || c.starts_with("id_ed25519")
-        })
 }
 
 #[cfg(test)]
