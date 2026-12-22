@@ -112,6 +112,14 @@ screens are kept as fixtures in `testdata/autopilot/`. What it found:
 - A weak decider model rambles and fails to parse; that is a hand-off.
   `live_decider` (ignored test) tries the real model on real screens.
 
+Found by CI after v0.30.46 went out (2026-12-21), fixed in `autopilotpath.rs`:
+- On Windows a path with no drive (`/etc/passwd`) was not "absolute" to
+  `std::path`, so it passed as a project file. Paths are now judged on their
+  text, one rule on every system, so a Mac's tests cover Windows spellings.
+- On every system, quotes and backslashes hid a word: `find . "-delete"` and
+  `cat \/etc/passwd` were approved. Words are now judged as the shell hands
+  them on. Also closed: `{a,b}`, `-C/x`, `.ENV`, cut-short flags (`--outp=`).
+
 Not yet: the per-pane spend cap (the 30-an-hour cap bounds it meanwhile),
 screen-lock detection (unfocused counts), Codex checked live.
 
