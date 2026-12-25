@@ -182,14 +182,15 @@ model-depreciation, api-docs.deepseek.com pricing), plus the bundled
 `claude-api` skill for Anthropic ids and request rules. Mark what could not be
 read from a primary source as unverified and do not ship on it.
 
-**Models crew should default to.** Anthropic: `claude-opus-5-5` ($4/$20, the
-default), `claude-sonnet-5-5` ($2/$10), **`claude-haiku-5-5`** (released
+**Models crew should default to.** Anthropic: `claude-opus-5-6` ($4/$20, the
+default; needs 30-day data retention), `claude-sonnet-5-6` ($2/$10; both
+replaced 5.5 at the same prices, 5.5 still served), **`claude-haiku-5-5`** (released
 2026-10-07; $0.10/$0.50 for prompts ≤100K tokens, $0.50/$2.50 above — keep
 cheap-tier prompts under 100K; replaces `claude-haiku-4-5` as the Cheap tier),
 `claude-fable-5-1` ($10/$50) — all 1M context, 128K output. `claude-haiku-4-5`
 is Legacy: still active, no deprecation notice yet (≥60 days' notice, so no
 retirement before mid-December 2026); `claude-sonnet-4-5-20250929` retires
-2026-11-30. Cache reads are 5% of input on Opus 5.5 / Sonnet 5.5, 2.5% on
+2026-11-30. Cache reads are 5% of input on Opus and Sonnet 5.5 / 5.6, 2.5% on
 Fable 5.1, 10% elsewhere. OpenAI: `gpt-6.1-sol` ($2/$10, the default — it
 replaced `gpt-6-sol` on 2026-09-29), `gpt-6-astra` ($10/$50), `gpt-6-luna`
 ($0.10/$0.50, the only one with effort `none`); GPT-6 takes
@@ -208,10 +209,10 @@ newer Nemotron found — unverified).
 
 **Request rules the Claude 5.x family enforces** (a 400 otherwise): no
 `budget_tokens`, no `temperature`/`top_p`/`top_k`, no assistant prefill (Haiku
-5.5 included), no forced `tool_choice` (`any`/`tool`) on Opus 5.5 / Sonnet 5.5
-/ Fable 5.1 — use `auto` with strict tool use. Opus 5.5 and Fable 5.1 think
+5.5 included), no forced `tool_choice` (`any`/`tool`) on Opus and Sonnet
+5.5 / 5.6 / Fable 5.1 — use `auto` with strict tool use. Opus 5.5 / 5.6, Sonnet 5.6 and Fable 5.1 think
 always: `thinking: {type: "disabled"}` and `{type: "enabled"}` are both a 400;
-depth is `output_config.effort` (`low`…`max`; defaults Opus 5.5 `medium`,
+depth is `output_config.effort` (`low`…`max`; defaults Opus 5.5 / 5.6 and Sonnet 5.6 `medium`,
 Sonnet 5.5 `high`, Haiku 5.5 `medium`, Fable 5.1 `high`). Sonnet 5.5 rejects
 `disabled` but takes `thinking: {type: "between_tools"}` (no up-front thinking,
 at effort `high` or below). Do not hard-code these: the Models API reports

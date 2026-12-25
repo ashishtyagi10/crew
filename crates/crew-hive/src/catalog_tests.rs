@@ -67,6 +67,16 @@ fn current_claude_models_are_listed_newest_first() {
     const M: u64 = 1_000_000;
     for (slug, alias, price) in [
         (
+            "claude-opus-5-6",
+            "anthropic/claude-opus-5.6",
+            (4 * M, 20 * M),
+        ),
+        (
+            "claude-sonnet-5-6",
+            "anthropic/claude-sonnet-5.6",
+            (2 * M, 10 * M),
+        ),
+        (
             "claude-opus-5-5",
             "anthropic/claude-opus-5.5",
             (4 * M, 20 * M),

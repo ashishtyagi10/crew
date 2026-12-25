@@ -2,7 +2,7 @@
 //!
 //! The one-shots asked for `low` (`crew_hive::provider::effort`) but every
 //! work turn sent nothing, so a commit message and a code review both ran at
-//! the model's default — Opus 5.5 `medium`, Sonnet 5.5 `high` — whatever the
+//! the model's default — `medium` on Opus 5.6 and Sonnet 5.6 — whatever the
 //! router had decided the message was. The router's verdict is a [`Shape`],
 //! and three kinds of shape want something other than the default:
 //!

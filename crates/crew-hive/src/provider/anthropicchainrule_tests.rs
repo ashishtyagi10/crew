@@ -6,16 +6,16 @@ use super::*;
 fn the_ladder_only_steps_down() {
     let m = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     assert_eq!(
-        tail("claude-opus-5-5", &[]),
-        m(&["claude-sonnet-5-5", "claude-haiku-5-5"])
+        tail("claude-opus-5-6", &[]),
+        m(&["claude-sonnet-5-6", "claude-haiku-5-5"])
     );
-    assert_eq!(tail("claude-sonnet-5-5", &[]), m(&["claude-haiku-5-5"]));
+    assert_eq!(tail("claude-sonnet-5-6", &[]), m(&["claude-haiku-5-5"]));
     assert!(
         tail("claude-haiku-5-5", &[]).is_empty(),
         "a cheap ask never falls UP"
     );
-    let set = m(&["claude-opus-5-5", "claude-sonnet-4-5"]);
-    assert_eq!(tail("claude-opus-5-5", &set), m(&["claude-sonnet-4-5"]));
+    let set = m(&["claude-opus-5-6", "claude-sonnet-4-5"]);
+    assert_eq!(tail("claude-opus-5-6", &set), m(&["claude-sonnet-4-5"]));
     assert!(tail("claude-sonnet-4-5", &set).is_empty());
 }
 
@@ -24,11 +24,11 @@ fn a_set_list_is_walked_in_place_of_the_ladder() {
     let m = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let set = m(&["claude-sonnet-4-5", "claude-haiku-4-5"]);
     assert_eq!(
-        tail("claude-opus-5-5", &set),
+        tail("claude-opus-5-6", &set),
         set,
-        "never claude-sonnet-5-5"
+        "never claude-sonnet-5-6"
     );
-    let pricey = m(&["claude-opus-5-5", "claude-sonnet-5-5"]);
+    let pricey = m(&["claude-opus-5-6", "claude-sonnet-5-6"]);
     assert!(
         tail("claude-haiku-5-5", &pricey).is_empty(),
         "a list does not lift a cheap ask"

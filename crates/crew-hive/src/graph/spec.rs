@@ -90,8 +90,8 @@ impl ModelTier {
     pub fn model_id(&self) -> &'static str {
         match self {
             ModelTier::Cheap => "claude-haiku-5-5",
-            ModelTier::Standard => "claude-sonnet-5-5",
-            ModelTier::Capable => "claude-opus-5-5",
+            ModelTier::Standard => "claude-sonnet-5-6",
+            ModelTier::Capable => "claude-opus-5-6",
         }
     }
 }

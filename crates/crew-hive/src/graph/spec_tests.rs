@@ -7,12 +7,12 @@ fn model_id_cheap() {
 
 #[test]
 fn model_id_standard() {
-    assert_eq!(ModelTier::Standard.model_id(), "claude-sonnet-5-5");
+    assert_eq!(ModelTier::Standard.model_id(), "claude-sonnet-5-6");
 }
 
 #[test]
 fn model_id_capable() {
-    assert_eq!(ModelTier::Capable.model_id(), "claude-opus-5-5");
+    assert_eq!(ModelTier::Capable.model_id(), "claude-opus-5-6");
 }
 
 /// Every tier's id is one the curated catalog lists and the pricing table

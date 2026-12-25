@@ -7,7 +7,7 @@
 //!   family than the ask. A list chosen to avoid a model is never walked
 //!   around by the built-in ladder;
 //! - with no list, only the built-in ladder's own ids step, and only down:
-//!   `claude-opus-5-5` → `claude-sonnet-5-5` → `claude-haiku-5-5`. Any other
+//!   `claude-opus-5-6` → `claude-sonnet-5-6` → `claude-haiku-5-5`. Any other
 //!   id (a pinned `claude-opus-4-1`, a dated snapshot) has no rung after it:
 //!   it was pinned on purpose, and a silent jump to another generation would
 //!   answer as a model nobody chose.

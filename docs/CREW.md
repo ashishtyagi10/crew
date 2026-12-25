@@ -3508,8 +3508,8 @@ and a typo gets a **did-you-mean** suggestion):
 - **how hard the agent thinks follows the route** — a plan or a review
   asks the agent's model for `high` effort, a commit message or a standup
   for `low`, and every other shape (a reply, fan, loop, goal or swarm) for
-  nothing, which keeps the model's own default (Opus 5.5 `medium`, Sonnet
-  5.5 `high`). A specialist in `.crew/specialists.json` may carry its own
+  nothing, which keeps the model's own default (`medium` on Opus 5.6 and
+  Sonnet 5.6). A specialist in `.crew/specialists.json` may carry its own
   `"effort": "low" | "medium" | "high" | "xhigh" | "max"`, which outranks the
   route for that agent; a misspelt level is ignored. The level goes only to a
   model that takes it: Claude's `output_config.effort` (brought down to the
@@ -4594,13 +4594,13 @@ retries, is still overloaded (529 `overloaded_error`), rate-limited (429
 `rate_limit_error`: Anthropic limits each model separately, so another can
 still answer), failing on Anthropic's side (5xx `api_error`), or no longer
 served (404 `not_found_error`) steps down the family —
-`claude-opus-5-5` → `claude-sonnet-5-5` → `claude-haiku-5-5`, never up — and
+`claude-opus-5-6` → `claude-sonnet-5-6` → `claude-haiku-5-5`, never up — and
 says so in the same `fell back to …` line. Only those three ids step; any other
 model you pin (`claude-opus-4-1`, a dated snapshot) is asked alone. Each step's
 request is built for that model (effort only where it is accepted). Any other
 error — a refused key, a permission or billing refusal, a bad request — ends
 the walk at once: every model on the key would meet it. Set your own order with
-`CREW_ANTHROPIC_MODEL="claude-opus-5-5,claude-sonnet-5-5"`; its first model
+`CREW_ANTHROPIC_MODEL="claude-opus-5-6,claude-sonnet-5-6"`; its first model
 answers every ask but the quick cheap-tier ones, which stay on Haiku. With a
 list set, the list replaces the built-in steps: an ask it does not hold (the
 swarm's per-task tier model, the advisor's) walks the list after it, skipping
@@ -4706,7 +4706,7 @@ confined, only approval-gated. `CREW_SYS_TIMEOUT_MS` (default
 `CREW_ADVISOR=0` stops a second model reading a failed check for agent smith's
 tool loop (see **A second model reads a failed check**), and
 `CREW_ADVISOR_MODEL` names the model that reads it — by default the provider's
-capable tier: the chain head on DashScope, `claude-opus-5-5` on Anthropic;
+capable tier: the chain head on DashScope, `claude-opus-5-6` on Anthropic;
 `CREW_HTTP_TIMEOUT_MS` (default 120000) is how long a provider may say
 NOTHING — the wait for the first byte, and each gap between two frames of a
 streamed reply — deliberately under `CREW_BROKER_TIMEOUT_MS` so a stalled
@@ -5027,7 +5027,10 @@ goal ─► Planner ─► TaskGraph (DAG) ─► Scheduler ─► Agent pool �
   so each round reads the conversation so far back from the cache instead of
   paying full input price and prefill for it again. `ModelTier` maps cost
   tiers to models —
-  Cheap→`claude-haiku-5-5`, Standard→`claude-sonnet-5-5`, Capable→`claude-opus-5-5`.
+  Cheap→`claude-haiku-5-5`, Standard→`claude-sonnet-5-6`, Capable→`claude-opus-5-6`.
+  The pane's own agents run on Standard, except on a Claude Code subscription,
+  where they run on Capable. Opus 5.6 needs an account with 30-day data
+  retention; under zero retention, pin `claude-opus-5-5`.
 
 **Two modes, one engine.** Single-goal decomposition (the planner builds a DAG)
 *and* embarrassingly-parallel batches — `batch_graph(jobs)` builds a flat

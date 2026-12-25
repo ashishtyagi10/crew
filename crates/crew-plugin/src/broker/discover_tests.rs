@@ -617,3 +617,22 @@ fn dashscope_cheap_work_goes_to_the_fast_model_unless_overridden() {
         "qwen-turbo"
     );
 }
+
+/// The subscription's agents run Opus; a provider billed by the token is not
+/// moved to a dearer model by it.
+#[test]
+fn only_the_claude_subscription_puts_the_roster_on_the_capable_tier() {
+    use crew_hive::ModelTier;
+    assert_eq!(
+        super::roster_tier(Some(ProviderKind::ClaudeCli)).model_id(),
+        "claude-opus-5-6"
+    );
+    for p in [
+        ProviderKind::Anthropic,
+        ProviderKind::OpenRouter,
+        ProviderKind::DashScope,
+    ] {
+        assert_eq!(super::roster_tier(Some(p)), ModelTier::Standard, "{p:?}");
+    }
+    assert_eq!(super::roster_tier(None), ModelTier::Standard);
+}

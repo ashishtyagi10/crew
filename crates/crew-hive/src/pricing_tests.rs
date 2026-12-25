@@ -123,9 +123,14 @@ fn current_claude_models_bill_at_their_own_rates() {
     );
     // 100 × $4 + 900 × $0.20 + 10 × $20 per M.
     assert_eq!(cached_reply_cost("claude-opus-5-5"), 400 + 180 + 200);
+    assert_eq!(cached_reply_cost("claude-opus-5-6"), 400 + 180 + 200);
     // 100 × $2 + 900 × the cache read + 10 × $10 per M: $0.20 on Sonnet 5,
-    // $0.10 on 5.5 (5% of input, as on Opus 5.5).
-    for (sonnet, read) in [("claude-sonnet-5", 180), ("claude-sonnet-5-5", 90)] {
+    // $0.10 on 5.5 and 5.6 (5% of input, as on Opus 5.5).
+    for (sonnet, read) in [
+        ("claude-sonnet-5", 180),
+        ("claude-sonnet-5-5", 90),
+        ("claude-sonnet-5-6", 90),
+    ] {
         assert_eq!(super::rate(sonnet), Some((2_000_000, 10_000_000)));
         assert_eq!(cached_reply_cost(sonnet), 200 + read + 100, "{sonnet}");
     }
@@ -144,6 +149,8 @@ fn current_claude_models_bill_at_their_own_rates() {
 #[test]
 fn openrouter_aliases_bill_like_the_native_slug() {
     for (native, alias) in [
+        ("claude-opus-5-6", "anthropic/claude-opus-5.6"),
+        ("claude-sonnet-5-6", "anthropic/claude-sonnet-5.6"),
         ("claude-opus-5-5", "anthropic/claude-opus-5.5"),
         ("claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"),
         ("claude-fable-5-1", "anthropic/claude-fable-5.1"),

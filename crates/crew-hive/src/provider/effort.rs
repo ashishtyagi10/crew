@@ -1,7 +1,7 @@
 //! How hard a model thinks on ONE call, not on every call alike.
 //!
 //! Claude 5.x thinks before every answer and cannot be told not to: Opus 5.5
-//! rejects `thinking: disabled` and `budget_tokens` with a 400, so the only
+//! and 5.6 reject `thinking: disabled` and `budget_tokens` with a 400, so the only
 //! dial left is `output_config.effort`. Left unset, a one-shot judge asking
 //! "did this reply answer the question?" pays the same thinking as the work
 //! turn that wrote the reply. The one-shots (the reply judge, the router,
