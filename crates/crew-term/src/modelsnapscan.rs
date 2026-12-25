@@ -8,11 +8,16 @@
 //! Known limit: a character broken off by an ESC that is the very last byte
 //! read. The core still owes its `\u{FFFD}` then, and the tail holds only the
 //! ESC, so a client attaching at that byte misses one replacement mark.
+//! And a malformed stream the parser and the picture scanner read apart: a
+//! control or a second introducer between an ESC and its `_` or `]`, or a
+//! picture inside an unfinished sequence. A client that attaches right there
+//! may miss output up to the next ST or BEL.
 
 /// The most of one unfinished sequence that is kept. Only a control string
 /// (a picture, a clipboard) grows this long; past it the middle of the
 /// string is lost to a client that attaches just then, never the state: it
-/// is still inside the string, and the string still ends where it ends.
+/// is still inside the string, and the string still ends where it ends (the
+/// ESC of its ST is kept past the cap).
 pub(crate) const TAIL_CAP: usize = 1 << 20;
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -24,8 +29,10 @@ enum St {
     Inter,
     Csi,
     Osc,
+    /// A DCS up to the byte that says whose it is.
     Dcs,
-    /// SOS and PM.
+    DcsData,
+    /// SOS, PM and a sixel: only an ST ends one.
     Pm,
     /// An APC or an iTerm2 picture. `crate::graphics` cuts these out before
     /// the parser and ends them by its own rules: at an ST or a BEL only.
@@ -87,10 +94,17 @@ impl Tail {
             (_, 0x18 | 0x1a) => self.ground(),
             // The string is kept until the next byte says which ESC this is:
             // crew's own scanners apply theirs at the ST, not at the ESC.
-            (St::Osc | St::Dcs | St::Pm, 0x1b) => self.hold(St::StrEsc, b),
+            (St::Osc | St::Dcs | St::DcsData | St::Pm, 0x1b) => self.hold(St::StrEsc, b),
             (_, 0x1b) => self.open(),
-            (St::Osc, 0x07) | (St::Dcs, 0x9c) => self.ground(),
-            (St::Osc | St::Dcs | St::Pm, _) => {
+            (St::Osc, 0x07) | (St::DcsData, 0x9c) => self.ground(),
+            // A header of digits and `;`, then `q`, is a sixel: like the
+            // other pictures it is cut out before the parser.
+            (St::Dcs, 0x40..=0x7e) => {
+                let digits = |b: &u8| b.is_ascii_digit() || *b == b';';
+                let sixel = b == b'q' && self.held[2..].iter().all(digits);
+                self.hold(if sixel { St::Pm } else { St::DcsData }, b);
+            }
+            (St::Osc | St::Dcs | St::DcsData | St::Pm, _) => {
                 self.hold(self.st, b);
                 if self.held == ITERM {
                     self.st = St::Picture;
@@ -143,7 +157,9 @@ impl Tail {
 
     fn hold(&mut self, st: St, b: u8) {
         self.st = st;
-        if self.held.len() < TAIL_CAP {
+        self.held.truncate(TAIL_CAP);
+        let st_begins = matches!(st, St::StrEsc | St::PictureEsc);
+        if self.held.len() < TAIL_CAP || st_begins {
             self.held.push(b);
         }
     }

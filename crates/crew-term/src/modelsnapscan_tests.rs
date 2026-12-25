@@ -40,3 +40,25 @@ fn an_endless_string_is_held_to_a_cap() {
     t.feed(b"\x1b\\text");
     assert_eq!(t.bytes(), b"");
 }
+
+/// The ESC of an ST is kept past the cap: without it a client attaching
+/// between the ST's two bytes would read `\\` as payload and swallow
+/// everything after it.
+#[test]
+fn a_string_past_the_cap_still_ends_for_a_client_at_its_st() {
+    for open in ["\x1b_G", "\x1bPq", "\x1b]2;"] {
+        let mut t = Tail::default();
+        t.feed(open.as_bytes());
+        t.feed(&vec![b'A'; TAIL_CAP + 9]);
+        t.feed(b"\x1b");
+        assert!(t.bytes().ends_with(b"A\x1b"), "{open:?}");
+        assert_eq!(t.bytes().len(), TAIL_CAP + 1);
+    }
+    // A stray ESC in a picture is payload, and the cap holds again.
+    let mut t = Tail::default();
+    t.feed(b"\x1b_G");
+    t.feed(&vec![b'A'; TAIL_CAP]);
+    t.feed(b"\x1bAA");
+    assert_eq!(t.bytes().len(), TAIL_CAP);
+    assert!(t.bytes().ends_with(b"A"));
+}

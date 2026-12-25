@@ -22,6 +22,11 @@ fn awkward() -> Vec<(String, Vec<u8>)> {
             b"a\x1b]1337;File=:AA\x1b[31mA\x18A\x07b",
         ),
         ("another 1337", b"a\x1b]1337;SetMark\x1b[31mb"),
+        // C1's one-byte ST ends a DCS, but not its header, and not a sixel.
+        ("st in a dcs", b"a\x1bP1$tx\x9cb"),
+        ("st in a dcs header", b"a\x1bP1\x9c$tx\x1b\\b"),
+        ("st in a sixel", b"a\x1bP0;1q~\x9c~\x1b\\b"),
+        ("a sixel cut by an escape", b"a\x1bPq~~\x1b[31mb"),
         // Controls inside a sequence act at once and the sequence goes on.
         ("lf in a csi", b"ab\x1b[3\n1mred\x1b[0m"),
         ("lf in an escape", b"ab\x1b\n[31mred\x1b[0m"),

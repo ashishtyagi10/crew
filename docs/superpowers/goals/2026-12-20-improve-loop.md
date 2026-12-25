@@ -76,7 +76,7 @@ one queue per client: snapshot first, then output, resizes at their place in the
 exit once. A client that stops reading is capped (8 MiB) and gets ONE snapshot when it reads
 again. The snapshot's tail comes from `Tail`, fed as the bytes go by; round 12's `pending_tail`
 read the stream from byte 0 and disagreed with the parser. Measured by real `/bin/sh` panes (same
-pid, identical core), cuts at every byte of 14 awkward streams, and mutants. Rows: none; nothing
+pid, identical core), cuts at every byte of 18 awkward streams, and mutants. Rows: none; nothing
 uses it until 3b/4.
 
 ## Log
@@ -141,7 +141,7 @@ one queue per client: snapshot first, then output, resizes at their place in the
 exit once. A client that stops reading is capped (8 MiB) and gets ONE snapshot when it reads
 again. The snapshot's tail comes from `Tail`, fed as the bytes go by; round 12's `pending_tail`
 read the stream from byte 0 and disagreed with the parser. Measured by real `/bin/sh` panes (same
-pid, identical core), cuts at every byte of 14 awkward streams, and mutants. Rows: none; nothing
+pid, identical core), cuts at every byte of 18 awkward streams, and mutants. Rows: none; nothing
 uses it until 3b/4.
 
 ## Log
