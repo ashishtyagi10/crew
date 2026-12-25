@@ -35,7 +35,7 @@ impl TermCore {
     ///    parser, not the grid, and would be lost;
     /// 2. the state goes out, keeping as much of the newest scrollback as fits
     ///    in `cap` bytes (the screens and modes always go);
-    /// 3. `tail`, what [`pending_tail`] says the parser holds unapplied (a cut
+    /// 3. `tail`, what [`Tail`] says the parser holds unapplied (a cut
     ///    inside an escape or a UTF-8 character), goes last, so the fresh
     ///    core's parser is left exactly where this one is.
     pub(crate) fn snapshot(&mut self, cap: usize, tail: &[u8]) -> Snapshot {
@@ -137,11 +137,14 @@ mod grid;
 mod scan;
 #[path = "modelsnapstate.rs"]
 mod state;
-pub use scan::pending_tail;
+pub use scan::Tail;
 
 #[cfg(test)]
 #[path = "modelsnapcap_tests.rs"]
 mod cap_tests;
+#[cfg(test)]
+#[path = "modelsnapcut_tests.rs"]
+mod cut_tests;
 #[cfg(test)]
 #[path = "modelsnapdump.rs"]
 mod dump;

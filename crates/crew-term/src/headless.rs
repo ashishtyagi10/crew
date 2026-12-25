@@ -4,7 +4,7 @@ use super::*;
 
 #[path = "modelsnap.rs"]
 mod modelsnap;
-pub use modelsnap::{pending_tail, Snapshot, SNAPSHOT_CAP};
+pub use modelsnap::{Snapshot, Tail, SNAPSHOT_CAP};
 
 pub struct HeadlessTerm {
     pub(super) core: TermCore,

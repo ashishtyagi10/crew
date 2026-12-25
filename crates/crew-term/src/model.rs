@@ -10,7 +10,7 @@ use alacritty_terminal::vte::ansi::Processor;
 use crate::color::{default_bg, resolve_color};
 use crate::listener::TermEvents;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GridSize {
     pub cols: u16,
     pub rows: u16,
@@ -341,7 +341,7 @@ mod modelsync;
 mod modelwipe;
 #[path = "modelwrap.rs"]
 mod modelwrap;
-pub use headless::{pending_tail, HeadlessTerm, Snapshot, SNAPSHOT_CAP};
+pub use headless::{HeadlessTerm, Snapshot, Tail, SNAPSHOT_CAP};
 pub use modelclip::ClipboardAsk;
 
 #[cfg(test)]

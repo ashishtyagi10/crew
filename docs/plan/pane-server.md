@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2 and 3a done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -177,7 +177,7 @@ The conditions:
    screen it swaps in.
 2. **Carry the parser's unfinished tail.** A cut inside an escape sequence or
    a UTF-8 character failed. The parser holds those bytes without having
-   applied them. A small scanner (`pending_tail`) returns them, and the
+   applied them. A small scanner (now `Tail`) returns them, and the
    snapshot appends them; with it, mid-sequence cuts are clean.
 3. **Flush a held synchronized update before a snapshot.** A cut inside
    `?2026h … ?2026l` lost the held frame. The server calls
@@ -293,14 +293,28 @@ One branch each, merged untagged.
    cell, a soft-wrapped line whole, alt up, a cap below the screens, the
    worst stream past the real cap) and the two-cores test. The timing is an
    ignored release test (`snapshot_cap_feed_time`), never a gate.
-   **Left to step 3:** `pending_tail` scans from byte 0, so the server must
-   keep the bytes it fed since the stream was last at ground and pass the
-   scanner's answer as `tail` (a sequence can span reads).
-3. **`daemon/ptyhost.rs` and the attach stream.** The hosted `PtyTerm`, the
-   binary frames, a per-client queue capped by bytes that sends a
-   `Snapshot` when a client falls behind, and the hijack guard. A headless
-   integration test detaches a client, attaches a new one, and finds the
-   same pid and an identical screen.
+   (Its `pending_tail` scanner was replaced in step 3a: it disagreed with
+   the parser and had to be handed the stream since ground.)
+3. **The hosted pane and the attach stream.** Split 2026-12-25:
+   - **3a. The hosted pane, no socket. DONE 2026-12-25 (improve-loop round
+     16, unreleased).** crew-term `ptyhost.rs`: `HostedPane` owns a
+     `PtyTerm`, reads it with or without clients, and keeps a queue per
+     client (`attach`, `detach`, `take`). A client is fed `PaneEvent`s in
+     order: `Snapshot{size, snap}`, `Output`, `Resized` (at its place in
+     the stream, or lines wrap elsewhere) and `Exited`, once. A queue past
+     `QUEUE_CAP` (8 MiB, bookkeeping counted) is dropped and the client's
+     next `take` is one fresh snapshot, taken then, so a client that never
+     reads costs no snapshots. `Tail` (crew-term `modelsnapscan.rs`) holds
+     the unfinished sequence as the bytes go by, at most 1 MiB, by the
+     rules of the parser and of crew's picture scanner. Tests run real
+     `/bin/sh` panes: one client leaves, the next finds the same pid and an
+     identical core.
+   - **3b. `crewd` serves it.** `daemon/ptyhost.rs` (the registry of hosted
+     panes), the hello line and binary frames on the daemon socket, a reader
+     and a writer per connection, and the hijack guard. The host needs a
+     wake from the pty's reader thread: `crewd`'s 250 ms loop, or any poll,
+     would miss the 2 ms echo budget. The headless integration test repeats
+     3a's over the socket.
 4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
    attach stream. The GUI core's replies are discarded, and side-channels
    come from server frames. This is behind `pane_server`, off by default.
