@@ -11,7 +11,7 @@ use tokio::io::AsyncWriteExt;
 pub(super) const OVERLOADED: &str =
     r#"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
 pub(super) const GONE: &str =
-    r#"{"type":"error","error":{"type":"not_found_error","message":"model: claude-opus-5-5"}}"#;
+    r#"{"type":"error","error":{"type":"not_found_error","message":"model: claude-opus-5-6"}}"#;
 pub(super) const KEY: &str =
     r#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#;
 pub(super) const CREDIT: &str = r#"{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."}}"#;
@@ -82,25 +82,25 @@ fn models(bodies: &Mutex<Vec<serde_json::Value>>) -> Vec<String> {
 async fn an_overloaded_model_after_its_retries_hands_on_and_says_so() {
     let ok = whole("200 OK", "", OK);
     let (base, bodies) = serve(vec![busy(), busy(), busy(), ok]);
-    let c = ask(&chain(&base, &[]), req("claude-opus-5-5"))
+    let c = ask(&chain(&base, &[]), req("claude-opus-5-6"))
         .await
         .unwrap();
     assert_eq!(c.text, "ok");
     assert_eq!(
-        c.model, "claude-sonnet-5-5",
+        c.model, "claude-sonnet-5-6",
         "billed at the model that answered"
     );
     assert!(
-        c.fell_back.starts_with("claude-opus-5-5: Overloaded"),
+        c.fell_back.starts_with("claude-opus-5-6: Overloaded"),
         "{}",
         c.fell_back
     );
     let asked = models(&bodies);
     assert_eq!(
         asked,
-        ["claude-opus-5-5"; 3]
+        ["claude-opus-5-6"; 3]
             .into_iter()
-            .chain(["claude-sonnet-5-5"])
+            .chain(["claude-sonnet-5-6"])
             .collect::<Vec<_>>()
     );
 }
@@ -109,23 +109,23 @@ async fn an_overloaded_model_after_its_retries_hands_on_and_says_so() {
 async fn a_retired_model_404_walks_on() {
     let gone = whole("404 Not Found", "", GONE);
     let (base, bodies) = serve(vec![gone, whole("200 OK", "", OK)]);
-    let c = ask(&chain(&base, &[]), req("claude-sonnet-5-5"))
+    let c = ask(&chain(&base, &[]), req("claude-sonnet-5-6"))
         .await
         .unwrap();
     assert_eq!(c.model, "claude-haiku-5-5");
     assert!(
-        c.fell_back.starts_with("claude-sonnet-5-5: "),
+        c.fell_back.starts_with("claude-sonnet-5-6: "),
         "the model asked first is the one skipped: {}",
         c.fell_back
     );
-    assert_eq!(models(&bodies), ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+    assert_eq!(models(&bodies), ["claude-sonnet-5-6", "claude-haiku-5-5"]);
 }
 
 #[tokio::test]
 async fn a_refused_key_or_an_empty_account_stops_at_once() {
     for (status, body) in [("401 Unauthorized", KEY), ("400 Bad Request", CREDIT)] {
         let (base, bodies) = serve(vec![whole(status, "", body), whole("200 OK", "", OK)]);
-        let res = ask(&chain(&base, &[]), req("claude-opus-5-5")).await;
+        let res = ask(&chain(&base, &[]), req("claude-opus-5-6")).await;
         assert!(res.is_err(), "{status}");
         assert_eq!(
             bodies.lock().unwrap().len(),
@@ -137,13 +137,13 @@ async fn a_refused_key_or_an_empty_account_stops_at_once() {
 
 #[tokio::test]
 async fn each_rung_is_asked_with_a_body_built_for_it() {
-    // Opus 5.5 takes `effort`; Sonnet 4.5 refuses it, so its body must not carry it.
+    // Opus 5.6 takes `effort`; Sonnet 4.5 refuses it, so its body must not carry it.
     let gone = whole("404 Not Found", "", GONE);
     let (base, bodies) = serve(vec![gone, whole("200 OK", "", OK)]);
-    let p = chain(&base, &["claude-opus-5-5", "claude-sonnet-4-5"]);
+    let p = chain(&base, &["claude-opus-5-6", "claude-sonnet-4-5"]);
     let r = CompletionRequest {
         effort: Some(Effort::High),
-        ..req("claude-opus-5-5")
+        ..req("claude-opus-5-6")
     };
     assert_eq!(ask(&p, r).await.unwrap().model, "claude-sonnet-4-5");
     let b = bodies.lock().unwrap();
@@ -166,7 +166,7 @@ async fn a_stream_that_has_typed_a_word_is_not_handed_on() {
             s.lock().unwrap().push_str(t);
         }
     });
-    let fut = chain(&base, &[]).complete_streaming(req("claude-opus-5-5"), on_chunk);
+    let fut = chain(&base, &[]).complete_streaming(req("claude-opus-5-6"), on_chunk);
     let res = tokio::time::timeout(Duration::from_secs(20), fut)
         .await
         .unwrap();
@@ -179,12 +179,12 @@ async fn a_stream_that_has_typed_a_word_is_not_handed_on() {
 async fn a_stream_refused_before_a_word_hands_on() {
     let gone = whole("404 Not Found", "", GONE);
     let (base, bodies) = serve(vec![gone, events(&[delta("ok").as_bytes()])]);
-    let fut = chain(&base, &[]).complete_streaming(req("claude-opus-5-5"), Arc::new(|_| {}));
+    let fut = chain(&base, &[]).complete_streaming(req("claude-opus-5-6"), Arc::new(|_| {}));
     let c = tokio::time::timeout(Duration::from_secs(20), fut)
         .await
         .unwrap()
         .unwrap();
     assert_eq!(c.text, "ok");
     assert!(!c.fell_back.is_empty());
-    assert_eq!(models(&bodies), ["claude-opus-5-5", "claude-sonnet-5-5"]);
+    assert_eq!(models(&bodies), ["claude-opus-5-6", "claude-sonnet-5-6"]);
 }

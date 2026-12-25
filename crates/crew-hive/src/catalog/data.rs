@@ -33,6 +33,8 @@ pub(super) const MODELS: &[ModelInfo] = &[
     // table, 2026-09; OpenRouter aliases read off its public `/models` list
     // (2026-09-29), `None` where it lists no such model.
     m("Claude Fable 5.2", "claude-fable-5-2", None, Vendor::Anthropic, Some((8 * M, 40 * M)), false, 0),
+    m("Claude Opus 5.6", "claude-opus-5-6", Some("anthropic/claude-opus-5.6"), Vendor::Anthropic, Some((4 * M, 20 * M)), false, 1_000_000),
+    m("Claude Sonnet 5.6", "claude-sonnet-5-6", Some("anthropic/claude-sonnet-5.6"), Vendor::Anthropic, Some((2 * M, 10 * M)), false, 1_000_000),
     m("Claude Opus 5.5", "claude-opus-5-5", Some("anthropic/claude-opus-5.5"), Vendor::Anthropic, Some((4 * M, 20 * M)), false, 1_000_000),
     m("Claude Sonnet 5.5", "claude-sonnet-5-5", Some("anthropic/claude-sonnet-5.5"), Vendor::Anthropic, Some((2 * M, 10 * M)), false, 1_000_000),
     m("Claude Fable 5.1", "claude-fable-5-1", Some("anthropic/claude-fable-5.1"), Vendor::Anthropic, Some((10 * M, 50 * M)), false, 1_000_000),

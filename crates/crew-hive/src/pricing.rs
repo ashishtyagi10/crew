@@ -23,12 +23,17 @@ const RATES: &[(&str, u64, u64, u64)] = &[
     ("claude-opus", 5_000_000, 25_000_000, 500_000),
     ("claude-opus-5-5", 4_000_000, 20_000_000, 200_000),
     ("claude-opus-5.5", 4_000_000, 20_000_000, 200_000),
+    // Opus 5.6 and Sonnet 5.6 kept the 5.5 prices, cache reads included.
+    ("claude-opus-5-6", 4_000_000, 20_000_000, 200_000),
+    ("claude-opus-5.6", 4_000_000, 20_000_000, 200_000),
     ("claude-sonnet", 3_000_000, 15_000_000, 300_000),
     // Sonnet 5 and 5.5 (either spelling) share a list price; a 5.5 cache
     // read is 5% of input (the 2026-10 table), Sonnet 5's the usual 10%.
     ("claude-sonnet-5", 2_000_000, 10_000_000, 200_000),
     ("claude-sonnet-5-5", 2_000_000, 10_000_000, 100_000),
     ("claude-sonnet-5.5", 2_000_000, 10_000_000, 100_000),
+    ("claude-sonnet-5-6", 2_000_000, 10_000_000, 100_000),
+    ("claude-sonnet-5.6", 2_000_000, 10_000_000, 100_000),
     ("claude-haiku", 1_000_000, 5_000_000, 100_000),
     // Haiku 5.5 (2026-10-07) is priced in two tiers by prompt length; this is
     // the ≤100K tier, the one a Cheap-tier call lands in.

@@ -409,7 +409,7 @@ pub(crate) fn roster_with(
     overrides: &std::collections::HashMap<String, String>,
 ) -> Vec<Box<dyn Adapter>> {
     let store = crate::credentials::load();
-    let mut agents = match provider_and_model_with(&store, crew_hive::ModelTier::Standard) {
+    let mut agents = match provider_and_model_with(&store, roster_tier(picked(&store))) {
         Some((provider, model)) => specialist_agents(provider, &model, overrides),
         None => Vec::new(),
     };
@@ -422,12 +422,24 @@ pub(crate) fn roster_with(
     agents
 }
 
+/// The tier the roster's agents run on. A Claude Code subscription has no
+/// per-token bill, and its own default is Opus, so the agents that answer in
+/// the pane get the capable tier there: `@claude` ran Opus beside a roster on
+/// Sonnet. Every provider billed by the token keeps `Standard`, and so do the
+/// swarm and the one-shots, which pass their own tier.
+fn roster_tier(provider: Option<ProviderKind>) -> crew_hive::ModelTier {
+    match provider {
+        Some(ProviderKind::ClaudeCli) => crew_hive::ModelTier::Capable,
+        _ => crew_hive::ModelTier::Standard,
+    }
+}
+
 /// [`provider_and_model`] with an explicit tier. Anthropic and the Claude CLI
 /// map every tier to a model id; DashScope maps `Cheap` to
 /// [`DASHSCOPE_CHEAP_MODEL`] and everything else to its chain head; OpenRouter
 /// and the direct hosts use their chain head for every tier. Serves the
 /// one-shot asks (via `provider_and_model`, pinned to `Cheap`), the specialist
-/// roster (`roster_with`, `Standard`) and the swarm (`swarmconf::backend`).
+/// roster (`roster_with`, [`roster_tier`]) and the swarm (`swarmconf::backend`).
 pub(crate) fn provider_and_model_for(
     tier: crew_hive::ModelTier,
 ) -> Option<(Arc<dyn crew_hive::Provider>, String)> {

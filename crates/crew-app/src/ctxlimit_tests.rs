@@ -31,6 +31,9 @@ fn current_claude_models_have_a_million_haiku_4_and_older_do_not() {
     for m in [
         "claude-haiku-5-5",
         "anthropic/claude-haiku-5.5",
+        "claude-opus-5-6",
+        "anthropic/claude-opus-5.6",
+        "claude-sonnet-5-6",
         "claude-opus-5-5",
         "anthropic/claude-opus-5.5",
         "claude-sonnet-5-5",
