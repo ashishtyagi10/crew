@@ -146,6 +146,13 @@ impl HostedPane {
         Some(evs)
     }
 
+    /// Whether [`take`](Self::take) has something for `id`; `None` for a
+    /// client that is not attached.
+    pub fn owes(&self, id: ClientId) -> Option<bool> {
+        let c = self.clients.iter().find(|c| c.id == id)?;
+        Some(c.behind || !c.queue.is_empty() || (self.pty.exited() && !c.told_exit))
+    }
+
     /// Resize the pane, and each client at this point of its stream.
     pub fn resize(&mut self, size: GridSize) {
         if size == self.size {
@@ -154,6 +161,13 @@ impl HostedPane {
         self.size = size;
         self.pty.resize(size);
         self.tell(PaneEvent::Resized(size));
+    }
+
+    /// A smaller queue, so a test can overrun it without megabytes.
+    #[cfg(all(test, unix))]
+    pub(crate) fn capped(mut self, cap: usize) -> Self {
+        self.cap = cap;
+        self
     }
 
     fn tell(&mut self, ev: PaneEvent) {

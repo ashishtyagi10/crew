@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2 and 3a done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2, 3a and 3b-i done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -309,15 +309,36 @@ One branch each, merged untagged.
      rules of the parser and of crew's picture scanner. Tests run real
      `/bin/sh` panes: one client leaves, the next finds the same pid and an
      identical core.
-   - **3b. `crewd` serves it.** `daemon/ptyhost.rs` (the registry of hosted
-     panes), the hello line and binary frames on the daemon socket, a reader
-     and a writer per connection, and the hijack guard. The host needs a
-     wake from the pty's reader thread: `crewd`'s 250 ms loop, or any poll,
-     would miss the 2 ms echo budget. The headless integration test repeats
-     3a's over the socket.
+   - **3b-i. One client on one stream. DONE 2026-12-28 (improve-loop round
+     17, unreleased).** crew-term `panethread.rs`: `PaneHandle` gives a
+     `HostedPane` a thread that sleeps until the pty's reader rings
+     (`ptywake.rs`), so an idle pane runs no timer and an echo waits on no
+     poll. `paneserve.rs` (`serve_pane`, unix) puts one client on a socket,
+     and the client's writer pulls: it asks for the next batch once the last
+     is written, so a stalled client's debt stays in the capped queue.
+     `paneframe.rs` is the wire: `[kind u8][length u32][payload]`.
+     **One stream per pane**, not one per GUI as "Wire protocol" below has
+     it: a flood in one pane cannot sit in front of another's echo, and
+     frames need no uid. Pane list, open and close stay JSON requests.
+   - **3b-ii. `crewd` opens the door.** The registry of hosted panes, the
+     JSON requests (open, list, close), the `Attach` hello, and the `flock`
+     guard. Notes for it:
+     - `ipc.rs` is at its line-cap debt, so the attach branch needs its own
+       file. Hand `serve_pane` the `BufReader` the hello was read with: it may
+       already hold frames. `serve_pane` clears the 300 s read timeout itself.
+     - The hello carries its own version; `PROTOCOL_V` need not move.
+     - Panes start through `hydrated_env()` (hazard 4).
+     - Only `PaneHandle::close` ends a pane, so the registry must close what
+       it drops. A pane whose program ended stays until then.
+     - What a client sends is not capped, keys or resizes (nor is a paste in
+       the app today): a program that never reads holds what was typed in
+       the server's memory. The
+       size owner is not enforced: any client's `Resize` applies.
 4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
    attach stream. The GUI core's replies are discarded, and side-channels
    come from server frames. This is behind `pane_server`, off by default.
+   A size below 2 columns or above 4096 is refused, and the app can ask for
+   1 column today (`session.rs`, `layout.rs`): clamp before sending.
 5. **Autostart and the live check.** The GUI starts `crewd` when nothing
    answers. The `verify` skill quits and relaunches crew, and the shell's
    `$$` and its screen are unchanged.
@@ -351,6 +372,11 @@ One branch each, merged untagged.
   - It never re-runs anything else.
 
 ### Wire protocol
+
+**Changed 2026-12-28 (step 3b-i, for the user to confirm before step 4):** one
+stream per PANE, frames `[kind u8][length u32][payload]` with no uid. The text
+below is the first design, one stream per GUI; its hello, backpressure and size
+owner still stand.
 
 The existing daemon IPC is one JSON line per connection. Terminal traffic needs
 a **long-lived stream per attached GUI**, so add a second listener on the same

@@ -19,6 +19,10 @@ mod osc7577enc;
 mod osc7577parse;
 mod osc99;
 mod oscprogress;
+mod paneframe;
+#[cfg(unix)]
+mod paneserve;
+mod panethread;
 mod pixelmouse;
 mod pointershape;
 mod progstatus;
@@ -50,6 +54,10 @@ pub use osc7501::{BlockKind, ProgState, Record};
 pub use osc7501enc::{kind_word, state_word, status_report};
 pub use osc7577::ResumeRecord;
 pub use osc7577enc::{resume_report, Resume};
+pub use paneframe::{read_event, read_input, write_event, write_input, PaneInput};
+#[cfg(unix)]
+pub use paneserve::serve as serve_pane;
+pub use panethread::{Attached, PaneHandle};
 pub use progstatus::{StatusChange, StatusSet};
 pub use pty::ptyforeground::{same_process, ForegroundOwner};
 pub use pty::PtyTerm;

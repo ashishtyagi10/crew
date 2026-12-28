@@ -76,6 +76,8 @@ impl PtyTerm {
         // thread drains it.
         let mut reader = pair.master.try_clone_reader()?;
         let (tx, rx) = sync_channel::<Vec<u8>>(CHANNEL_CAP);
+        let wake = ptywake::Wake::default();
+        let bell = wake.clone();
         std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
             loop {
@@ -85,9 +87,13 @@ impl PtyTerm {
                         if tx.send(buf[..n].to_vec()).is_err() {
                             break;
                         }
+                        bell.ring();
                     }
                 }
             }
+            // Dropped first: the drain this rings for must see the end.
+            drop(tx);
+            bell.ring();
         });
 
         let input = pair.master.take_writer()?;
@@ -96,6 +102,7 @@ impl PtyTerm {
             master: pair.master,
             input: ptywrite::start(input),
             rx,
+            wake,
             exited: false,
             pending: false,
             watch: Vec::new(),
