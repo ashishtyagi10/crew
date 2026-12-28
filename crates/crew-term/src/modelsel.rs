@@ -3,6 +3,28 @@
 //! parent-private access preserved).
 use super::*;
 
+/// Where a drag began, and how to find that text again once it has moved.
+#[derive(Clone, Copy)]
+pub(super) struct Anchor {
+    point: Point,
+    ty: SelectionType,
+    /// Whether the anchor is the selection's upper end.
+    upper: bool,
+    /// The line the selection had that end on when it was last set.
+    seen: Option<Line>,
+}
+
+impl Anchor {
+    pub(super) fn new(point: Point, ty: SelectionType) -> Self {
+        Self {
+            point,
+            ty,
+            upper: true,
+            seen: None,
+        }
+    }
+}
+
 impl TermCore {
     /// Map a viewport cell (0-based from the top-left of the visible area) to a
     /// grid `Point`, inverting the display offset that `cells()` applies — so a
@@ -27,7 +49,7 @@ impl TermCore {
         } else {
             SelectionType::Simple
         };
-        self.sel_anchor = Some((point, ty, self.screen_line()));
+        self.sel_anchor = Some(Anchor::new(point, ty));
         self.term.selection = Some(Selection::new(ty, point, Side::Left));
     }
 
@@ -45,30 +67,52 @@ impl TermCore {
     /// Right) *after* any swap.
     pub(crate) fn sel_update(&mut self, col: u16, row: u16) {
         let point = self.viewport_point(col, row);
-        let Some((anchor, ty)) = self.anchor_now() else {
+        let Some(mut a) = self.anchor_now() else {
             return;
         };
+        let anchor = a.point;
         let (anchor_side, cursor_side) = if point < anchor {
             (Side::Right, Side::Left)
         } else {
             (Side::Left, Side::Right)
         };
-        let mut sel = Selection::new(ty, anchor, anchor_side);
+        let mut sel = Selection::new(a.ty, anchor, anchor_side);
         sel.update(point, cursor_side);
         self.term.selection = Some(sel);
+        a.upper = point >= anchor;
+        a.seen = self.sel_end(a.upper);
+        self.sel_anchor = Some(a);
+    }
+
+    /// The line the selection holds its `upper` (or lower) end on now.
+    fn sel_end(&self, upper: bool) -> Option<Line> {
+        let range = self.term.selection.as_ref()?.to_range(&self.term)?;
+        Some(if upper { range.start } else { range.end }.line)
     }
 
     /// The anchor as a grid point NOW. Grid lines count from the live screen's
-    /// top, so every line printed since the press moved the anchored text one
-    /// up; alacritty rotates its own selection for that, but `sel_update`
-    /// builds a new one. Text since thrown away anchors at the oldest line
-    /// left, and a grid resized under the drag keeps the point inside it.
-    fn anchor_now(&self) -> Option<(Point, SelectionType)> {
-        let (p, ty, then) = self.sel_anchor?;
+    /// top, so output, a scroll region or a taller window moves the anchored
+    /// text to another line. alacritty moves its own selection for all of
+    /// them; as `sel_update` builds a new one, the anchor moves by as much as
+    /// the old one did. A selection it dropped says nothing, and the anchor
+    /// stays where it was; either way it is held inside the grid.
+    fn anchor_now(&self) -> Option<Anchor> {
+        let mut a = self.sel_anchor?;
         let grid = self.term.grid();
-        let printed = self.screen_line().saturating_sub(then) as i32;
-        let line = (p.line - printed).clamp(grid.topmost_line(), grid.bottommost_line());
-        Some((Point::new(line, p.column.min(grid.last_column())), ty))
+        match (a.seen, self.sel_end(a.upper)) {
+            (Some(was), Some(now)) => a.point.line += now - was,
+            // Kept, yet with no range: all of it has left a full scrollback.
+            (Some(_), None) if self.term.selection.is_some() => {
+                a.point.line = grid.topmost_line();
+            }
+            _ => {}
+        }
+        a.point.line = a
+            .point
+            .line
+            .clamp(grid.topmost_line(), grid.bottommost_line());
+        a.point.column = a.point.column.min(grid.last_column());
+        Some(a)
     }
 
     /// Select the *word* under viewport cell (col, row) — a double-click, the
@@ -90,10 +134,13 @@ impl TermCore {
     /// and end are the same point, and the *type* does the widening.
     fn sel_at(&mut self, col: u16, row: u16, ty: SelectionType) {
         let point = self.viewport_point(col, row);
-        self.sel_anchor = Some((point, ty, self.screen_line()));
         let mut sel = Selection::new(ty, point, Side::Left);
         sel.update(point, Side::Right);
         self.term.selection = Some(sel);
+        self.sel_anchor = Some(Anchor {
+            seen: self.sel_end(true),
+            ..Anchor::new(point, ty)
+        });
     }
 
     pub(crate) fn sel_clear(&mut self) {

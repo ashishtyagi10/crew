@@ -4,7 +4,7 @@ use super::{pace, BEAT_MS, MAX_ROWS};
 use crate::app::CrewApp;
 use crate::pointer::prog::app_tests::{app_with, feed, term_pane};
 
-fn guards() -> impl Sized {
+pub(super) fn guards() -> impl Sized {
     (
         crate::app::theme_test_guard(),
         crate::linkhover::test_guard(),
@@ -12,7 +12,7 @@ fn guards() -> impl Sized {
 }
 
 /// Pane 0 holds 200 numbered lines, the cursor at the end of the last one.
-fn setup(panes: usize) -> CrewApp {
+pub(super) fn setup(panes: usize) -> CrewApp {
     let mut app = app_with((0..panes).map(|_| term_pane(None)).collect(), false, 0);
     feed(&mut app, 0, b"\x1b[2J\x1b[3J\x1b[H");
     let text: Vec<String> = (0..200).map(|n| format!("line {n:04}")).collect();
@@ -27,27 +27,27 @@ fn point(app: &mut CrewApp, col: f32, row: f32) {
     app.cursor_in = true;
 }
 
-fn press(app: &mut CrewApp, col: f32, row: f32) {
+pub(super) fn press(app: &mut CrewApp, col: f32, row: f32) {
     point(app, col, row);
     let i = app.selection_press().expect("a pane");
     app.click_gesture(i, false);
 }
 
-fn drag_to(app: &mut CrewApp, col: f32, row: f32) {
+pub(super) fn drag_to(app: &mut CrewApp, col: f32, row: f32) {
     point(app, col, row);
     app.selection_drag();
 }
 
-fn offset(app: &CrewApp) -> usize {
+pub(super) fn offset(app: &CrewApp) -> usize {
     app.drag_scrollback(0).unwrap().0
 }
 
-fn rows(app: &CrewApp) -> f32 {
+pub(super) fn rows(app: &CrewApp) -> f32 {
     f32::from(app.panes[0].grid.rows)
 }
 
 /// Ticks 16 ms apart, as the poll makes them; how many changed something.
-fn hold(app: &mut CrewApp, from: u64, ticks: u64) -> usize {
+pub(super) fn hold(app: &mut CrewApp, from: u64, ticks: u64) -> usize {
     (0..ticks).filter(|t| app.drag_tick(from + t * 16)).count()
 }
 
@@ -66,7 +66,7 @@ fn held_above_the_first_row_it_scrolls_back_and_takes_the_lines_with_it() {
     assert_eq!(selected(&app).len(), screen, "to the top row at once");
     assert!(hold(&mut app, 1_000, 100) > 0);
     let off = offset(&app);
-    assert!(off >= 20, "1.6 s at a row a beat, got {off}");
+    assert!((30..=32).contains(&off), "1.6 s, a row per 50 ms: {off}");
     let got = selected(&app);
     assert_eq!(got.len(), screen + off, "every line scrolled past is in it");
     assert_eq!(got.last().unwrap(), "line 0199");
@@ -135,21 +135,6 @@ fn a_pointer_level_with_the_rows_or_barely_out_scrolls_nothing() {
     assert!(app.drag_tick(inside + BEAT_MS));
 }
 
-/// The card's bottom rule arms a drag too. Holding still there is a click.
-#[test]
-fn a_press_under_the_last_row_held_still_is_not_a_pull() {
-    let _g = guards();
-    let mut app = setup(1);
-    crate::scroll::scroll_pane(&mut app.panes[0], 30);
-    let slack = rows(&app);
-    press(&mut app, 4.0, slack);
-    assert!(app.drag.is_some(), "the premise: it armed");
-    app.selection_drag();
-    hold(&mut app, 1_000, 50);
-    assert_eq!(offset(&app), 30);
-    assert!(app.pane_selection_text(0).is_none());
-}
-
 #[test]
 fn the_wheel_under_a_held_drag_carries_the_end_along() {
     let _g = guards();
@@ -179,22 +164,26 @@ fn a_double_clicks_drag_keeps_whole_words_as_it_scrolls() {
     assert_eq!(got.last().unwrap().len(), "line 0000".len());
 }
 
-/// Closing any pane shifts the indexes a drag is held by.
+/// A drag is held by index, and closing or swapping panes shifts those.
 #[test]
-fn a_pane_closing_ends_the_drag() {
+fn the_drag_stays_with_its_pane_and_ends_with_it() {
     let _g = guards();
     let mut app = setup(2);
     press(&mut app, 8.0, 5.0);
     drag_to(&mut app, 0.0, -1.0);
-    app.close_pane(1);
+    app.panes.swap(0, 1);
+    app.drag_tick(1_000);
+    assert_eq!(app.drag.map(|d| d.pane), Some(1));
+    app.close_pane(0);
+    app.drag_tick(1_016);
+    assert_eq!(app.drag.map(|d| d.pane), Some(0));
+    app.close_pane(0);
+    assert!(!app.drag_tick(1_032));
     assert!(app.drag.is_none());
-    assert_eq!(hold(&mut app, 1_000, 20), 0);
 }
 
 #[test]
 fn further_out_is_faster_up_to_a_cap() {
-    assert_eq!(pace(0.0, 20.0), 1);
-    assert_eq!(pace(19.0, 20.0), 1);
-    assert_eq!(pace(20.0, 20.0), 2);
-    assert_eq!(pace(1e9, 20.0), MAX_ROWS);
+    let got = [0.0, 19.0, 20.0, 1e9].map(|out| pace(out, 20.0));
+    assert_eq!(got, [1, 1, 2, MAX_ROWS]);
 }

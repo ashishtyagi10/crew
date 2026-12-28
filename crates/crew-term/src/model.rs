@@ -85,10 +85,10 @@ pub(crate) struct TermCore {
     rqss: modelrqss::Rqss,
     /// Answers `CSI 16 t`, XTVERSION and XTGETTCAP, which the parser does not dispatch.
     cellq: modelsize::Queries,
-    /// Where the drag began, its kind, and the `screen_line` then (`anchor_now`).
-    /// Kept because a selection's sides depend on the drag's DIRECTION, which only
-    /// the anchor can tell us, and `Selection` doesn't hand its anchor back.
-    sel_anchor: Option<(Point, SelectionType, u64)>,
+    /// Where the drag began, and its kind. Kept because a selection's sides
+    /// depend on the drag's DIRECTION, which only the anchor can tell us, and
+    /// `Selection` doesn't hand its anchor back. See `sel_update`.
+    sel_anchor: Option<modelsel::Anchor>,
     /// The splitter that lifts graphics sequences out of the byte stream.
     graphics: crate::graphics::GraphicsScanner,
     /// Pictures placed since the app last collected them.

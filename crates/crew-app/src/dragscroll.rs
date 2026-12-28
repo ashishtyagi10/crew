@@ -32,6 +32,15 @@ fn pace(out: f32, ch: f32) -> i32 {
 }
 
 impl CrewApp {
+    /// Find the drag's pane again: another closing or a swap from the
+    /// keyboard moves it, and its own closing ends the drag.
+    pub(crate) fn seat_drag(&mut self) {
+        self.drag = self.drag.and_then(|mut d| {
+            d.pane = self.panes.iter().position(|p| p.uid == d.uid)?;
+            Some(d)
+        });
+    }
+
     /// Where the pointer has the armed drag: the cell of its pane nearest to
     /// it, and the rows a beat should scroll (positive = up, into history;
     /// 0 while it is level with the pane's rows).
@@ -58,6 +67,7 @@ impl CrewApp {
     /// On cursor move while a drag is armed: carry the selection to the cell
     /// under the pointer, or the nearest one its pane has.
     pub(crate) fn selection_drag(&mut self) {
+        self.seat_drag();
         let (Some(drag), Some((cell, _))) = (self.drag, self.drag_reach()) else {
             return;
         };
@@ -78,10 +88,16 @@ impl CrewApp {
     /// anything changed: with no drag, at an end of the buffer, or with the
     /// pointer inside a still pane, nothing does.
     pub(crate) fn drag_tick(&mut self, now: u64) -> bool {
+        // Another app has the pointer; the release may never reach this one.
+        if self.win_focus == Some(false) {
+            return false;
+        }
+        self.seat_drag();
         let (Some(drag), Some((cell, rows))) = (self.drag, self.drag_reach()) else {
             return false;
         };
-        let due = rows != 0 && now.saturating_sub(drag.beat) >= BEAT_MS;
+        let since = now.saturating_sub(drag.beat);
+        let due = rows != 0 && drag.beat != 0 && since >= BEAT_MS;
         let Some((off, history)) = self.drag_scrollback(drag.pane) else {
             return false;
         };
@@ -97,7 +113,11 @@ impl CrewApp {
         }
         let off = self.drag_scrollback(drag.pane).map_or(off, |(o, _)| o);
         if let Some(d) = self.drag.as_mut() {
-            if due || rows == 0 {
+            if due {
+                // Not `now`: a beat ends between two ticks, and rounding each
+                // one up to the next ran a quarter slow.
+                d.beat = now - since % BEAT_MS;
+            } else if rows == 0 || d.beat == 0 {
                 d.beat = now;
             }
             d.off = off;
@@ -137,3 +157,7 @@ impl CrewApp {
 #[cfg(all(test, unix))]
 #[path = "dragscroll_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "dragclick_tests.rs"]
+mod click_tests;

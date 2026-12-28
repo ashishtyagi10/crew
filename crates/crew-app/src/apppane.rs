@@ -45,8 +45,6 @@ impl CrewApp {
             // the directory it was standing in is gone with it.
             self.closed.remember(p);
             self.panes.remove(idx);
-            // A drag holds its pane by index, and the tick would scroll the wrong one.
-            self.drag = None;
             self.grid.on_close(idx);
             self.tabs.on_close(idx);
         }

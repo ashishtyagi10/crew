@@ -145,7 +145,8 @@ or below the last a TERMINAL scrolls, one row per 50 ms at the edge and one more
 out (cap 10), and the wheel under a held drag carries the end along. `dragscroll.rs`, one call in the
 poll tick; nothing runs without a held drag and nothing repaints once the buffer's end is reached.
 Behind it, an older fault: crew kept the anchor as a grid line that output moves, so a line printed
-mid-drag shifted the start; it is kept with the absolute line count now. Transcripts and viewers
+mid-drag shifted the start; it moves with alacritty's own selection now (a line count, the first
+try, was wrong for the alternate screen, a taller window and a scroll region: review). Transcripts and viewers
 select by screen cell, so they get the clamp, not the scroll (queued). Measured on real `/bin/sh`
 panes: lines copied by a drag from an 8-row pane, before → after. Rows on screen: none.
 

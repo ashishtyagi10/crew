@@ -13,6 +13,8 @@ use crate::pane::PaneContent;
 #[derive(Clone, Copy)]
 pub(crate) struct Drag {
     pub(crate) pane: usize,
+    /// The same pane's lasting id: indexes shift when one closes or two swap.
+    pub(crate) uid: u32,
     /// The cell the press landed on. [`crate::selrun`] reads it: the presence
     /// of a drag is also the answer to "did that press find content, or the
     /// card's border?".
@@ -30,7 +32,7 @@ pub(crate) struct Drag {
     /// The cell the last move reached: a move within it changes nothing,
     /// and a widened drag on a transcript would rebuild its cells for it.
     pub(crate) at: (u16, u16),
-    /// When the drag last scrolled its pane, or was last inside it (ms).
+    /// The last beat (ms): a scroll, or a tick inside the pane. 0 until a tick.
     pub(crate) beat: u64,
     /// The terminal's scroll offset the selection's end was last set at.
     pub(crate) off: usize,
@@ -38,9 +40,10 @@ pub(crate) struct Drag {
 
 impl Drag {
     /// The drag a double/triple click leaves armed on pane `pane`.
-    pub(crate) fn widened(pane: usize, anchor: (u16, u16), line: bool) -> Self {
+    pub(crate) fn widened((pane, uid): (usize, u32), anchor: (u16, u16), line: bool) -> Self {
         Self {
             pane,
+            uid,
             anchor,
             moved: false,
             block: false,
@@ -84,6 +87,7 @@ impl CrewApp {
             let block = self.mods.state().alt_key();
             self.drag = Some(Drag {
                 pane,
+                uid: self.panes[pane].uid,
                 anchor: (col, row),
                 moved: false,
                 block,
@@ -143,6 +147,7 @@ impl CrewApp {
     /// text to the clipboard and report it. Returns true when this release was a
     /// drag-select (so the caller skips click/double-click handling).
     pub(crate) fn selection_release(&mut self) -> bool {
+        self.seat_drag();
         let Some(drag) = self.drag.take() else {
             return false;
         };

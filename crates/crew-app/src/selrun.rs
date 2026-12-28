@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use crate::app::CrewApp;
 use crate::gridsel::CellSel;
 use crate::pane::PaneContent;
+use crate::select::Drag;
 
 /// Max gap between two left clicks on the same pane for the second to
 /// continue the run rather than start a new one.
@@ -80,10 +81,10 @@ impl CrewApp {
         // terminal. Dropping it here once let the same drag pick the card up
         // (`card_press` takes a press that armed no drag) and swap panes.
         // A jitter inside the word still selects just the word.
-        self.drag = Some(crate::select::Drag::widened(i, (col, row), line));
         let Some(pane) = self.panes.get_mut(i) else {
             return;
         };
+        self.drag = Some(Drag::widened((i, pane.uid), (col, row), line));
         if let PaneContent::Terminal(t) = &mut pane.content {
             if line {
                 t.pty.sel_line(col, row);
