@@ -31,9 +31,12 @@ pub(crate) fn elect_with(
     exclude: Option<&str>,
     call: Option<Classifier>,
 ) -> String {
-    call.and_then(|c| c(&prompt(purpose, agents, exclude)).ok())
+    // One candidate is no election: a model asked to pick from a list of one
+    // is a paid call, and a wait, for an answer already known.
+    call.filter(|_| agents.len() > 1)
+        .and_then(|c| c(&prompt(purpose, agents, exclude)).ok())
         .and_then(|reply| parse_agent(&reply, agents))
-        .filter(|name| agents.len() == 1 || exclude != Some(name.as_str()))
+        .filter(|name| exclude != Some(name.as_str()))
         .unwrap_or_else(|| fallback(agents, exclude))
 }
 

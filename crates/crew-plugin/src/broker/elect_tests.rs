@@ -103,6 +103,18 @@ fn the_excluded_worker_is_never_elected_while_an_alternative_exists() {
 }
 
 #[test]
+fn one_candidate_is_elected_without_asking_a_model() {
+    let asked = std::sync::atomic::AtomicBool::new(false);
+    let call = |_: &str| {
+        asked.store(true, std::sync::atomic::Ordering::SeqCst);
+        Ok("AGENT: solo".to_string())
+    };
+    let solo = vec![info("solo", "")];
+    assert_eq!(elect_with("draft", &solo, None, Some(&call)), "solo");
+    assert!(!asked.load(std::sync::atomic::Ordering::SeqCst));
+}
+
+#[test]
 fn the_prompt_carries_the_purpose_the_roster_and_the_grammar() {
     let seen = std::sync::Mutex::new(String::new());
     let call = |p: &str| {

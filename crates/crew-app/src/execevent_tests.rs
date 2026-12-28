@@ -124,6 +124,31 @@ fn a_failed_or_stopped_task_fails_the_run_even_with_an_answer() {
 }
 
 #[test]
+fn an_agents_error_is_not_the_answer() {
+    let error = "[error] HTTP 400 from example.com: Bad Request";
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    let r = run.absorb(msg("smith \u{2192} user", error, "task:1"));
+    assert!(r.log[0].contains("HTTP 400"), "stderr says why: {r:?}");
+    assert_eq!((&run.answer, run.exit_code()), (&None, EXIT_FAILED));
+    // An agent before it spoke: what it said is printed, and it still failed.
+    run.absorb(msg("coder \u{2192} reviewer", "half of it", "task:1"));
+    run.absorb(msg("reviewer \u{2192} user", error, "task:1"));
+    assert_eq!(run.answer.as_deref(), Some("half of it"));
+    assert_eq!(run.exit_code(), EXIT_FAILED);
+    run.absorb(msg(
+        "coder \u{2192} user",
+        "[stopped] hop limit 6 reached",
+        "task:1",
+    ));
+    assert_eq!(run.answer.as_deref(), Some("half of it"));
+    assert_eq!(run.exit_code(), EXIT_FAILED);
+    // A later round that answered is a run that worked.
+    run.absorb(msg("coder \u{2192} user", "all of it", "task:1"));
+    assert_eq!(run.exit_code(), EXIT_OK);
+}
+
+#[test]
 fn a_sub_agents_card_is_never_the_answer() {
     let mut run = Run::new(false);
     run.absorb(task(1, true));

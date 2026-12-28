@@ -233,7 +233,7 @@ The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 | exit | meaning |
 | --- | --- |
 | 0 | the task finished ok |
-| 1 | the task failed, was stopped or errored, ended with no answer, timed out, or the broker died |
+| 1 | the task failed, was stopped or errored (a refused API call is never printed as the answer), ended with no answer, timed out, or the broker died |
 | 2 | usage error (no prompt) |
 | 3 | the run needed an approval that was refused (re-run with `--yes`) |
 
@@ -3277,8 +3277,11 @@ nothing more (no roster, no key table); a pane with no provider gets the
 broker's own advice, fitted to the rows the composer leaves it. Type a task
 and press Enter. By default the first detected
 agent starts; prefix `@<agent>` (e.g. `@codex refactor this`) to choose who
-starts. The agent receives a clean, normalized message — never another agent's
-raw CLI output.
+starts. With an API key and nobody else on the roster (no saved specialists, no
+plugin agents, no agent CLI) that agent is **smith** itself, on your provider's
+default model; once a swarm has saved specialists, they take over
+(and `@smith …` is then a plain message). The agent receives a clean,
+normalized message — never another agent's raw CLI output.
 
 **Routing protocol.** Each agent is told who it is, what its peers are good at
 (a capability hint per agent), and the task + a transcript of the conversation
@@ -4536,9 +4539,8 @@ hot-reload: skills and manifests are re-read from disk on every use, and
   `@tool` line, and the block, JSON and all, never types itself onto the
   live card.
 
-**Models & rate-limits.** When no agent CLIs are installed, `/smith` runs its
-inbuilt API agents — **planner** (capable tier), **coder**, and **reviewer**
-(standard tier) — over an LLM. **Subscriptions come first**: before any key,
+**Models & rate-limits.** `/smith` runs the project's saved specialists, or **smith**
+itself while there are none, over an LLM; no agent CLI is needed. **Subscriptions come first**: before any key,
 discovery asks the CLI-delegated providers for their own signed-in state
 (`claude auth status`, `codex login status` — consent-based, never another
 app's token store), and a live login routes plain smith tasks through that

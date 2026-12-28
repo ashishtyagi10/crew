@@ -1,5 +1,5 @@
 //! Multi-agent broker: routes messages between coding agents. By default these
-//! are the inbuilt API agents (planner/coder/reviewer in `apiadapter`), which
+//! are the project's saved specialists (`apiadapter`; smith until there are any), which
 //! call the LLM in-process via crew-hive; the external-CLI adapters in `agents`
 //! remain available as the same [`Adapter`] abstraction. The broker is
 //! agent-agnostic — an adapter turns an envelope body into a clean reply string
@@ -67,6 +67,7 @@ mod hopshots;
 mod hoptool;
 mod hopturn;
 mod hostnote;
+mod houseagent;
 mod hunkdiff;
 mod hunkpick;
 pub mod hunkpicks;
@@ -388,7 +389,7 @@ pub(crate) mod testenv {
 
     /// [`mock`], plus a project dir seeded with `specialists` — the roster the
     /// broker will discover. Tests that need named agents supply them here
-    /// rather than relying on any inbuilt default: there isn't one any more.
+    /// rather than relying on any inbuilt default: smith stands in only for an empty store.
     pub(crate) fn mock_with_specialists(reply: &str, specialists: &[(&str, &str)]) -> MockEnv {
         let guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("CREW_BROKER_MOCK_REPLY", reply);
