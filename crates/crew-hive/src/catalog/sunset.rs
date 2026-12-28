@@ -12,7 +12,8 @@
 pub struct Notice {
     /// The shutdown (or re-route) day, (year, month, day).
     pub date: (i32, u32, u32),
-    /// The replacement the vendor recommends.
+    /// The replacement the vendor recommends; empty when its page names none
+    /// (crew does not put a guess in the vendor's mouth).
     pub next: &'static str,
     /// The vendor routes calls to `next` from `date` rather than failing
     /// them: the model is "replaced", not "retired".
@@ -39,6 +40,10 @@ const RULES: &[Rule] = &[
     Rule("gpt-4o", (2027, 1, 14), "gpt-6-luna", false),
     Rule("gpt-4o-mini", (2027, 1, 14), "gpt-6-luna", false),
     Rule("gpt-4.1-mini", (2027, 1, 14), "gpt-6-luna", false),
+    // The same page, read 2026-12-28.
+    Rule("gpt-5.1", (2027, 4, 1), "gpt-6.2-sol", false),
+    Rule("gpt-5.3-codex", (2027, 4, 1), "gpt-6.2-sol", false),
+    Rule("gpt-5.4-nano", (2027, 4, 1), "gpt-6-luna", false),
     // Anthropic — platform.claude.com/docs/en/about-claude/model-deprecations,
     // read 2026-11-24 (also .claude/commands/crew.md "What is current").
     Rule("claude-sonnet-4-5", (2026, 11, 30), "claude-sonnet-5-5", false),
@@ -47,6 +52,19 @@ const RULES: &[Rule] = &[
     // calls route to the replacement from the date.
     Rule("gemini-2.5-pro", (2026, 12, 1), "gemini-3.8-flash", true),
     Rule("gemini-2.5-flash", (2026, 12, 1), "gemini-3.5-flash-lite", true),
+    // Read 2026-12-28. Routed for a project that already called it; a new
+    // project is refused, so "replaced" is the word true of both.
+    Rule("gemini-4-argon", (2026, 12, 15), "gemini-4-carbon", true),
+    // Alibaba — alibabacloud.com/help/en/model-studio/model-depreciation,
+    // read 2026-12-28: all regions, "subject to the actual change time", no
+    // replacement named. New accounts are refused from 2026-12-30 already.
+    Rule("qwen-max", (2027, 3, 1), "", false),
+    Rule("qwen-plus", (2027, 3, 1), "", false),
+    Rule("qwen-plus-latest", (2027, 3, 1), "", false),
+    Rule("qwen-flash", (2027, 3, 1), "", false),
+    Rule("qwen3-coder-flash", (2027, 3, 1), "", false),
+    Rule("qwen3-coder-plus", (2026, 10, 10), "", false),
+    Rule("qwen3-max", (2026, 10, 10), "", false),
 ];
 
 /// The vendor's notice for `id` as of `today` (days since 1970-01-01, UTC),
@@ -106,7 +124,8 @@ impl Notice {
         }
     }
 
-    /// Smith's line: `gpt-5 retires Dec 11 — gpt-6.1-sol next`.
+    /// Smith's line: `gpt-5 retires Dec 11 — gpt-6.1-sol next`, or just
+    /// `qwen-max retires Mar 1` when the vendor names no replacement.
     pub fn line(&self, id: &str) -> String {
         let when = match (self.days_left > 0, self.routed) {
             (true, false) => "retires",
@@ -114,7 +133,11 @@ impl Notice {
             (true, true) => "is replaced",
             (false, true) => "was replaced",
         };
-        format!("{id} {when} {} \u{2014} {} next", self.day(), self.next)
+        let said = format!("{id} {when} {}", self.day());
+        if self.next.is_empty() {
+            return said;
+        }
+        format!("{said} \u{2014} {} next", self.next)
     }
 }
 
