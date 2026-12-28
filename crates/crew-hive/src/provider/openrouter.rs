@@ -252,7 +252,7 @@ impl Provider for OpenRouterProvider {
             // unpaid one — short-circuits: no model on the same key can fix it.
             let mut walk = Walk::default();
             for model in &chain {
-                let think = thinking::opt_in(&endpoint, false);
+                let think = thinking::opt_in(&endpoint, false, req.max_tokens);
                 let body = super::tokencap::for_endpoint(
                     &endpoint,
                     build_body(model, &req, &messages, report_cost, think),
@@ -297,7 +297,7 @@ impl Provider for OpenRouterProvider {
             let messages = build_messages(&req);
             let mut walk = Walk::default();
             for model in &chain {
-                let think = thinking::opt_in(&endpoint, true);
+                let think = thinking::opt_in(&endpoint, true, req.max_tokens);
                 let body = super::tokencap::for_endpoint(
                     &endpoint,
                     build_body(model, &req, &messages, report_cost, think),
@@ -313,7 +313,7 @@ impl Provider for OpenRouterProvider {
                             && c.calls.is_empty()
                             && c.text.trim().is_empty() =>
                     {
-                        let think = thinking::opt_in(&endpoint, false);
+                        let think = thinking::opt_in(&endpoint, false, req.max_tokens);
                         let body = super::tokencap::for_endpoint(
                             &endpoint,
                             build_body(model, &req, &messages, report_cost, think),
@@ -350,6 +350,9 @@ mod image_tests;
 #[cfg(test)]
 #[path = "openrouterbill_tests.rs"]
 mod bill_tests;
+#[cfg(test)]
+#[path = "openrouterthink_tests.rs"]
+mod think_tests;
 
 #[cfg(test)]
 #[path = "chainstop_tests.rs"]

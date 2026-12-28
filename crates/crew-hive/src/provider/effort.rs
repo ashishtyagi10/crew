@@ -13,8 +13,8 @@
 //! Two wires carry it, each only to a model that takes the level sent: the
 //! Anthropic one as `output_config.effort` ([`anthropic_field`]), OpenAI's
 //! own GPT-6 models as `reasoning_effort` ([`openai_field`]). DashScope's
-//! one-shots are told `enable_thinking: false` instead (`thinking`), and a
-//! GPT-6 Luna tool request is always told `none` (`lunaeffort`).
+//! one-shots, and OpenRouter's small ones, are told not to think instead
+//! (`thinking`), and a GPT-6 Luna tool request is always told `none` (`lunaeffort`).
 
 /// One call's effort, as the Anthropic API spells the levels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
