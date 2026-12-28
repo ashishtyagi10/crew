@@ -344,8 +344,8 @@ One branch each, merged untagged.
 4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
    attach stream. The GUI core's replies are discarded, and side-channels
    come from server frames. This is behind `pane_server`, off by default.
-   A size below 2 columns or above 4096 is refused, and the app can ask for
-   1 column today (`session.rs`, `layout.rs`): clamp before sending.
+   A size below 2 columns or above 4096 is refused. The app no longer asks
+   for fewer than 2 (`GridSize::floored`, improve-loop round 25).
 5. **Autostart and the live check.** The GUI starts `crewd` when nothing
    answers. The `verify` skill quits and relaunches crew, and the shell's
    `$$` and its screen are unchanged.

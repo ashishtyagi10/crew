@@ -21,7 +21,7 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 (not taken round 18: the vendor facts had dates 2 and 4 days away) |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
-| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; 3b-ii (`crewd` hosts them: requests, attach, lock) round 21; next step 4: `PtyTerm::remote()` in the GUI, behind `pane_server`, off (`docs/plan/pane-server.md`) |
+| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; 3b-ii (`crewd` hosts them: requests, attach, lock) round 21; next step 4: `PtyTerm::remote()` in the GUI, behind `pane_server`, off (`docs/plan/pane-server.md`). Not taken in round 25: the user is to confirm one stream per PANE first |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
 **Preflight (2026-12-25, round 16):** as before: System Events answers, `screencapture` is denied.
@@ -125,9 +125,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ### crew (terminal)
 1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
    `docs/plan/pane-server.md`. The user is to confirm one stream per PANE first. L, split it.
-2. A pane 1 column wide panics when a wide character is printed: `session.rs:19` and
-   `layout.rs:34` clamp to 1, alacritty needs 2 (`grid/mod.rs:439`, reproduced in a bare core
-   round 17; not yet reproduced in the app). S.
+2. ~~A pane 1 column wide panics on a wide character~~ DONE round 25 (it also hung).
+5. Narrowing a pane whose screen is not full scrolls its text into the history, and widening back leaves
+   the screen blank with the text one line up (round 25, bare core, plain ASCII too: 100x38 → 8 columns →
+   100x38 shows nothing; a 5-row screen is fine). Upstream's reflow. Check what a shell's redraw hides first. M.
 
 4. A daemon under test still builds Telegram and voice from the environment and reads the real ledger
    (round 21 moved the watchlist only). S.
@@ -138,6 +139,17 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Rounds 1–21's notes are in `## Archive` at the bottom.)
+
+**Round 25 (crew 2): a terminal is never narrower than two columns.** The queued row said a 1-column pane
+panics on a wide character. Probed: worse. SHRINKING a pane that already shows one (`日`, an emoji) to one
+column never returns: the core's reflow wraps the character's halves back and forth for ever and eats memory
+until macOS kills the process, every pane with it. crew asks for one column whenever a card is under five
+cells wide, and the window has no smallest size: with the nav open, a window about as wide as the nav does it.
+The floor is the core's own (`MIN_COLUMNS`, 2), put where a size enters: the core, the pty's spawn, a hosted
+pane, and `relayout_one`, so the pane's grid says what the core holds. Not a patch to the vendored loop: below
+two columns is outside what it supports. Measured by the app's own frame at a narrow window, before and after,
+under a time limit. Rows on screen: none. (Alacritty holds its window to the same floor.) Step 4 of the pane
+server, the user's ask, was not taken: it waits on their word on one stream per pane.
 
 **Round 24 (ui 8): one door to the clipboard, and the tests get their own.** Eleven places open the system
 clipboard themselves, so every test that drags, double-clicks or copies overwrites whatever the user had
@@ -179,6 +191,7 @@ from live calls: three of its five rungs answered 404. Rows on screen: none.
 | 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (unreleased) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
 | 23 | smith | 37a64a94 | `crew exec` fails when the model died in the middle (unreleased) | live on OpenRouter's free chain, 3 of 3 runs the provider cut after a tool ran: exit 0, "Now let me run the tests: / stopped — the model's next reply failed …" on stdout over an untested edit → exit 1, stdout empty, the whole text and reason on stderr. Before and after on a local stub (one write, then a 429): old binary exit 0, new exit 1; a turn that finishes still exits 0 with its answer. NOT re-run live: the before-probes spent the key's free daily cap. An empty reply after tools, a `/stop` and a spend-cap stop read the same way (unit tests, not driven). 2 new tests, 8 mutants red. A Sonnet review found the neighbour left open (a failed last word, smith 7). The pane's receipt still ends clean (smith 7). Gate 9902 passed / 0 failed, 0 warnings. Nothing drawn changed; GUI not driven (denied) |
 | 24 | ui | 90db12e7 | One door to the clipboard, and the tests get their own (unreleased) | the suite wrote to the user's clipboard 24 times a run (counted at the new door, crew-app's tests; not run on main, which would have overwritten it again) → 0: macOS's change count stood at 596 before and after a full gate. 11 places that opened it → 1, held by a test. A copy the clipboard refused said "copied" in 6 of 8 places → "clipboard unavailable" in all. 6 new tests, 8 mutants red. A Sonnet review found nothing serious (two comments, fixed). NOT driven live: the real clipboard calls are the same arboard ones, but no test reaches them now. Gate 9908 passed / 0 failed, 0 warnings. Nothing drawn changed |
+| 25 | crew | bd73c365 | A terminal is never narrower than two columns (unreleased) | the app's own frame at a 100 px window (nav rail) with `日本語 👍` in the shell never returned: 100% CPU, past 4 GB in 2 s, killed by the probe; printing a wide character at 1 column panicked → 2 columns, the frame returns, the text is still in the buffer after widening. With the nav panel open at its default width the shell is at the floor in any window of 324 px or less (8 px cells); nothing sets a smallest window. 6 new tests, 7 mutants red, none by hanging. A Sonnet review found no missed path and one cosmetic cost, accepted: a card under 5 cells wide draws its frame a column further out. Offscreen shots at 330 and 300 px looked at. NOT driven live (denied). Found and queued: narrowing pushes text into the history (crew 5). Gate 9914 passed / 0 failed, 0 warnings |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -209,6 +222,11 @@ house-voice draft for it.)
   ways to copy (a selection, the screen, the scrollback, `/copy out`, `/pwd`, a code block) said it had
   worked, and the next paste gave you something older. They now say "clipboard unavailable". And crew's own
   test suite stopped writing to the clipboard of whoever runs it. Costs nothing.
+- Making the window very narrow no longer freezes crew. With the nav open, a window dragged down to little
+  more than the nav's width left a shell one column of room, and if that shell showed a wide character (日, most
+  emoji) crew stopped answering and took gigabytes of memory until macOS killed it, with every pane in it. A
+  terminal now never goes under two columns, the least a wide character needs. Costs nothing. (Alacritty holds
+  its window to the same floor.)
 
 ## Archive
 
