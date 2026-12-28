@@ -110,10 +110,17 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
-7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S.
-8. **The test suite overwrites the user's clipboard**: `select.rs` `copy_text` opens the real one under
-   `cfg(test)`, so every drag or double-click test copies its text (seen round 20; older than it). Give it a
-   test seam. S, take it next.
+7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S. **Take it next.**
+   Design (round 24): answer on RELEASE, so Shift+drag still starts a fresh selection in a mouse program. The
+   press leaves an EMPTY alacritty selection as the mark (it moves with output; find it by cloning it and
+   updating the clone to the buffer's last cell); no selection means no mark. That also fixes the anchor
+   drifting between the press and the first move (6). Two quick clicks on different cells are not a double
+   click. Other panes: resume the last drag, and drop it on a scroll or a fold.
+8. ~~The test suite overwrites the user's clipboard~~ round 24 (`sysclip.rs`).
+9. `/copy out` and `/out` may say "nothing has run in this pane yet" while the pane has not scrolled:
+   `Spans::has_output` compares `lines_seen`, which counts the whole screen and stands still until a line
+   scrolls off. Seen in a test fixture round 24, NOT checked in the app. Reproduce it first. S.
+10. Ctrl+C on a selection clears it even when the clipboard refused the copy; copy mode's `y` keeps it. S.
 
 ### crew (terminal)
 1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
@@ -171,6 +178,7 @@ from live calls: three of its five rungs answered 404. Rows on screen: none.
 | 21 | crew (user's ask) | eb02e414 | `crew daemon` hosts terminals that outlive their clients (pane server 3b-ii, v0.30.48) | a hosted pane could be reached by nothing → `HostOpen`/`HostList`/`HostClose` and `Attach` on the daemon's socket, served on the connection's own thread. Built binary (debug, this Mac): login shell keeps its pid after its client is killed with -9; key → echo p50 0.07 ms, p99 0.31–0.37 ms (budget 2 ms); two daemons started at once leave exactly one, 6 of 6 (lock file); none of the 3 programs outlives a daemon killed with -9. Also: `crew daemon run` never ran the login-shell probe, so its agent sessions had launchd's PATH → login PATH, for a start 1.2 s in (up to about 4 s with a slow rc file); it passes on no `CREW_PANE` it inherited; sockets 0755 → 0600. 10 new tests, 11 mutants red. A Sonnet review found 7 faults, all fixed (a hosted shell's `crew pane` would have acted on the app's pane of the same number; a bad `cwd` ran the command in `$HOME`; the test daemon fired the user's reminders); the rework was not re-read by it. Windows: neither hosting nor the lock, refused by name; compile-checked, tests included. Live: an isolated app driven over its moved ask socket (`pane run/send/capture`). The app uses none of it until step 4. Gate 9896 passed / 0 failed, 0 warnings |
 | 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (unreleased) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
 | 23 | smith | 37a64a94 | `crew exec` fails when the model died in the middle (unreleased) | live on OpenRouter's free chain, 3 of 3 runs the provider cut after a tool ran: exit 0, "Now let me run the tests: / stopped — the model's next reply failed …" on stdout over an untested edit → exit 1, stdout empty, the whole text and reason on stderr. Before and after on a local stub (one write, then a 429): old binary exit 0, new exit 1; a turn that finishes still exits 0 with its answer. NOT re-run live: the before-probes spent the key's free daily cap. An empty reply after tools, a `/stop` and a spend-cap stop read the same way (unit tests, not driven). 2 new tests, 8 mutants red. A Sonnet review found the neighbour left open (a failed last word, smith 7). The pane's receipt still ends clean (smith 7). Gate 9902 passed / 0 failed, 0 warnings. Nothing drawn changed; GUI not driven (denied) |
+| 24 | ui | 90db12e7 | One door to the clipboard, and the tests get their own (unreleased) | the suite wrote to the user's clipboard 24 times a run (counted at the new door, crew-app's tests; not run on main, which would have overwritten it again) → 0: macOS's change count stood at 596 before and after a full gate. 11 places that opened it → 1, held by a test. A copy the clipboard refused said "copied" in 6 of 8 places → "clipboard unavailable" in all. 5 new tests, 8 mutants red. A Sonnet review found nothing serious (two comments, fixed). NOT driven live: the real clipboard calls are the same arboard ones, but no test reaches them now. Gate 9908 passed / 0 failed, 0 warnings. Nothing drawn changed |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -197,6 +205,10 @@ house-voice draft for it.)
   said last, "Now let me run the tests:", as the answer and exited 0, so a script or a CI job took an
   untested edit for a finished fix. It now exits 1, keeps stdout empty and puts the reason on stderr.
   A run that recovers and finishes still exits 0. Costs nothing.
+- Crew no longer says "copied" when nothing was. If the system clipboard refuses a copy, six of the eight
+  ways to copy (a selection, the screen, the scrollback, `/copy out`, `/pwd`, a code block) said it had
+  worked, and the next paste gave you something older. They now say "clipboard unavailable". And crew's own
+  test suite stopped writing to the clipboard of whoever runs it. Costs nothing.
 
 ## Archive
 
