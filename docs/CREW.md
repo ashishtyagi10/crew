@@ -233,7 +233,7 @@ The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 | exit | meaning |
 | --- | --- |
 | 0 | the task finished ok |
-| 1 | the task failed, was stopped or errored (a refused API call is never printed as the answer), ended with no answer, timed out, or the broker died |
+| 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer, timed out, or the broker died |
 | 2 | usage error (no prompt) |
 | 3 | the run needed an approval that was refused (re-run with `--yes`) |
 

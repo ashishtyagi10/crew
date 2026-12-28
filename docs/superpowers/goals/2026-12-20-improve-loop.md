@@ -35,7 +35,17 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 ## Queues
 
 ### ai (from the 2026-11-27 charter, re-grepped 2026-12-20)
-**Top, found in round 18:**
+**Top, found live in round 23 — take next, before the release that carries round 22:**
+- **"(none)" is kept as a standing memory.** Now that the router answers on OpenRouter it writes
+  `REMEMBER: (none)` / `CORRECTS: (none)` for a plain feature request; `hints::parse_clause` knows
+  `none`, not `(none)`, so `.crew/memory.md` gains `- (none)`, which rides in front of every later
+  task, and the pane says "remembered for every task from now on". 1 of 5 live runs. S.
+- A free-models-per-day limit says "wait a minute" (`provider/hint.rs` `Fix::Busy`): a daily cap needs
+  tomorrow, credits or another provider. S.
+- **OpenRouter's free daily cap was spent by round 23's probes (2026-12-28)**: no live probe until it
+  resets (00:00 UTC). A `crew exec` fix costs about 10 free calls of the day's allowance.
+
+**Found in round 18:**
 - ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
   DONE round 19.
 - **The user's Gemini key is refused** (HTTP 400 "Please pass a val…", 2026-12-28): Gemini cannot be
@@ -72,6 +82,15 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 4. Second-opinion review after a file-changing turn: run `reviewrun` (quick level) on the turn's diff, ≤3 findings under the receipt. L; needs a live model to measure.
 5. Honest outcome for an unexecuted trailing call (`Usage::not_run` counts it; nothing says "not fixed"). M.
 6. Debug route (one agent, real budget, for a failing test). M; needs a live probe.
+7. A turn the provider cut short after tool calls exits 0 from `crew exec` — round 23 (found live).
+   Left: in the PANE the task still ends clean: the receipt's head says `task #3: 1 file changed`, not
+   `failed ·` (`stdio.rs` `ending` is `None`; a `/loop` whose last round was cut, too). M.
+   Also left (review, read in the code): when the LAST WORD a spent tool budget asks for fails
+   (`native.rs`, `text.rs`: `lastword::ask` is `None`), the reply is the text before the calls plus the
+   budget note, the same note a good last word gets: still exit 0. The harness must mark it. S. And
+   mid-chain, a repair re-ask that works replaces the cut reply and clears the failure. S.
+8. "Find out why and fix it" was answered with what now works, no cause and no file (1 live run on the
+   free model). Measure more runs before touching the prompt. S.
 
 ### ui (re-grepped round 3, 2026-12-20; Sonnet survey)
 Struck as shipped (the 2026-11-28 #2 queue was stale): visual bell (`bellring.rs`), remote-host
@@ -113,6 +132,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Rounds 1–21's notes are in `## Archive` at the bottom.)
 
+**Round 23 (smith): `crew exec` fails when the model died in the middle.** Live, 3 of 3: smith edits a
+file, the provider refuses the next call (rate limit), and the run prints "Now let me run the tests: /
+stopped — the model's next reply failed …" on stdout with exit 0, so a script takes an untested edit for
+a finished fix. `[error]` is seen (round 19), but the partial answer after it clears it. One predicate
+beside the two writers of that line (`toolround`), read by `execevent`: such a reply is not an answer
+(exit 1, whole text on stderr, stdout empty). A full answer after it (a judge's revision, a peer) still
+exits 0. Measured on a stub: one tool round, then a 429; before = the binary of 9691167d. Rows: none.
+
 **Round 22 (ai): on OpenRouter the router gets an answer again.** A call that does not stream told
 OpenRouter to THINK, up to 512 tokens, even when its whole reply had room for 128 (the router, a
 skill pick) or 384 (a judge). The free head model spent the lot thinking and answered nothing: 3 of 3
@@ -134,6 +161,7 @@ from live calls: three of its five rungs answered 404. Rows on screen: none.
 | 20 | ui | d31e90f1 | A selection drag past the pane's edge scrolls (v0.30.48) | a drag stopped at the last cell it saw inside its pane, so at most one screen could be selected by mouse (by construction: `selection_drag` returned once the pointer was outside; no before-run) → the end holds to the nearest cell, and past a terminal's first or last row the poll tick scrolls: 68 lines copied from a 37-row pane after 1.6 s at the edge (31 rows scrolled, 50 ms a row; cap 10 rows a beat). No frames at the buffer's end, without a held drag, or unfocused. Also: output mid-drag no longer shifts the selection's start. 19 new tests, 18 mutants red. A Sonnet review found 8 faults in the first cut: the anchor's line count (alternate screen, taller window, scroll region), a slow clock, no grace, drags kept by index, an unfocused window (fixed); the rest queued (ui 6). The rework was not re-read by a reviewer. NOT driven live: this session may not post mouse events; the built app only smoke-tested (`pane run`/`capture`). The one line in `poll_panes` has no test (dead-code warning if removed). Gate 9886 passed / 0 failed, 0 warnings |
 | 21 | crew (user's ask) | eb02e414 | `crew daemon` hosts terminals that outlive their clients (pane server 3b-ii, v0.30.48) | a hosted pane could be reached by nothing → `HostOpen`/`HostList`/`HostClose` and `Attach` on the daemon's socket, served on the connection's own thread. Built binary (debug, this Mac): login shell keeps its pid after its client is killed with -9; key → echo p50 0.07 ms, p99 0.31–0.37 ms (budget 2 ms); two daemons started at once leave exactly one, 6 of 6 (lock file); none of the 3 programs outlives a daemon killed with -9. Also: `crew daemon run` never ran the login-shell probe, so its agent sessions had launchd's PATH → login PATH, for a start 1.2 s in (up to about 4 s with a slow rc file); it passes on no `CREW_PANE` it inherited; sockets 0755 → 0600. 10 new tests, 11 mutants red. A Sonnet review found 7 faults, all fixed (a hosted shell's `crew pane` would have acted on the app's pane of the same number; a bad `cwd` ran the command in `$HOME`; the test daemon fired the user's reminders); the rework was not re-read by it. Windows: neither hosting nor the lock, refused by name; compile-checked, tests included. Live: an isolated app driven over its moved ask socket (`pane run/send/capture`). The app uses none of it until step 4. Gate 9896 passed / 0 failed, 0 warnings |
 | 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (unreleased) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
+| 23 | smith | MERGESHA | `crew exec` fails when the model died in the middle (unreleased) | live on OpenRouter's free chain, 3 of 3 runs the provider cut after a tool ran: exit 0, "Now let me run the tests: / stopped — the model's next reply failed …" on stdout over an untested edit → exit 1, stdout empty, the whole text and reason on stderr. Before and after on a local stub (one write, then a 429): old binary exit 0, new exit 1; a turn that finishes still exits 0 with its answer. NOT re-run live: the before-probes spent the key's free daily cap. An empty reply after tools, a `/stop` and a spend-cap stop read the same way (unit tests, not driven). 2 new tests, 8 mutants red. A Sonnet review found the neighbour left open (a failed last word, smith 7). The pane's receipt still ends clean (smith 7). Gate 9902 passed / 0 failed, 0 warnings. Nothing drawn changed; GUI not driven (denied) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -155,6 +183,11 @@ house-voice draft for it.)
   default. Those small calls (the route, a skill or tool pick, a judge's verdict) now say not to
   think. Reviews, plans and the replies you watch still do. The free fallback models are current
   again too: three of the five no longer answered. Costs nothing.
+- `crew exec` no longer calls a half-done job a success. When the model died after smith had already
+  changed a file (a rate limit, an empty reply) or a stop cut the turn, it printed whatever smith had
+  said last, "Now let me run the tests:", as the answer and exited 0, so a script or a CI job took an
+  untested edit for a finished fix. It now exits 1, keeps stdout empty and puts the reason on stderr.
+  A run that recovers and finishes still exits 0. Costs nothing.
 
 ## Archive
 

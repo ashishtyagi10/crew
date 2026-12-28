@@ -148,6 +148,23 @@ fn an_agents_error_is_not_the_answer() {
     assert_eq!(run.exit_code(), EXIT_OK);
 }
 
+/// The live case (2026-12-28): an edit, then a refused call. The error card and the partial
+/// answer arrive in that order, so the partial one used to clear the failure.
+#[test]
+fn a_reply_the_model_died_in_is_not_the_answer() {
+    let cut = "Now let me run the tests:\n\nstopped \u{2014} the model's next reply failed: 429";
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    run.absorb(msg("smith \u{2192} user", "[error] 429", "task:1"));
+    let r = run.absorb(msg("smith \u{2192} user", cut, "task:1"));
+    assert!(r.log[0].contains("reply failed: 429"), "says why: {r:?}");
+    assert_eq!((&run.answer, run.exit_code()), (&None, EXIT_FAILED));
+    // The judge sent it back, or a peer took over, and that turn finished.
+    run.absorb(msg("smith \u{2192} user", "fixed, tests pass", "task:1"));
+    assert_eq!(run.answer.as_deref(), Some("fixed, tests pass"));
+    assert_eq!(run.exit_code(), EXIT_OK);
+}
+
 #[test]
 fn a_sub_agents_card_is_never_the_answer() {
     let mut run = Run::new(false);
