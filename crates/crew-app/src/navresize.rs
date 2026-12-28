@@ -35,7 +35,7 @@ impl CrewApp {
     /// The cursor's x in logical px, or `None` before the window exists.
     fn cursor_logical_x(&self) -> Option<f32> {
         let (_cw, _ch, _sw, _sh, scale) = self.frame_geometry()?;
-        (scale > 0.0).then(|| self.cursor.0 / scale)
+        (scale > 0.0).then_some(self.cursor.0 / scale)
     }
 
     /// Whether the pointer is on the sidebar's resize edge. `false` with the

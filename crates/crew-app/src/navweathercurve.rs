@@ -33,7 +33,7 @@ pub(crate) fn curve(hours: &[i32]) -> Vec<f32> {
 /// (a tick on the left edge would only underline the dot). Pure.
 pub(crate) fn midnight_at(hour: u8, len: usize) -> Option<f32> {
     let to_go = 24 - u32::from(hour.min(23));
-    (hour > 0 && (to_go as usize) < len).then(|| to_go as f32 / len as f32)
+    (hour > 0 && (to_go as usize) < len).then_some(to_go as f32 / len as f32)
 }
 
 /// The curve, in the nav's cell units, shifted to the card at `top`: the
