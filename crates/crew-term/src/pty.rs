@@ -24,6 +24,7 @@ pub struct PtyTerm {
     /// answers) — portable-pty only hands out one writer per master.
     input: ptywrite::Input,
     rx: Receiver<Vec<u8>>,
+    wake: ptywake::Wake,
     exited: bool,
     /// `try_read` stopped at `READ_BUDGET` with bytes still queued.
     pending: bool,
@@ -177,6 +178,8 @@ mod ptystatus;
 mod ptytap;
 #[path = "ptyview.rs"]
 mod ptyview;
+#[path = "ptywake.rs"]
+mod ptywake;
 #[path = "ptywrite.rs"]
 mod ptywrite;
 use ptyscan::scan;

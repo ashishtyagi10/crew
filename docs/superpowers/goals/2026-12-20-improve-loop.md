@@ -21,7 +21,7 @@ An AI round that touches models or request rules must do it first.
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
-| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16; next 3b: `crewd` serves it on its socket (`docs/plan/pane-server.md`) |
+| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; next 3b-ii: `crewd` opens the door (registry, hello, `flock`) (`docs/plan/pane-server.md`) |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
 **Preflight (2026-12-25, round 16):** as before: System Events answers, `screencapture` is denied.
@@ -65,6 +65,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
 5. Per-pane font zoom (iTerm2, kitty). M–L.
 
+### crew (terminal)
+1. Pane server 3b-ii (user's ask): `docs/plan/pane-server.md`, with notes. M.
+2. A pane 1 column wide panics when a wide character is printed: `session.rs:19` and
+   `layout.rs:34` clamp to 1, alacritty needs 2 (`grid/mod.rs:439`, reproduced in a bare core
+   round 17; not yet reproduced in the app). S.
+
 ## Design notes
 
 (Rounds 1–15's notes are in `## Archive` at the bottom.)
@@ -78,6 +84,16 @@ again. The snapshot's tail comes from `Tail`, fed as the bytes go by; round 12's
 read the stream from byte 0 and disagreed with the parser. Measured by real `/bin/sh` panes (same
 pid, identical core), cuts at every byte of 18 awkward streams, and mutants. Rows: none; nothing
 uses it until 3b/4.
+
+**Round 17 (crew, the user's open ask): pane-server step 3b-i, a hosted pane on a stream.**
+Step 3b splits again: this round does everything on one stream, 3b-ii gives it a door in `crewd`
+(registry, hello, `flock`). The pane gets a thread that owns it and sleeps until the pty's reader
+wakes it, so an echo waits on no poll. A client's writer PULLS (writes a batch to the socket, then
+asks for the next), so what a stalled client is owed stays in `HostedPane`'s capped queue. One
+stream per pane, not one per GUI as the plan had it: a flood in one pane cannot sit in front of
+another's echo. The user sees nothing yet. Measured over a real socketpair with `/bin/sh` panes:
+the wake (idle tick set to minutes), a stalled client's cost, same pid and core after a rejoin,
+frames cut at every byte, echo p50/p99 in release. Rows: none.
 
 ## Log
 
@@ -111,6 +127,7 @@ uses it until 3b/4.
 
 | 15 | ui | 509e7db9 | Bold is bright: `bold_is_bright` draws bold colours 0–7 in the bright slots (v0.30.45) | `ESC[1;31m` drew slot 1, only heavier; nothing offered the old reading → `bold_is_bright = true` (default off; config + Settings → CANVAS checkbox) lifts a bold, not-dim fg from slot 0–7 (named or indexed) to 8–15 before resolution, so OSC 4 still wins; truecolour, 16–255, underline colour, cursor and the VT snapshot untouched. Measured: 160/160 slot×palette drawn colours change with it on (20 palettes × 8); offscreen shots looked at (dark: bold row = bright row; light: the paler bright slots, still floored) and the settings form at 3 widths (one row added to CANVAS). 5 tests (3 pure `lift`, a load round-trip, publish → `HeadlessTerm` cells); 4 mutants red (clamp drop, publish drop, dim-bold guard, lift off in `pair`). `theme_test_guard` saves/resets/restores the flag. Gate 9750 passed / 0 failed, 0 warnings. A Sonnet review found no code defect; its one doc catch (CREW.md's CANVAS sentence) fixed. Not driven live (screencapture denied) |
 | 16 | crew | 904eca92 | A hosted pane its clients can leave and rejoin (pane server 3a, unreleased) | nothing could host a pane without a window; the old tail scanner made 45 bad cuts over 6 of 11 awkward streams → `HostedPane` with a queue per client (8 MiB cap, then one snapshot), `Tail` with 0 bad cuts. Not user-visible; `crewd` serves it in 3b. The unattended session was killed before its gate reported: gated and merged by hand 2026-12-28, 9841 passed / 0 failed, 0 warnings |
+| 17 | crew (user's ask) | MERGESHA | A hosted pane served to one client over a socket (pane server 3b-i, unreleased) | a hosted pane had to be pumped by hand and had no wire → `PaneHandle` (its own thread, asleep until the pty's reader rings), `serve_pane` (one client, one Unix stream, the writer pulls), binary frames. Release, this Mac: key → echo through the socket p50 0.28 ms, p99 0.45 ms (budget 2 ms); a client that stops reading during 5 MB gets < 1.5 MB and catches up by snapshot; same pid and identical core after a rejoin. 13 tests + 1 ignored timing, the threaded ones clean 12/12 repeats; 13 mutants red. The tests caught a settle wait any message could cancel (a program hung on its question); a Sonnet review caught 4 real faults, all fixed: closing left a stalled client's threads behind, a 1-column size panics the core, Linux's ECONNRESET passed for an error, a test that could hang. Left as is, in the plan: typed keys are uncapped. Gate 9854 passed / 0 failed, 0 warnings. Live: an isolated dev crew driven by `crew pane` (200k-line flood, output after 3 s idle, typing) runs on the changed reader thread; the server itself is reachable by nothing until 3b-ii |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -132,8 +149,13 @@ base of this round; it can be deleted once the worktree entry is pruned.
   stops reading costs at most 8 MiB and catches up in one step instead of replaying what it
   missed. Joining in the middle of an escape sequence no longer garbles the screen. Costs nothing
   until the server lands. (tmux/zellij re-attach; Rex's server.)
+- (Not user-visible yet; for the notes.) The pane server's next piece: watching a running pane
+  through a socket. The pane sleeps until its program prints, so an idle one costs nothing, and a
+  key comes back through the socket in about 0.3 ms. A viewer that stops reading, leaves mid-word
+  or sends nonsense is dropped or caught up without the program noticing, and Ctrl+C gets past a
+  flood. Costs nothing until the server lands. (tmux/zellij; Rex's server.)
 
-## Archive` at the bottom.)
+## Archive
 
 **Round 16 (crew, the user's open ask): pane-server step 3a, a hosted pane its clients can leave.**
 Step 3 is too big for one round: this one takes the half that needs no socket. `HostedPane`
