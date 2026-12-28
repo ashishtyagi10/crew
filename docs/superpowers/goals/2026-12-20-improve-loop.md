@@ -111,7 +111,52 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 ## Design notes
 
-(Rounds 1–17's notes are in `## Archive` at the bottom.)
+(Rounds 1–21's notes are in `## Archive` at the bottom.)
+
+**Round 22 (ai): on OpenRouter the router gets an answer again.** A call that does not stream told
+OpenRouter to THINK, up to 512 tokens, even when its whole reply had room for 128 (the router, a
+skill pick) or 384 (a judge). The free head model spent the lot thinking and answered nothing: 3 of 3
+live, and 2 of 2 with the field left out. `thinking::opt_in` now takes the reply's room: no bigger
+than the budget, and the call is told `reasoning: {enabled: false}`, whatever `CREW_THINKING` says.
+Reviews, plans, the advisor and every streamed turn have the room and think as before (the first cut
+silenced them too; the review caught it). A model that must think refuses with a 400 and is asked
+once more without the field, so it can still come back empty (queued). The free chain is refreshed
+from live calls: three of its five rungs answered 404. Rows on screen: none.
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 16 | crew | 904eca92 | A hosted pane its clients can leave and rejoin (pane server 3a, v0.30.48) | nothing could host a pane without a window; the old tail scanner made 45 bad cuts over 6 of 11 awkward streams → `HostedPane` with a queue per client (8 MiB cap, then one snapshot), `Tail` with 0 bad cuts. Not user-visible; `crewd` serves it in 3b. The unattended session was killed before its gate reported: gated and merged by hand 2026-12-28, 9841 passed / 0 failed, 0 warnings |
+| 17 | crew (user's ask) | 9f93481e | A hosted pane served to one client over a socket (pane server 3b-i, v0.30.48) | a hosted pane had to be pumped by hand and had no wire → `PaneHandle` (its own thread, asleep until the pty's reader rings), `serve_pane` (one client, one Unix stream, the writer pulls), binary frames. Release, this Mac: key → echo through the socket p50 0.28 ms, p99 0.45 ms (budget 2 ms); a client that stops reading during 5 MB gets < 1.5 MB and catches up by snapshot; same pid and identical core after a rejoin. 13 tests + 1 ignored timing, the threaded ones clean 12/12 repeats; 13 mutants red. The tests caught a settle wait any message could cancel (a program hung on its question); a Sonnet review caught 4 real faults, all fixed: closing left a stalled client's threads behind, a 1-column size panics the core, Linux's ECONNRESET passed for an error, a test that could hang. Left as is, in the plan: what a client SENDS (keys, resizes) is uncapped; the reset arm has not run on Linux here. Gate 9854 passed / 0 failed, 0 warnings. Live: an isolated dev crew driven by `crew pane` (200k-line flood, output after 3 s idle, typing) runs on the changed reader thread; the server itself is reachable by nothing until 3b-ii |
+| 18 | ai | 8efeac65 | Models with a shutdown date say so; the DashScope chain ends on one without (v0.30.48) | vendor facts 5 weeks old: 0 of 3 default DashScope rungs dated though all 3 retire 2027-03-01 and refuse new accounts from 2026-12-30 → 3 of 3 dated, `qwen3.8-max` (no date) added last; catalog rows badged 7 → 13; a vendor that names no replacement gets none invented. Prices: Fable 5.2 cache read $0.80 → $0.20/M, `gemini-3.8-flash` $0.75/$3.75 → $1.50/$7.50 (its 2027-01-01 rate, high for 4 days). Built binary against a local stub that refuses the 3 as DashScope does: old chain ends in the error, new chain answers (stream, 24 tools) and says "fell back to qwen3.8-max"; costs that account 3 refused calls per request. 3 new tests, 6 mutants red; `/model qwen` shot looked at. Gate 9857 passed / 0 failed, 0 warnings. A Sonnet review found stale comments (fixed) and the cheap-model cost (queued). NOT checked on real DashScope (the user's account 403s every model) |
+| 19 | smith (spent on the ai queue's top row) | 173fac45 | Smith answers the first question itself (v0.30.48) | an API key with no saved agents and no agent CLI had an empty roster: 9 single-agent doors (reply, plan, goal, loop, fan, commit, PR, review, standup) said "No specialists yet", and the pane's card and footer asked for a key already given → one built-in agent, `smith`, on that roster only. Built binary on a stub: `crew exec` exit 1 with nothing after 1 paid call → exit 0 with the answer after 2; roster event 0 agents → 1. Live on OpenRouter: exit 1 → reads the file, right answer, exit 0 (17.7 s and 8.7 s, mostly the free router model timing out). Also: `crew exec` printed `[error] …` / `[stopped] …` as the answer with exit 0 → stderr, exit 1 (live, refused Gemini key); an election with one candidate makes no model call (was 1); `@smith` once a cast took over is routed, not handed to the first specialist; a provider pinned without its key says so. 10 new tests, 11 mutants red. A Sonnet review found the `@smith` dial and the wrong text (both fixed); left as is: `@smith+coder` after a cast took over still goes to the first specialist, and where `.crew/` cannot be written the pane lists the cast while the roster on disk is still smith. Gate 9867 passed / 0 failed, 0 warnings. NOT driven in the GUI: the card and footer are read from the roster event and existing tests |
+| 20 | ui | d31e90f1 | A selection drag past the pane's edge scrolls (v0.30.48) | a drag stopped at the last cell it saw inside its pane, so at most one screen could be selected by mouse (by construction: `selection_drag` returned once the pointer was outside; no before-run) → the end holds to the nearest cell, and past a terminal's first or last row the poll tick scrolls: 68 lines copied from a 37-row pane after 1.6 s at the edge (31 rows scrolled, 50 ms a row; cap 10 rows a beat). No frames at the buffer's end, without a held drag, or unfocused. Also: output mid-drag no longer shifts the selection's start. 19 new tests, 18 mutants red. A Sonnet review found 8 faults in the first cut: the anchor's line count (alternate screen, taller window, scroll region), a slow clock, no grace, drags kept by index, an unfocused window (fixed); the rest queued (ui 6). The rework was not re-read by a reviewer. NOT driven live: this session may not post mouse events; the built app only smoke-tested (`pane run`/`capture`). The one line in `poll_panes` has no test (dead-code warning if removed). Gate 9886 passed / 0 failed, 0 warnings |
+| 21 | crew (user's ask) | eb02e414 | `crew daemon` hosts terminals that outlive their clients (pane server 3b-ii, v0.30.48) | a hosted pane could be reached by nothing → `HostOpen`/`HostList`/`HostClose` and `Attach` on the daemon's socket, served on the connection's own thread. Built binary (debug, this Mac): login shell keeps its pid after its client is killed with -9; key → echo p50 0.07 ms, p99 0.31–0.37 ms (budget 2 ms); two daemons started at once leave exactly one, 6 of 6 (lock file); none of the 3 programs outlives a daemon killed with -9. Also: `crew daemon run` never ran the login-shell probe, so its agent sessions had launchd's PATH → login PATH, for a start 1.2 s in (up to about 4 s with a slow rc file); it passes on no `CREW_PANE` it inherited; sockets 0755 → 0600. 10 new tests, 11 mutants red. A Sonnet review found 7 faults, all fixed (a hosted shell's `crew pane` would have acted on the app's pane of the same number; a bad `cwd` ran the command in `$HOME`; the test daemon fired the user's reminders); the rework was not re-read by it. Windows: neither hosting nor the lock, refused by name; compile-checked, tests included. Live: an isolated app driven over its moved ask socket (`pane run/send/capture`). The app uses none of it until step 4. Gate 9896 passed / 0 failed, 0 warnings |
+| 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (unreleased) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
+
+**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
+signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
+`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
+without `claude`. With an invalid/empty API provider the chain fell to the `claude`
+CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
+(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
+An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
+base of this round; it can be deleted once the worktree entry is pruned.
+
+## Pending release
+
+(Rounds since v0.30.48. The harness writes the CHANGELOG from `git log`; these paragraphs are the
+house-voice draft for it.)
+
+- On an OpenRouter key, crew decides how to handle your message again instead of guessing. It asked
+  the model to think before it named a route, in a reply with room for 128 tokens; the free model
+  spent all of them thinking and said nothing, so every message paid for a routing call and got the
+  default. Those small calls (the route, a skill or tool pick, a judge's verdict) now say not to
+  think. Reviews, plans and the replies you watch still do. The free fallback models are current
+  again too: three of the five no longer answered. Costs nothing.
+
+## Archive
 
 **Round 18 (ai): a model with a shutdown date says so again.** The vendor sweep was five weeks old.
 Two reads of the vendors' own pages (2026-12-28) found: Alibaba retires `qwen-max`, `qwen-plus`,
@@ -157,37 +202,7 @@ login-shell probe, so `hydrated_env()` there was launchd's bare PATH, for the ag
 already runs too. Measured with the built binary: PATH under a bare environment, same `$$` after the
 client is killed, key → echo through the daemon. No CLI verb (phase 2). Rows on screen: none.
 
-**Round 22 (ai): on OpenRouter the router gets an answer again.** A call that does not stream told
-OpenRouter to THINK, up to 512 tokens, even when its whole reply had room for 128 (the router, a
-skill pick) or 384 (a judge). The free head model spent the lot thinking and answered nothing: 3 of 3
-live, and 2 of 2 with the field left out. `thinking::opt_in` now takes the reply's room: no bigger
-than the budget, and the call is told `reasoning: {enabled: false}`, whatever `CREW_THINKING` says.
-Reviews, plans, the advisor and every streamed turn have the room and think as before (the first cut
-silenced them too; the review caught it). A model that must think refuses with a 400 and is asked
-once more without the field, so it can still come back empty (queued). The free chain is refreshed
-from live calls: three of its five rungs answered 404. Rows on screen: none.
-
-## Log
-
-| Round | Lane | Merge | Title | Before → after |
-|---|---|---|---|---|
-| 16 | crew | 904eca92 | A hosted pane its clients can leave and rejoin (pane server 3a, unreleased) | nothing could host a pane without a window; the old tail scanner made 45 bad cuts over 6 of 11 awkward streams → `HostedPane` with a queue per client (8 MiB cap, then one snapshot), `Tail` with 0 bad cuts. Not user-visible; `crewd` serves it in 3b. The unattended session was killed before its gate reported: gated and merged by hand 2026-12-28, 9841 passed / 0 failed, 0 warnings |
-| 17 | crew (user's ask) | 9f93481e | A hosted pane served to one client over a socket (pane server 3b-i, unreleased) | a hosted pane had to be pumped by hand and had no wire → `PaneHandle` (its own thread, asleep until the pty's reader rings), `serve_pane` (one client, one Unix stream, the writer pulls), binary frames. Release, this Mac: key → echo through the socket p50 0.28 ms, p99 0.45 ms (budget 2 ms); a client that stops reading during 5 MB gets < 1.5 MB and catches up by snapshot; same pid and identical core after a rejoin. 13 tests + 1 ignored timing, the threaded ones clean 12/12 repeats; 13 mutants red. The tests caught a settle wait any message could cancel (a program hung on its question); a Sonnet review caught 4 real faults, all fixed: closing left a stalled client's threads behind, a 1-column size panics the core, Linux's ECONNRESET passed for an error, a test that could hang. Left as is, in the plan: what a client SENDS (keys, resizes) is uncapped; the reset arm has not run on Linux here. Gate 9854 passed / 0 failed, 0 warnings. Live: an isolated dev crew driven by `crew pane` (200k-line flood, output after 3 s idle, typing) runs on the changed reader thread; the server itself is reachable by nothing until 3b-ii |
-| 18 | ai | 8efeac65 | Models with a shutdown date say so; the DashScope chain ends on one without (unreleased) | vendor facts 5 weeks old: 0 of 3 default DashScope rungs dated though all 3 retire 2027-03-01 and refuse new accounts from 2026-12-30 → 3 of 3 dated, `qwen3.8-max` (no date) added last; catalog rows badged 7 → 13; a vendor that names no replacement gets none invented. Prices: Fable 5.2 cache read $0.80 → $0.20/M, `gemini-3.8-flash` $0.75/$3.75 → $1.50/$7.50 (its 2027-01-01 rate, high for 4 days). Built binary against a local stub that refuses the 3 as DashScope does: old chain ends in the error, new chain answers (stream, 24 tools) and says "fell back to qwen3.8-max"; costs that account 3 refused calls per request. 3 new tests, 6 mutants red; `/model qwen` shot looked at. Gate 9857 passed / 0 failed, 0 warnings. A Sonnet review found stale comments (fixed) and the cheap-model cost (queued). NOT checked on real DashScope (the user's account 403s every model) |
-| 19 | smith (spent on the ai queue's top row) | 173fac45 | Smith answers the first question itself (unreleased) | an API key with no saved agents and no agent CLI had an empty roster: 9 single-agent doors (reply, plan, goal, loop, fan, commit, PR, review, standup) said "No specialists yet", and the pane's card and footer asked for a key already given → one built-in agent, `smith`, on that roster only. Built binary on a stub: `crew exec` exit 1 with nothing after 1 paid call → exit 0 with the answer after 2; roster event 0 agents → 1. Live on OpenRouter: exit 1 → reads the file, right answer, exit 0 (17.7 s and 8.7 s, mostly the free router model timing out). Also: `crew exec` printed `[error] …` / `[stopped] …` as the answer with exit 0 → stderr, exit 1 (live, refused Gemini key); an election with one candidate makes no model call (was 1); `@smith` once a cast took over is routed, not handed to the first specialist; a provider pinned without its key says so. 10 new tests, 11 mutants red. A Sonnet review found the `@smith` dial and the wrong text (both fixed); left as is: `@smith+coder` after a cast took over still goes to the first specialist, and where `.crew/` cannot be written the pane lists the cast while the roster on disk is still smith. Gate 9867 passed / 0 failed, 0 warnings. NOT driven in the GUI: the card and footer are read from the roster event and existing tests |
-| 20 | ui | d31e90f1 | A selection drag past the pane's edge scrolls (unreleased) | a drag stopped at the last cell it saw inside its pane, so at most one screen could be selected by mouse (by construction: `selection_drag` returned once the pointer was outside; no before-run) → the end holds to the nearest cell, and past a terminal's first or last row the poll tick scrolls: 68 lines copied from a 37-row pane after 1.6 s at the edge (31 rows scrolled, 50 ms a row; cap 10 rows a beat). No frames at the buffer's end, without a held drag, or unfocused. Also: output mid-drag no longer shifts the selection's start. 19 new tests, 18 mutants red. A Sonnet review found 8 faults in the first cut: the anchor's line count (alternate screen, taller window, scroll region), a slow clock, no grace, drags kept by index, an unfocused window (fixed); the rest queued (ui 6). The rework was not re-read by a reviewer. NOT driven live: this session may not post mouse events; the built app only smoke-tested (`pane run`/`capture`). The one line in `poll_panes` has no test (dead-code warning if removed). Gate 9886 passed / 0 failed, 0 warnings |
-| 21 | crew (user's ask) | eb02e414 | `crew daemon` hosts terminals that outlive their clients (pane server 3b-ii, unreleased) | a hosted pane could be reached by nothing → `HostOpen`/`HostList`/`HostClose` and `Attach` on the daemon's socket, served on the connection's own thread. Built binary (debug, this Mac): login shell keeps its pid after its client is killed with -9; key → echo p50 0.07 ms, p99 0.31–0.37 ms (budget 2 ms); two daemons started at once leave exactly one, 6 of 6 (lock file); none of the 3 programs outlives a daemon killed with -9. Also: `crew daemon run` never ran the login-shell probe, so its agent sessions had launchd's PATH → login PATH, for a start 1.2 s in (up to about 4 s with a slow rc file); it passes on no `CREW_PANE` it inherited; sockets 0755 → 0600. 10 new tests, 11 mutants red. A Sonnet review found 7 faults, all fixed (a hosted shell's `crew pane` would have acted on the app's pane of the same number; a bad `cwd` ran the command in `$HOME`; the test daemon fired the user's reminders); the rework was not re-read by it. Windows: neither hosting nor the lock, refused by name; compile-checked, tests included. Live: an isolated app driven over its moved ask socket (`pane run/send/capture`). The app uses none of it until step 4. Gate 9896 passed / 0 failed, 0 warnings |
-
-**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
-signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
-`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
-without `claude`. With an invalid/empty API provider the chain fell to the `claude`
-CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
-(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
-An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
-base of this round; it can be deleted once the worktree entry is pruned.
-
-## Pending release
+### Shipped in v0.30.48 (rounds 16–21)
 
 (Rounds since v0.30.47. Rounds 11–15 shipped in v0.30.45. The harness writes the CHANGELOG from
 `git log`; these paragraphs are the house-voice draft for it.)
@@ -236,8 +251,6 @@ base of this round; it can be deleted once the worktree entry is pruned.
   terminals. A client opens one, leaves, even by crashing, and the next one finds the same shell with
   the same screen; a key comes back through the daemon in under half a millisecond. macOS and Linux.
   Costs nothing until the app uses it. (tmux/zellij; Rex's server.)
-
-## Archive
 
 **Round 17 (crew, the user's open ask): pane-server step 3b-i, a hosted pane on a stream.**
 Step 3b splits again: this round does everything on one stream, 3b-ii gives it a door in `crewd`
