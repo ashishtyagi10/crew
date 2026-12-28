@@ -88,6 +88,9 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
 7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S.
+8. **The test suite overwrites the user's clipboard**: `select.rs` `copy_text` opens the real one under
+   `cfg(test)`, so every drag or double-click test copies its text (seen round 20; older than it). Give it a
+   test seam. S, take it next.
 
 ### crew (terminal)
 1. Pane server 3b-ii (user's ask): `docs/plan/pane-server.md`, with notes. M.
