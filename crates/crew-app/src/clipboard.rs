@@ -35,12 +35,6 @@ fn multiline(s: &str) -> String {
 /// pasted while it's up must never land in the visible transcript-bound
 /// input. Only once no prompt is open does a paste fall through to the
 /// ordinary multiline composer.
-/// The clipboard's text, or `None` when there is none (or no clipboard).
-/// The one system read, so every surface that pastes asks the same question.
-pub(crate) fn system_text() -> Option<String> {
-    arboard::Clipboard::new().ok()?.get_text().ok()
-}
-
 fn paste_into_chat(c: &mut crate::chat::ChatPane, text: &str) {
     match c.keyentry.as_mut() {
         Some(entry) => entry.paste(text),
@@ -68,12 +62,9 @@ impl CrewApp {
     /// holds an image (and no text), it's saved to a temp PNG and the file path
     /// is pasted instead — so agent CLIs can read the image by path.
     pub(crate) fn paste(&mut self) {
-        let Ok(mut cb) = arboard::Clipboard::new() else {
-            return;
-        };
-        let text = match cb.get_text() {
-            Ok(t) if !t.is_empty() => t,
-            _ => match self.paste_image(&mut cb) {
+        let text = match crate::sysclip::text() {
+            Some(t) if !t.is_empty() => t,
+            _ => match self.paste_image() {
                 Some(path) => path,
                 None => return,
             },
@@ -135,8 +126,8 @@ impl CrewApp {
 
     /// Save a clipboard image to a temp PNG, returning its path as a string to
     /// paste. `None` when there's no image or it can't be written.
-    fn paste_image(&mut self, cb: &mut arboard::Clipboard) -> Option<String> {
-        let img = cb.get_image().ok()?;
+    fn paste_image(&mut self) -> Option<String> {
+        let img = crate::sysclip::image()?;
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis())
@@ -176,14 +167,8 @@ impl CrewApp {
             self.set_status("nothing on screen to copy");
             return;
         }
-        match arboard::Clipboard::new() {
-            Ok(mut cb) => {
-                let lines = text.lines().count();
-                let _ = cb.set_text(text);
-                self.set_status(crate::wording::copied(lines, ""));
-            }
-            Err(_) => self.set_status("clipboard unavailable"),
-        }
+        let said = crate::wording::copied(text.lines().count(), "");
+        self.copy_saying(text, said);
     }
 
     /// Copy the focused terminal's full scrollback to the clipboard (`/copy`).
@@ -204,11 +189,8 @@ impl CrewApp {
             self.set_status("nothing to copy");
             return;
         }
-        if let Ok(mut cb) = arboard::Clipboard::new() {
-            let lines = text.lines().count();
-            let _ = cb.set_text(text);
-            self.set_status(crate::wording::copied(lines, " (scrollback)"));
-        }
+        let said = crate::wording::copied(text.lines().count(), " (scrollback)");
+        self.copy_saying(text, said);
     }
 
     /// `/copy out` — the last command's output alone, rather than the whole
@@ -222,26 +204,15 @@ impl CrewApp {
                 return;
             }
         };
-        let lines = text.lines().count();
-        match arboard::Clipboard::new() {
-            Ok(mut cb) => {
-                let _ = cb.set_text(text);
-                self.set_status(crate::wording::copied(lines, &format!(" ({name})")));
-            }
-            Err(_) => self.set_status("clipboard unavailable"),
-        }
+        let said = crate::wording::copied(text.lines().count(), &format!(" ({name})"));
+        self.copy_saying(text, said);
     }
 
     /// Copy Crew's working directory to the system clipboard (`/pwd`).
     pub(crate) fn copy_cwd(&mut self) {
         let dir = self.cwd.display().to_string();
-        match arboard::Clipboard::new() {
-            Ok(mut cb) => {
-                let _ = cb.set_text(dir.clone());
-                self.set_status(format!("copied cwd: {dir}"));
-            }
-            Err(_) => self.set_status("clipboard unavailable"),
-        }
+        let said = format!("copied cwd: {dir}");
+        self.copy_saying(dir, said);
     }
 
     /// Take a pending OSC 52 clipboard-store request from any terminal pane.

@@ -885,6 +885,7 @@ mod swatch;
 mod swatchfit;
 #[cfg(test)]
 mod sweepshot_tests;
+mod sysclip;
 mod sysdials;
 mod tabcard;
 mod tabcmd;

@@ -80,7 +80,7 @@ impl CrewApp {
             }
             EditDone::Copy(text) => self.copy_text(text),
             EditDone::Paste => {
-                let text = crate::clipboard::system_text();
+                let text = crate::sysclip::text();
                 if let (Some(text), Some((v, cols, rows))) = (text, self.editing_view()) {
                     v.insert(&text, cols, rows);
                 }

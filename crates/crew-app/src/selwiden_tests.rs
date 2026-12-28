@@ -55,9 +55,11 @@ fn a_drag_after_a_double_click_widens_by_whole_words() {
     let mut app = setup(1);
     run(&mut app, 2, (1, 9));
     assert_eq!(app.pane_selection_text(0).as_deref(), Some("beta"));
+    assert_eq!(crate::sysclip::text().as_deref(), Some("beta"), "copied");
     move_to(&mut app, (1, 15));
     release(&mut app);
     assert_eq!(app.pane_selection_text(0).as_deref(), Some("beta gamma"));
+    assert_eq!(crate::sysclip::text().as_deref(), Some("beta gamma"));
 }
 
 #[test]

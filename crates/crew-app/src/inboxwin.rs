@@ -154,7 +154,7 @@ impl CrewApp {
                         Chord::Close => close = true,
                         Chord::Send => p.send_reply(),
                         Chord::Paste => {
-                            if let Some(t) = crate::clipboard::system_text() {
+                            if let Some(t) = crate::sysclip::text() {
                                 p.paste(&t);
                             }
                         }
