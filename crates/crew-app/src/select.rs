@@ -12,7 +12,9 @@ use crate::pane::PaneContent;
 /// distinguishes a selection drag from a plain click.
 #[derive(Clone, Copy)]
 pub(crate) struct Drag {
-    pane: usize,
+    pub(crate) pane: usize,
+    /// The same pane's lasting id: indexes shift when one closes or two swap.
+    pub(crate) uid: u32,
     /// The cell the press landed on. [`crate::selrun`] reads it: the presence
     /// of a drag is also the answer to "did that press find content, or the
     /// card's border?".
@@ -23,26 +25,33 @@ pub(crate) struct Drag {
     /// Armed by a double or triple click ([`crate::selrun`]): the word or
     /// line is already selected, so a move carries its far end and the
     /// model's selection type snaps both ends to whole words or lines.
-    widened: bool,
+    pub(crate) widened: bool,
     /// Whole lines (a triple click) rather than words. Terminals keep it in
     /// alacritty's selection type; the other panes read it here.
     line: bool,
     /// The cell the last move reached: a move within it changes nothing,
     /// and a widened drag on a transcript would rebuild its cells for it.
-    at: (u16, u16),
+    pub(crate) at: (u16, u16),
+    /// The last beat (ms): a scroll, or a tick inside the pane. 0 until a tick.
+    pub(crate) beat: u64,
+    /// The terminal's scroll offset the selection's end was last set at.
+    pub(crate) off: usize,
 }
 
 impl Drag {
     /// The drag a double/triple click leaves armed on pane `pane`.
-    pub(crate) fn widened(pane: usize, anchor: (u16, u16), line: bool) -> Self {
+    pub(crate) fn widened((pane, uid): (usize, u32), anchor: (u16, u16), line: bool) -> Self {
         Self {
             pane,
+            uid,
             anchor,
             moved: false,
             block: false,
             widened: true,
             line,
             at: anchor,
+            beat: 0,
+            off: 0,
         }
     }
 }
@@ -78,30 +87,28 @@ impl CrewApp {
             let block = self.mods.state().alt_key();
             self.drag = Some(Drag {
                 pane,
+                uid: self.panes[pane].uid,
                 anchor: (col, row),
                 moved: false,
                 block,
                 widened: false,
                 line: false,
                 at: (col, row),
+                beat: 0,
+                off: 0,
             });
         }
         focused
     }
 
-    /// On cursor move while a drag is armed: extend the selection to the current
-    /// cell. The selection only begins once the cursor leaves the anchor cell,
-    /// so a click that never moves stays a click (and toggles zoom, etc.).
-    pub(crate) fn selection_drag(&mut self) {
+    /// Carry the armed drag's selection to viewport `cell` of its pane. The
+    /// selection only begins here, once the pointer has left the anchor cell
+    /// ([`crate::dragscroll`] decides when), so a click that never moves
+    /// stays a click (and toggles zoom, etc.).
+    pub(crate) fn drag_extend(&mut self, (col, row): (u16, u16)) {
         let Some(drag) = self.drag else {
             return;
         };
-        let Some((pane, col, row)) = self.cursor_any_cell() else {
-            return;
-        };
-        if pane != drag.pane || (col, row) == drag.at {
-            return;
-        }
         let first = !drag.moved;
         let Some(p) = self.panes.get_mut(drag.pane) else {
             return;
@@ -140,6 +147,7 @@ impl CrewApp {
     /// text to the clipboard and report it. Returns true when this release was a
     /// drag-select (so the caller skips click/double-click handling).
     pub(crate) fn selection_release(&mut self) -> bool {
+        self.seat_drag();
         let Some(drag) = self.drag.take() else {
             return false;
         };
@@ -155,22 +163,6 @@ impl CrewApp {
             self.copy_text(text);
         }
         true
-    }
-
-    /// A wheel scroll moved the content under a transcript's widened drag:
-    /// its press cell no longer holds the word it took, so the drag ends
-    /// rather than widen from whatever scrolled under it.
-    pub(crate) fn drop_widened_grid_drag(&mut self) {
-        let grid = |d: &Drag| {
-            d.widened
-                && !matches!(
-                    self.panes.get(d.pane).map(|p| &p.content),
-                    Some(PaneContent::Terminal(_))
-                )
-        };
-        if self.drag.as_ref().is_some_and(grid) {
-            self.drag = None;
-        }
     }
 
     /// The selected text of pane `i`: from the terminal model for terminals, or

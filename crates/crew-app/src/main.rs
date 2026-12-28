@@ -362,6 +362,7 @@ mod docshot_tests;
 #[path = "docthemeshot_tests.rs"]
 mod docthemeshot_tests;
 mod docwin;
+mod dragscroll;
 mod dump;
 mod ease;
 #[cfg(test)]

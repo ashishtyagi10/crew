@@ -88,7 +88,7 @@ pub(crate) struct TermCore {
     /// Where the drag began, and its kind. Kept because a selection's sides
     /// depend on the drag's DIRECTION, which only the anchor can tell us, and
     /// `Selection` doesn't hand its anchor back. See `sel_update`.
-    sel_anchor: Option<(Point, SelectionType)>,
+    sel_anchor: Option<modelsel::Anchor>,
     /// The splitter that lifts graphics sequences out of the byte stream.
     graphics: crate::graphics::GraphicsScanner,
     /// Pictures placed since the app last collected them.

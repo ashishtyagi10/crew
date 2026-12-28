@@ -114,5 +114,10 @@ fn a_drag_after_a_double_click_never_carries_the_card() {
     app.card_drag_move();
     release(&mut app);
     assert_eq!(app.panes[0].uid, first, "the panes did not swap");
-    assert_eq!(app.pane_selection_text(0).as_deref(), Some("beta"));
+    // The words up to the pane's edge, where the drag left it (`dragscroll`).
+    assert_eq!(
+        app.pane_selection_text(0).as_deref(),
+        Some("beta gamma delta")
+    );
+    assert!(app.pane_selection_text(1).is_none(), "none of the other's");
 }
