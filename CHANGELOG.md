@@ -8,6 +8,38 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.48
+
+**Drag-select past the screen; smith answers your first question.**
+
+Selecting with the mouse:
+- Hold a selection drag above the first row or below the last row of a terminal and its history scrolls under the pointer, so you can select more than one screen. It scrolls about twenty rows a second at the edge and faster further out, until you let go or the history ends.
+- In every pane, a drag that slips off the edge keeps selecting: the end stays on the nearest character. Chats, viewers and other panes do not scroll yet.
+- In a terminal, scrolling the wheel during a drag now carries the end of the selection along.
+- The start of a terminal selection stays on its text when output arrives while you are still dragging. Before, each new line could shift it.
+- A drag stays with its pane when another pane closes or two swap places.
+
+Agents:
+- With an API key but no agent CLI, plugin agents or saved specialists, smith now answers by itself. Before, crew paid to route a plain question and then said "No specialists yet", and plans, reviews and commit messages ended the same way. Once a swarm has saved specialists they take over, and `@smith` is then treated as a plain message. If you already have agents, nothing changes here.
+- With only one agent to choose from, crew no longer makes a paid model call to pick one.
+- If crew is set to a provider whose key is missing, it now says so and points you to `/model`.
+- `crew exec` no longer prints a failed or stopped agent call as the answer with exit code 0. It now exits 1.
+
+Models:
+- Claude Opus 5.6 and Sonnet 5.6 are in the model list and take over from Opus 5.5 and Sonnet 5.5 as crew's defaults, at the same prices. On a Claude Code subscription, the agents in the pane now run Opus instead of Sonnet; providers billed by the token stay on their standard model.
+- Opus 5.6 needs an account with 30-day data retention. If yours has zero retention, pin `claude-opus-5-5`.
+- `/model` marks more models that are being shut down, among them `qwen-max`, `qwen-plus` and `qwen-flash` (March 1, 2027), `gpt-5.1`, `gpt-5.3-codex` and `gpt-5.4-nano` (April 1, 2027), and `gemini-4-argon` (replaced December 15). When the vendor names no replacement, crew does not guess one.
+- Alibaba takes no new accounts on crew's three default Qwen models from December 30, so the default DashScope list now ends on `qwen3.8-max`, which has no shutdown date. On a new account the first three are refused before it answers.
+- Two cost estimates are corrected: cache reads on Claude Fable 5.2 were counted at four times their price, and Gemini 3.8 Flash now uses the price that starts January 1, twice the introductory one.
+
+The crew daemon:
+- `crew daemon` now asks your login shell for its PATH before it starts serving, so the agent sessions it runs can find the tools you installed even when macOS starts it at login.
+- Started from inside a crew pane, it no longer passes that pane's identity on to what it runs.
+- On macOS and Linux, two daemons started at the same moment can no longer both take the same address, and crew's sockets can be opened only by your user.
+
+Under the hood:
+- More groundwork for panes that outlive the app: on macOS and Linux the daemon can now host terminals that keep running when the program watching them leaves. The app does not use this yet, so panes behave as before.
+
 ## 0.30.47
 
 **Autopilot's safety check reads commands as the shell does.**
