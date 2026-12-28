@@ -546,6 +546,7 @@ impl CrewApp {
         // A status, toast or find past its time, a caret blink or nav card due: one repaint each.
         let now = crate::anim::now_ms();
         any_changed |= crate::cursorblink::take_due(&mut self.panes, now) | self.nav_tip_due(now);
+        any_changed |= self.drag_tick(now); // a selection drag held past its pane
         if self.expire_status() | self.toasts.expire(now) | self.explorer_find_expire(now) {
             any_changed = true;
         }

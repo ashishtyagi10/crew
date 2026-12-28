@@ -27,7 +27,7 @@ impl TermCore {
         } else {
             SelectionType::Simple
         };
-        self.sel_anchor = Some((point, ty));
+        self.sel_anchor = Some((point, ty, self.screen_line()));
         self.term.selection = Some(Selection::new(ty, point, Side::Left));
     }
 
@@ -45,7 +45,7 @@ impl TermCore {
     /// Right) *after* any swap.
     pub(crate) fn sel_update(&mut self, col: u16, row: u16) {
         let point = self.viewport_point(col, row);
-        let Some((anchor, ty)) = self.sel_anchor else {
+        let Some((anchor, ty)) = self.anchor_now() else {
             return;
         };
         let (anchor_side, cursor_side) = if point < anchor {
@@ -56,6 +56,19 @@ impl TermCore {
         let mut sel = Selection::new(ty, anchor, anchor_side);
         sel.update(point, cursor_side);
         self.term.selection = Some(sel);
+    }
+
+    /// The anchor as a grid point NOW. Grid lines count from the live screen's
+    /// top, so every line printed since the press moved the anchored text one
+    /// up; alacritty rotates its own selection for that, but `sel_update`
+    /// builds a new one. Text since thrown away anchors at the oldest line
+    /// left, and a grid resized under the drag keeps the point inside it.
+    fn anchor_now(&self) -> Option<(Point, SelectionType)> {
+        let (p, ty, then) = self.sel_anchor?;
+        let grid = self.term.grid();
+        let printed = self.screen_line().saturating_sub(then) as i32;
+        let line = (p.line - printed).clamp(grid.topmost_line(), grid.bottommost_line());
+        Some((Point::new(line, p.column.min(grid.last_column())), ty))
     }
 
     /// Select the *word* under viewport cell (col, row) — a double-click, the
@@ -77,7 +90,7 @@ impl TermCore {
     /// and end are the same point, and the *type* does the widening.
     fn sel_at(&mut self, col: u16, row: u16, ty: SelectionType) {
         let point = self.viewport_point(col, row);
-        self.sel_anchor = Some((point, ty));
+        self.sel_anchor = Some((point, ty, self.screen_line()));
         let mut sel = Selection::new(ty, point, Side::Left);
         sel.update(point, Side::Right);
         self.term.selection = Some(sel);
@@ -93,3 +106,7 @@ impl TermCore {
         self.term.selection_to_string().filter(|s| !s.is_empty())
     }
 }
+
+#[cfg(test)]
+#[path = "modelsel_tests.rs"]
+mod tests;

@@ -80,6 +80,19 @@ impl CrewApp {
     /// (content cells only; the card's frame is excluded). The one pixel→cell
     /// mapping every pane click, hover and selection reads.
     pub(crate) fn cursor_rowcol(&self, i: usize) -> Option<(i32, i32)> {
+        let (x, y, cw, ch) = self.content_px(i)?;
+        let col = ((self.cursor.0 - x) / cw).floor() as i32;
+        let row = ((self.cursor.1 - y) / ch).floor() as i32;
+        if col < 0 || row < 0 {
+            return None;
+        }
+        Some((row, col))
+    }
+
+    /// Where pane `i`'s first content cell is drawn and how big its cells
+    /// are, `(x, y, cell_w, cell_h)` in window px; `None` while it is off
+    /// screen. One answer for a click and for a drag that left the pane.
+    pub(crate) fn content_px(&self, i: usize) -> Option<(f32, f32, f32, f32)> {
         let (cw, ch, _sw, _sh, _scale) = self.frame_geometry()?;
         let rect = self
             .pane_hit_rects()
@@ -94,13 +107,7 @@ impl CrewApp {
         let p = self.panes.get(i)?;
         let own = crate::panefont::cell(p, cw, ch);
         let (x, y) = crate::panefit::content_origin(rect, &p.content, (cw, ch), own);
-        let (cw, ch) = own;
-        let col = ((self.cursor.0 - x) / cw).floor() as i32;
-        let row = ((self.cursor.1 - y) / ch).floor() as i32;
-        if col < 0 || row < 0 {
-            return None;
-        }
-        Some((row, col))
+        Some((x, y, own.0, own.1))
     }
 }
 

@@ -87,7 +87,7 @@ impl TermCore {
         let mut sel = Selection::new(ty, a, first);
         sel.update(b, last);
         self.term.selection = Some(sel);
-        self.sel_anchor = Some((a, ty));
+        self.sel_anchor = Some((a, ty, self.screen_line()));
     }
 }
 

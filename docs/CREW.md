@@ -733,6 +733,13 @@ and drag: the selection grows by whole words (lines) either way. It works on
 any pane kind: the transcript in an agent pane selects by word exactly as a
 shell does.
 
+**Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
+stays on the nearest character the pane has. In a terminal, hold it above the first
+row or below the last and the scrollback scrolls under it, taking the lines along —
+twenty rows a second at the edge, faster the further out — until the buffer ends
+or you let go. The wheel works under a held drag too. Other panes keep to what is
+on screen.
+
 A terminal program that turns on mouse reporting (DECSET 1000, 1002 or
 1003; SGR-encoded under 1006, legacy X10 otherwise) gets the click instead:
 left, middle and right presses and their releases, with Alt and Ctrl bits,

@@ -78,7 +78,9 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
 3. ~~Secure-input badge on the pane (Ghostty)~~ round 11 (a word, `secure`). Off switch not built (if anyone asks). S.
 4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
-5. Per-pane font zoom (iTerm2, kitty). M–L.
+5. ~~Per-pane font zoom~~ already shipped for terminals (`/font pane <n>`, `panefont.rs`; found round 20). Left: other pane kinds, and it is not kept across a restart. M.
+6. ~~Drag-select past the edge scrolls~~ round 20 (terminals). Left: transcripts, viewers and the inbox select by SCREEN cell (`gridsel::CellSel`), so a drag there cannot scroll until the anchor is a content line. M.
+7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S.
 
 ### crew (terminal)
 1. Pane server 3b-ii (user's ask): `docs/plan/pane-server.md`, with notes. M.
@@ -134,6 +136,18 @@ in `discover::roster_with` when a provider resolves and nobody else is there; sa
 and CLIs still outrank it, and it is never written to the store. An election with one candidate stops
 asking a model whom to pick. Measured by the built binary on a loopback stub (exit code, calls, roster
 event), one live question, tests + mutants. Rows: the card's key advice goes; nothing is added.
+
+**Round 20 (ui): a selection drag that reaches past the pane.** Checked against every other
+terminal: in crew a drag stops at the last cell it saw inside the pane, so text longer than the
+screen cannot be selected by mouse, and a drag that slips off an edge comes up short. Now a held
+drag keeps going: the end follows the pointer, held to the pane's nearest cell; above the first row
+or below the last a TERMINAL scrolls, one row per 50 ms at the edge and one more per row further
+out (cap 10), and the wheel under a held drag carries the end along. `dragscroll.rs`, one call in the
+poll tick; nothing runs without a held drag and nothing repaints once the buffer's end is reached.
+Behind it, an older fault: crew kept the anchor as a grid line that output moves, so a line printed
+mid-drag shifted the start; it is kept with the absolute line count now. Transcripts and viewers
+select by screen cell, so they get the clamp, not the scroll (queued). Measured on real `/bin/sh`
+panes: lines copied by a drag from an 8-row pane, before → after. Rows on screen: none.
 
 ## Log
 
