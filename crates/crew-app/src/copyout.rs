@@ -87,8 +87,8 @@ impl CrewApp {
         Ok((note, got.text))
     }
 
-    /// The chord. `put` is the clipboard (a parameter so tests never touch
-    /// the real one); it says whether the text was taken.
+    /// The chord. `put` is the clipboard (a parameter so tests can record
+    /// each copy or refuse it); it says whether the text was taken.
     pub(crate) fn copy_command_output_to(&mut self, put: &mut dyn FnMut(String) -> bool) {
         match self.command_output() {
             Err(why) => self.set_status(why),
@@ -104,12 +104,10 @@ impl CrewApp {
 
     /// [`Self::copy_command_output_to`] on the system clipboard.
     pub(crate) fn copy_command_output(&mut self) {
-        self.copy_command_output_to(&mut |text| {
-            arboard::Clipboard::new().is_ok_and(|mut cb| cb.set_text(text).is_ok())
-        });
+        self.copy_command_output_to(&mut crate::sysclip::put);
     }
 }
 
 #[cfg(all(test, unix))]
 #[path = "copyout_tests.rs"]
-mod tests;
+pub(crate) mod tests;

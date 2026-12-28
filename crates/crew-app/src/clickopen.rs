@@ -153,13 +153,7 @@ impl CrewApp {
             return false;
         };
         let lines = code.lines().count();
-        if let Ok(mut cb) = arboard::Clipboard::new() {
-            let _ = cb.set_text(code.clone());
-        }
-        self.set_status(format!(
-            "copied {lines} line{}",
-            if lines == 1 { "" } else { "s" }
-        ));
+        self.copy_saying(code, crate::wording::copied(lines, ""));
         true
     }
 

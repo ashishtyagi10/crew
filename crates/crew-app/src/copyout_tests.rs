@@ -26,7 +26,7 @@ fn status(app: &CrewApp) -> String {
 /// all in one read, as a pty hands over a command that is quick. The poll's
 /// span (`started` at the first output row, as `poll` does) rides along so
 /// Cmd+Opt+Up has somewhere to land.
-fn ran(app: &mut CrewApp, line: &str, out: &str) {
+pub(crate) fn ran(app: &mut CrewApp, line: &str, out: &str) {
     let crate::pane::PaneContent::Terminal(t) = &mut app.panes[0].content else {
         unreachable!()
     };

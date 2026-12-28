@@ -165,7 +165,7 @@ impl CrewApp {
                 false => self.paste(),
             };
         }
-        let text = crate::clipboard::system_text().unwrap_or_default();
+        let text = crate::sysclip::text().unwrap_or_default();
         self.term_find_text(&text.replace(['\n', '\r'], ""));
     }
 }

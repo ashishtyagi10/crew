@@ -184,9 +184,7 @@ impl CrewApp {
     /// Copy `text` to the system clipboard and flash a status line.
     pub(crate) fn copy_text(&mut self, text: String) {
         let n = text.chars().count();
-        if let Ok(mut cb) = arboard::Clipboard::new() {
-            let _ = cb.set_text(text);
-            self.set_status(format!("copied {}", crate::wording::count(n, "char")));
-        }
+        let said = format!("copied {}", crate::wording::count(n, "char"));
+        self.copy_saying(text, said);
     }
 }

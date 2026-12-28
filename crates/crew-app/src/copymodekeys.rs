@@ -118,13 +118,11 @@ impl CrewApp {
 
     /// `y` onto the system clipboard.
     fn copy_mode_yank(&mut self) {
-        self.copy_mode_yank_to(&mut |text| {
-            arboard::Clipboard::new().is_ok_and(|mut cb| cb.set_text(text).is_ok())
-        });
+        self.copy_mode_yank_to(&mut crate::sysclip::put);
     }
 
     /// `y`: the selection goes to `put` (the clipboard; a parameter so tests
-    /// never touch the real one), the status says how much, and copy mode
+    /// can record or refuse it), the status says how much, and copy mode
     /// ends. With nothing selected it says so and stays, since leaving would
     /// throw away a caret the user just walked to.
     pub(crate) fn copy_mode_yank_to(&mut self, put: &mut dyn FnMut(String) -> bool) {

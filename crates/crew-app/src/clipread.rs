@@ -64,11 +64,9 @@ impl CrewApp {
     /// Each tick: honour OSC 52 copies, and answer (or refuse) reads.
     pub(crate) fn serve_pane_clipboard(&mut self) {
         if let Some(text) = self.take_pane_clipboard() {
-            if let Ok(mut cb) = arboard::Clipboard::new() {
-                let _ = cb.set_text(text);
-            }
+            crate::sysclip::put(text);
         }
-        self.serve_clipboard_asks(&mut crate::clipboard::system_text, Instant::now());
+        self.serve_clipboard_asks(&mut crate::sysclip::text, Instant::now());
     }
 
     /// Take every terminal pane's pending read and answer the ones the gate

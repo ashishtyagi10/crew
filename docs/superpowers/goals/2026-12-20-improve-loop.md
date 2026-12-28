@@ -132,6 +132,15 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Rounds 1–21's notes are in `## Archive` at the bottom.)
 
+**Round 24 (ui 8): one door to the clipboard, and the tests get their own.** Eleven places open the system
+clipboard themselves, so every test that drags, double-clicks or copies overwrites whatever the user had
+copied, once per gate, and a test that pastes would read it. `sysclip.rs` becomes the only file that
+names `arboard`: `text`, `put`, `image`; under `cfg(test)` they answer from a slot on the test's own
+thread, so a test can also assert WHAT was copied. Behind it, visible: six of the eight copies that report
+ignore the clipboard's answer and say "copied" when it refused; all of them now ask. Measured without touching
+the clipboard: macOS counts its changes (`NSPasteboard.changeCount`), read before and after a full gate.
+Rows on screen: none. (ui 7, Shift+click, was designed first and is its own round: see the queue.)
+
 **Round 23 (smith): `crew exec` fails when the model died in the middle.** Live, 3 of 3: smith edits a
 file, the provider refuses the next call (rate limit), and the run prints "Now let me run the tests: /
 stopped — the model's next reply failed …" on stdout with exit 0, so a script takes an untested edit for

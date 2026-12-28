@@ -180,7 +180,7 @@ impl CrewApp {
         if paste {
             // The clipboard is read HERE rather than in the match above: it
             // is a system call, and the pane is borrowed there.
-            let text = crate::clipboard::system_text();
+            let text = crate::sysclip::text();
             let d = &mut self.docs[i];
             if let Some(text) = text {
                 let (cols, rows) = (d.grid.cols, d.grid.rows);
