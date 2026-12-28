@@ -153,7 +153,22 @@ Cline, Grok Build, Ghostty, WezTerm, Kitty, Warp, zellij — and say in the
 changelog line which tool the idea came from.
 
 
-## What is current (refreshed 2026-10-20 — re-read the sources, this rots)
+## What is current (refreshed 2026-12-28 — re-read the sources, this rots)
+
+**Refresh 2026-12-28** (vendor pages read by two Sonnet agents; improve-loop round 18). Where it
+disagrees with a paragraph below, this one wins. The tools' changelogs were not swept.
+Alibaba: `qwen-max`, `qwen-plus` (and `-latest`), `qwen-flash`, `qwen3-coder-flash` retire
+2027-03-01 in every region, new accounts refused from 2026-12-30, no replacement named;
+`qwen3-max` and `qwen3-coder-plus` retired 2026-10-10; `qwen4-max`, `qwen3.8-max`,
+`qwen3.8-flash` have no date. Google: `gemini-4-argon` was replaced by `gemini-4-carbon`
+($4/$20, cached $0.20) on 2026-12-15 (routed for old projects, refused to new ones);
+`gemini-4-neon` $3/$15, `gemini-4-hydrogen` and `gemini-helium` (GA 2026-12-18) $1.50/$7.50;
+`gemini-3.8-flash` is $1.50/$7.50, cached $0.15, from 2027-01-01; from 2027-01-12 a Gemini 4 cache
+write costs 1.25x input. OpenAI: `gpt-6.3-astra` (2026-12-11) and `gpt-6.2-astra` $8/$40, `gpt-6.2-sol`
+$2/$10, `gpt-6.1-terra` $1/$5; the 6.1, 6.2 pages send tool calls to the Responses API, which
+crew does not speak (no live check); `gpt-5.1`, `gpt-5.3-codex`, `gpt-5.4-nano` go 2027-04-01;
+`gpt-5.5` has no date. DeepSeek: crew holds the peak prices, off-peak is half. Anthropic: nothing
+newer than Opus / Sonnet 5.6; a Fable 5.2 cache read is $0.20; `claude-opus-4-5` goes 2027-01-22.
 
 **Refresh 2026-11-22** (vendor pages read by an agent; night-loop charter R4).
 Anthropic: `claude-fable-5-2` ($8/$40, released 2026-11-09) and limited-access
@@ -202,7 +217,7 @@ auto-route to 3.8 / 3.6. Qwen (DashScope intl): `qwen3.8-max` ($2/$6, 1M) /
 `qwen3.8-max-0902`, `qwen3.7-plus` (there is no 3.8-plus), `qwen3.8-flash`
 ($0.15/$0.47, 1M), `qwen-flash` for one-line Cheap calls; `qwen-max` is 32K;
 `qwen-turbo` was decommissioned 2026-10-10 (live call 2026-10-20: HTTP 429 on
-every try; dropped from crew's chain) and `qwen3-max` on 2026-09-08. DeepSeek: `deepseek-flash`
+every try; dropped from crew's chain) and `qwen3-max` the same day. DeepSeek: `deepseek-flash`
 (now V4.1-Flash-1017, since 2026-10-17; off-peak half price) and
 `deepseek-v4-pro`. NVIDIA: `nemotron-3.5-lightning` as the free executor (no
 newer Nemotron found — unverified).

@@ -66,6 +66,7 @@ fn model_sunset_shot() {
     for (q, name) in [
         ("/model gpt", "model-sunset-gpt"),
         ("/model gemini", "model-sunset-gemini"),
+        ("/model qwen", "model-sunset-qwen"),
     ] {
         let prep = |app: &mut crate::app::CrewApp| {
             app.input.focused = true;

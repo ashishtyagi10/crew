@@ -81,7 +81,7 @@ pub(super) const MODELS: &[ModelInfo] = &[
     // Google — rates from `pricing::RATES`; 2.5 Flash's left to enrichment.
     // 2.5 is limited to projects that already used it (2026-09-18).
     m("Gemini 4 Argon", "gemini-4-argon", None, Vendor::Google, Some((4 * M, 20 * M)), false, 1_048_576),
-    m("Gemini 3.8 Flash", "gemini-3.8-flash", Some("google/gemini-3.8-flash"), Vendor::Google, Some((750_000, 3_750_000)), false, 1_048_576),
+    m("Gemini 3.8 Flash", "gemini-3.8-flash", Some("google/gemini-3.8-flash"), Vendor::Google, Some((1_500_000, 7_500_000)), false, 1_048_576),
     m("Gemini 3.1 Pro Preview", "gemini-3.1-pro-preview", Some("google/gemini-3.1-pro-preview"), Vendor::Google, Some((2 * M, 12 * M)), false, 1_048_576),
     m("Gemini 2.5 Pro", "gemini-2.5-pro", Some("google/gemini-2.5-pro"), Vendor::Google, Some((1_250_000, 10 * M)), false, 1_048_576),
     m("Gemini 2.5 Flash", "gemini-2.5-flash", Some("google/gemini-2.5-flash"), Vendor::Google, None, false, 0),

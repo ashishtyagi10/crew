@@ -90,7 +90,7 @@ fn todays_default_models_bill_at_their_own_rates() {
         ("qwen3.8-max-0902", (2_000_000, 6_000_000)),
         ("gpt-5.5", (5_000_000, 30_000_000)),
         ("gpt-5", (1_250_000, 10_000_000)),
-        ("gemini-3.8-flash", (750_000, 3_750_000)),
+        ("gemini-3.8-flash", (1_500_000, 7_500_000)),
         ("google/gemini-3.1-pro-preview", (2_000_000, 12_000_000)),
         ("deepseek-flash", (300_000, 1_200_000)),
     ] {
@@ -143,6 +143,8 @@ fn current_claude_models_bill_at_their_own_rates() {
     );
     // 100 × $10 + 900 × $0.25 + 10 × $50 per M.
     assert_eq!(cached_reply_cost("claude-fable-5-1"), 1_000 + 225 + 500);
+    // 100 × $8 + 900 × $0.20 + 10 × $40 per M.
+    assert_eq!(cached_reply_cost("claude-fable-5-2"), 800 + 180 + 400);
 }
 
 /// OpenRouter spells the version with a dot; the same model costs the same.
@@ -153,6 +155,7 @@ fn openrouter_aliases_bill_like_the_native_slug() {
         ("claude-sonnet-5-6", "anthropic/claude-sonnet-5.6"),
         ("claude-opus-5-5", "anthropic/claude-opus-5.5"),
         ("claude-sonnet-5-5", "anthropic/claude-sonnet-5.5"),
+        ("claude-fable-5-2", "anthropic/claude-fable-5.2"),
         ("claude-fable-5-1", "anthropic/claude-fable-5.1"),
         ("claude-haiku-5-5", "anthropic/claude-haiku-5.5"),
     ] {

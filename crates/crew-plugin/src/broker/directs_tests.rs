@@ -43,9 +43,10 @@ fn openai_keeps_a_rung_past_the_gpt_4_1_shutdown() {
     assert!(c[after..].contains(&"gpt-6-luna"), "{c:?}");
 }
 
-/// No chain names a model its vendor has retired or set a shutdown date for
-/// within a month (each vendor's deprecations page, read 2026-11-22): a rung
-/// that 404s costs a failed call before the next one answers.
+/// No chain names a model on this list, retired or re-routed by its vendor
+/// (deprecations pages, read 2026-11-22): a rung that 404s costs a failed
+/// call before the next one answers. The list is kept by hand; a dated rung
+/// still in a chain (gpt-4.1, the qwen aliases) joins it when it goes.
 #[test]
 fn no_chain_names_a_retiring_model() {
     const RETIRING: &[&str] = &[
@@ -75,7 +76,7 @@ fn deepseek_no_longer_names_its_retired_models() {
 /// The DashScope chain answers to the same rule as the `DIRECT` rows
 /// (`chains_are_native_catalog_slugs`): every slug a native Alibaba row. It
 /// still leads with qwen-max: qwen3.8-max thinks first and answers a plain
-/// question about twice as late, so it is catalogued, not the default.
+/// question about twice as late, so it is the last rung, not the head.
 #[test]
 fn dashscope_chain_is_catalogued_and_leads_with_qwen_max() {
     let c = crate::broker::discover::DEFAULT_DASHSCOPE_CHAIN;
@@ -88,5 +89,26 @@ fn dashscope_chain_is_catalogued_and_leads_with_qwen_max() {
             .iter()
             .any(|m| m.vendor == crew_hive::catalog::Vendor::Alibaba && m.slug == *slug && !m.free);
         assert!(known, "{slug} is not a native Alibaba catalog slug");
+    }
+}
+
+/// Every default chain keeps a rung its vendor has not dated (vendor pages
+/// read 2026-12-28): Alibaba dates qwen-max, qwen-plus and qwen-flash for
+/// 2027-03-01 and refuses a new account all three, so a chain of only those
+/// left a new DashScope key nothing that answers.
+#[test]
+fn every_chain_has_a_rung_with_no_shutdown_date() {
+    use crew_hive::catalog::sunset::{days_from_civil, sunset};
+    let day = days_from_civil(2026, 12, 28);
+    let dashscope = (
+        "dashscope",
+        crate::broker::discover::DEFAULT_DASHSCOPE_CHAIN,
+    );
+    for (name, c) in DIRECT.iter().map(|d| (d.name, d.chain)).chain([dashscope]) {
+        let last = c.last().expect("a chain has a rung");
+        assert!(
+            sunset(last, day).is_none(),
+            "{name} ends on {last}, which has a date"
+        );
     }
 }

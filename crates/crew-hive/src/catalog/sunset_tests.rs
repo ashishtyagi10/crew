@@ -94,6 +94,55 @@ fn a_rerouted_model_is_replaced_not_retired() {
     );
 }
 
+/// Alibaba's page dates these and names no replacement (read 2026-12-28), so
+/// the line stops at the date: no dangling dash, no guess.
+#[test]
+fn a_model_with_no_named_replacement_says_only_its_date() {
+    let t = day(2026, 12, 28);
+    for id in [
+        "qwen-max",
+        "qwen-plus",
+        "qwen-plus-latest",
+        "qwen-plus-2025-12-01",
+        "qwen-flash",
+        "qwen3-coder-flash",
+    ] {
+        let n = sunset(id, t).unwrap();
+        assert_eq!(n.badge(), "retires Mar 1", "{id}");
+        assert_eq!(n.line(id), format!("{id} retires Mar 1"));
+        assert!(!n.soon(), "{id}: nine weeks out is the picker's news only");
+    }
+    let gone = sunset("qwen3-coder-plus", t).unwrap();
+    assert_eq!(gone.badge(), "retired");
+    assert_eq!(
+        gone.line("qwen3-coder-plus"),
+        "qwen3-coder-plus retired Oct 10"
+    );
+    assert_eq!(
+        sunset("gemini-4-argon", t).unwrap().line("gemini-4-argon"),
+        "gemini-4-argon was replaced Dec 15 \u{2014} gemini-4-carbon next"
+    );
+    assert_eq!(sunset("gpt-5.1", t).unwrap().next, "gpt-6.2-sol");
+}
+
+/// What crew leans on past those dates has none.
+#[test]
+fn the_models_that_outlive_them_are_not_dated() {
+    let t = day(2026, 12, 28);
+    for id in [
+        "qwen3.8-max",
+        "qwen3.8-flash",
+        "qwen4-max",
+        "qwen3.7-max",
+        "gemini-4-carbon",
+        "gemini-3.8-flash",
+        "gpt-5.5",
+        "claude-fable-5-2",
+    ] {
+        assert_eq!(sunset(id, t), None, "{id}");
+    }
+}
+
 #[test]
 fn today_is_after_this_table_was_written() {
     assert!(today() >= day(2026, 11, 24));
