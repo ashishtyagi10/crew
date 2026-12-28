@@ -6,6 +6,7 @@ mod contrast;
 mod cursor;
 mod graphics;
 mod graphicscmd;
+mod gridfloor;
 mod listener;
 mod markpos;
 mod model;

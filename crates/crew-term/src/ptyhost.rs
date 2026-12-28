@@ -89,7 +89,7 @@ impl HostedPane {
         pty.keep_output();
         Self {
             pty,
-            size,
+            size: size.floored(),
             clients: Vec::new(),
             next: 0,
             cap: QUEUE_CAP,
@@ -155,6 +155,7 @@ impl HostedPane {
 
     /// Resize the pane, and each client at this point of its stream.
     pub fn resize(&mut self, size: GridSize) {
+        let size = size.floored();
         if size == self.size {
             return;
         }

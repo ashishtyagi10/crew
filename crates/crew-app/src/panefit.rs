@@ -18,8 +18,12 @@ pub fn relayout_one(pane: &mut Pane, rect: Rect, cell_w: f32, cell_h: f32) {
     let inner = crate::layout::card_inner_cells(rect.w, rect.h, cell_w, cell_h);
     let (cols, rows) = crate::panefont::fit(pane, inner, (cell_w, cell_h), (pw, ph));
     let cols = cols.saturating_sub(content_inset(&pane.content)).max(1);
-    if cols != pane.grid.cols || rows != pane.grid.rows {
-        let new_grid = GridSize { cols, rows };
+    let new_grid = match &pane.content {
+        // What its core will hold, or clicks would be measured in another grid.
+        PaneContent::Terminal(_) => GridSize { cols, rows }.floored(),
+        _ => GridSize { cols, rows },
+    };
+    if new_grid != pane.grid {
         if let PaneContent::Terminal(t) = &mut pane.content {
             t.pty.resize(new_grid);
             // The grid reflowed: an open find bar's coordinates went with it.

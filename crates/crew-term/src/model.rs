@@ -48,9 +48,9 @@ pub trait TermModel {
 
 // alacritty_terminal needs a Dimensions impl describing the viewport.
 #[derive(Clone, Copy)]
-struct Dims {
-    cols: usize,
-    rows: usize,
+pub(crate) struct Dims {
+    pub(crate) cols: usize,
+    pub(crate) rows: usize,
 }
 
 impl Dimensions for Dims {
@@ -114,10 +114,7 @@ pub(crate) struct TermCore {
 
 impl TermCore {
     pub(crate) fn new(size: GridSize) -> Self {
-        let dims = Dims {
-            cols: size.cols as usize,
-            rows: size.rows as usize,
-        };
+        let dims = size.dims();
         let events = TermEvents::default();
         // A cursor nobody styled stays steady (crew's look before blink came, and an idle
         // prompt then costs no frames); a program asks to blink with 1/3/5 or `?12h`.
@@ -263,11 +260,7 @@ impl TermCore {
     }
 
     pub(crate) fn resize(&mut self, size: GridSize) {
-        let dims = Dims {
-            cols: size.cols as usize,
-            rows: size.rows as usize,
-        };
-        self.resize_marking(dims);
+        self.resize_marking(size.dims());
         self.publish_size();
     }
 
