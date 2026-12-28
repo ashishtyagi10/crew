@@ -330,8 +330,9 @@ One branch each, merged untagged.
      - Panes start through `hydrated_env()` (hazard 4).
      - Only `PaneHandle::close` ends a pane, so the registry must close what
        it drops. A pane whose program ended stays until then.
-     - Keys are not capped (as a paste in the app is not today): a program
-       that never reads holds what was typed in the server's memory. The
+     - What a client sends is not capped, keys or resizes (nor is a paste in
+       the app today): a program that never reads holds what was typed in
+       the server's memory. The
        size owner is not enforced: any client's `Resize` applies.
 4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
    attach stream. The GUI core's replies are discarded, and side-channels
@@ -371,6 +372,11 @@ One branch each, merged untagged.
   - It never re-runs anything else.
 
 ### Wire protocol
+
+**Changed 2026-12-28 (step 3b-i, for the user to confirm before step 4):** one
+stream per PANE, frames `[kind u8][length u32][payload]` with no uid. The text
+below is the first design, one stream per GUI; its hello, backpressure and size
+owner still stand.
 
 The existing daemon IPC is one JSON line per connection. Terminal traffic needs
 a **long-lived stream per attached GUI**, so add a second listener on the same

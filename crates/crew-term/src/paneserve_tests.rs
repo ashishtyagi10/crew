@@ -95,7 +95,7 @@ impl Remote {
 #[test]
 fn a_pane_is_left_and_rejoined_over_a_socket() {
     let p = host(
-        "echo first:$$.; read a; echo alone:$$.; sleep 0.3; echo later.; read b; \
+        "echo first:$$.; read a; echo alone:$$.; sleep 2; echo later.; read b; \
          echo size:$(stty size | tr ' ' x).; read c",
         1 << 20,
     );

@@ -73,9 +73,9 @@ impl PaneHandle {
         Ok(Self(tx))
     }
 
-    /// A new client; `None` once the pane is closed. `gone` runs on the
-    /// pane's thread when the client's place ends: one stuck in a write is
-    /// not in [`next`](Self::next) to hear that the pane closed.
+    /// A new client; `None` once the pane is closed. `gone` runs once,
+    /// when the client's place ends (or was never given): one stuck in a
+    /// write is not in [`next`](Self::next) to hear that the pane closed.
     pub fn attach(&self, gone: impl FnOnce() + Send + 'static) -> Option<Attached> {
         self.ask(|to| Msg::Attach(Hangup(Some(Box::new(gone))), to))
     }
