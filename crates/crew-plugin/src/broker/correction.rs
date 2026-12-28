@@ -120,7 +120,7 @@ pub(crate) fn said(
 }
 
 /// The `ruled out:` lines of a summary, label and bullet taken off; a line
-/// that says there is nothing (`none`) is not one.
+/// that says there is nothing (`none`, `(none)`) is not one.
 pub(crate) fn ruled_lines(summary: &str) -> Vec<String> {
     summary
         .lines()
@@ -130,7 +130,7 @@ pub(crate) fn ruled_lines(summary: &str) -> Vec<String> {
             head.eq_ignore_ascii_case("ruled out:")
                 .then(|| l[10..].trim().trim_end_matches('.'))
         })
-        .filter(|w| !matches!(w.to_ascii_lowercase().as_str(), "" | "none" | "nothing"))
+        .filter(|w| !crate::broker::saysnothing::says_nothing(w))
         .map(str::to_string)
         .collect()
 }

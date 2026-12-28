@@ -29,7 +29,7 @@ fn a_line_inside_a_fence_is_a_quoted_example_not_a_caveat() {
 
 #[test]
 fn a_line_that_says_nothing_is_dropped_unreported() {
-    for body in ["", " nothing", "None.", "N/A"] {
+    for body in ["", " nothing", "None.", "N/A", "(none)"] {
         let (kept, said) = unsure(&format!("Done.\nUnsure:{body}"));
         assert_eq!((kept.as_str(), said), ("Done.", None), "{body:?}");
     }

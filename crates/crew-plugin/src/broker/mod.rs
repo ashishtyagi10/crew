@@ -118,6 +118,7 @@ mod ruledpropose;
 mod run;
 mod rundigest;
 mod runfit;
+mod saysnothing;
 mod selfcheck;
 mod selfrepair;
 mod session;

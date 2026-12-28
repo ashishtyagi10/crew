@@ -62,8 +62,7 @@ pub(crate) fn split_unsure(answer: &str) -> (String, Option<String>) {
         .copied()
         .collect();
     let kept = rest.join("\n").trim_end().to_string();
-    let bare = said.trim_end_matches('.').to_ascii_lowercase();
-    match matches!(bare.as_str(), "" | "nothing" | "none" | "n/a") {
+    match super::saysnothing::says_nothing(said) {
         true => (kept, None),
         false => (kept, Some(said.to_string())),
     }

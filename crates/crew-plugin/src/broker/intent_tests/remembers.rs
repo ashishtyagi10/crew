@@ -30,6 +30,8 @@ fn the_remember_line_is_parsed_and_a_hedge_is_not_a_note() {
     let reply = "SHAPE: reply\nREMEMBER: talk like Agent Smith.";
     assert_eq!(h(reply).as_deref(), Some("talk like Agent Smith"));
     assert_eq!(h("SHAPE: reply\nREMEMBER: none"), None);
+    let kept = h("SHAPE: reply\nREMEMBER: (no emojis)");
+    assert_eq!(kept.as_deref(), Some("(no emojis)"), "kept as written");
     assert_eq!(h("SHAPE: reply"), None);
 }
 
@@ -74,4 +76,24 @@ fn a_led_preference_is_kept_by_its_opening() {
     assert_eq!(notes(), "- from now on answer in one paragraph\n");
     let text = said.lock().unwrap().join("\n");
     assert!(text.contains("remembered for every task"), "{text}");
+}
+
+/// Live on a free router model, for a plain feature request: both lines
+/// filled in to say there is nothing to put in them.
+#[test]
+fn a_router_that_fills_both_lines_in_with_none_leaves_no_memory() {
+    let _g = testenv::mock_with_specialists("ok\n@done", testenv::TRIO);
+    seed_repo();
+    let mut session = Session::new();
+    let (said, mut emit) = collect();
+    let call = |_: &str| Ok("SHAPE: reply\nCORRECTS: (none)\nREMEMBER: (none)".to_string());
+    let tick = crate::broker::tick::noop_tick_emit();
+    let task = "add a field to src/gen.rs";
+    route_with(task, Some(&call), &mut session, &tick, &mut emit).unwrap();
+    assert_eq!(notes(), "");
+    let text = said.lock().unwrap().join("\n");
+    assert!(!text.contains("remembered for every task"), "{text}");
+    assert!(!text.contains("correction noted"), "{text}");
+    let recall = crate::broker::recall::lock(&session.recall);
+    assert_eq!(recall.proposed(), None);
 }
