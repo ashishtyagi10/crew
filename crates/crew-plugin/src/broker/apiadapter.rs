@@ -170,8 +170,8 @@ impl Adapter for ApiAdapter {
 /// specific model per agent name (the `/model` construct). Adapters whose
 /// runtime fails to start are skipped rather than aborting the roster.
 ///
-/// There is no inbuilt roster any more: a fresh project has no specialists
-/// until a run invents some. See the design doc.
+/// A fresh project has none until a run invents some; smith answers until
+/// then (`houseagent`).
 pub fn specialist_agents(
     provider: Arc<dyn Provider>,
     model: &str,

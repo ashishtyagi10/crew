@@ -406,21 +406,23 @@ fn picked(store: &crate::credentials::Store) -> Option<ProviderKind> {
 /// adapters having existed all along with no caller.
 ///
 /// Manifests come before built-ins so an explicit local declaration wins the
-/// name. The mock roster stays free of both so end-to-end tests are
+/// name. A provider with nobody on it gets smith ([`super::houseagent`]). The mock roster stays free of both so end-to-end tests are
 /// deterministic on any machine.
 pub(crate) fn roster_with(
     overrides: &std::collections::HashMap<String, String>,
 ) -> Vec<Box<dyn Adapter>> {
     let store = crate::credentials::load();
-    let mut agents = match provider_and_model_with(&store, roster_tier(picked(&store))) {
-        Some((provider, model)) => specialist_agents(provider, &model, overrides),
+    let served = provider_and_model_with(&store, roster_tier(picked(&store)));
+    let mut agents = match &served {
+        Some((provider, model)) => specialist_agents(provider.clone(), model, overrides),
         None => Vec::new(),
     };
-    // The mock roster stays plugin- and CLI-free so end-to-end tests are
-    // deterministic on any machine.
     if !matches!(picked(&store), Some(ProviderKind::Mock)) {
         super::plugins::append(&mut agents);
         super::agents::append_installed(&mut agents);
+    }
+    if let Some(served) = served {
+        super::houseagent::fill(&mut agents, served, overrides);
     }
     agents
 }

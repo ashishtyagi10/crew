@@ -54,7 +54,8 @@ pub(super) fn announce(
         })
         .collect();
     for info in crate::broker::Registry::discover().infos() {
-        if !agents.iter().any(|a| a.name == info.name) {
+        let known = agents.iter().any(|a| a.name == info.name);
+        if !known && !crate::broker::houseagent::stands_in(&info) {
             agents.push(info);
         }
     }

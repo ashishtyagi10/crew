@@ -2,8 +2,8 @@
 //! feeding it JSON commands and parsing the events it streams back. Agent
 //! replies are made deterministic (no network) via `CREW_BROKER_MOCK_REPLY`;
 //! `write_fake` still builds fake CLI agents on `PATH` for tests of that path.
-//! There is no inbuilt agent roster (see `broker::apiadapter::specialist_agents`
-//! doc): the agents a run can address come from the project-local specialist
+//! Smith is the only inbuilt agent, and only on an empty roster (see
+//! `broker::houseagent`): the other agents a run can address come from the project-local specialist
 //! store (`broker::specialists`), so `run_broker` points `CREW_PROJECT_DIR` at
 //! a fresh, per-test directory — the seam `broker::specialists::base_dir`
 //! already exposes for exactly this. Without it every e2e process shares the

@@ -10,8 +10,8 @@ use common::{messages, run_broker, seed_specialists, unique_dir, PluginEvent};
 // `@`-addressed so they route to the relay (these pin the task-pool machinery
 // and relay-leg `task:<id>` meta tagging; a plain message is now the default
 // swarm, whose replies aren't relay legs). `planner` must be seeded into each
-// test's isolated store first — see `seed_specialists` (there is no inbuilt
-// roster).
+// test's isolated store first — see `seed_specialists` (smith is the only
+// inbuilt agent).
 const SEND_A: &str = r#"{"type":"send","channel":"crew","text":"@planner do task a"}"#;
 const SEND_B: &str = r#"{"type":"send","channel":"crew","text":"@planner do task b"}"#;
 const STOP: &str = r#"{"type":"send","channel":"crew","text":"/stop"}"#;

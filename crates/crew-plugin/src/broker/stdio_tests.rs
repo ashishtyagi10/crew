@@ -40,19 +40,15 @@ fn empty_roster_without_a_provider_says_how_to_get_one() {
 }
 
 #[test]
-fn empty_roster_with_a_provider_invites_a_task_not_a_key() {
-    // The fresh-project state: a working provider (mock resolves like any key)
-    // but an empty specialist store — the store fills on the first run. The
-    // greeting must NOT wrongly blame a missing key; that was the reported bug.
-    let _env = testenv::mock("hi");
-    let m = roster(&reg(&[]));
+fn an_empty_roster_on_a_chosen_provider_says_its_key_is_missing() {
+    // A provider that works has smith on it, so a chosen provider with nobody
+    // is one pinned without its key. Inviting a task there led nowhere, and
+    // the advice for a user with no provider names vendors they did not pick.
+    let m = super::roster_for(&reg(&[]), true);
+    assert!(m.contains("no key") && m.contains("/model"), "{m}");
     assert!(
-        !m.contains("ANTHROPIC_API_KEY"),
-        "must not tell a user with a working provider to set a key: {m}"
-    );
-    assert!(
-        m.to_lowercase().contains("type a task"),
-        "should invite a task: {m}"
+        !m.contains(super::super::discover::no_provider_advice()),
+        "{m}"
     );
 }
 
@@ -165,10 +161,6 @@ fn startup_banner_is_the_art_alone_unless_no_provider_resolves() {
     // without it the user can't know why nothing will ever answer.
     let banner = super::startup_banner(&reg(&[]));
     assert!(banner.contains("A G E N T   S M I T H"), "art on top");
-    assert!(
-        !banner.contains("No specialists yet"),
-        "roster hint must be gone from the splash: {banner}"
-    );
     // Both branches, every run — no dependence on ambient provider state.
     let warning = super::roster_for(&reg(&[]), false);
     let with_provider = super::banner_for(&reg(&[]), true);

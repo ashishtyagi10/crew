@@ -1,6 +1,6 @@
 //! End-to-end smoke tests of the relay through the real `crew-broker-plugin`
 //! binary, addressing a specialist seeded into the isolated project store
-//! (see `common::seed_specialists` — there is no inbuilt roster) and backed by
+//! (see `common::seed_specialists` — smith is the only inbuilt agent) and backed by
 //! the `CREW_BROKER_MOCK_REPLY` fixed-reply mock (no network). The multi-hop
 //! relay logic itself — A→B, B→A, the 3-way relay, the loop guard — is covered
 //! exhaustively by the engine unit tests (`broker::engine::tests`); here we

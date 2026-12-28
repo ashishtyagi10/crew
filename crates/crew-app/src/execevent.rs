@@ -24,6 +24,8 @@ pub(crate) struct Run {
     /// An approval was asked and (without `--yes`) refused: exit 3, not a mystery failure.
     pub refused: bool,
     pub errors: Vec<String>,
+    /// The last reply was an error or a stop, not an answer; a later reply clears it.
+    failed: bool,
     task: Option<u64>,
     pub done: bool,
 }
@@ -35,6 +37,7 @@ impl Run {
             answer: None,
             refused: false,
             errors: Vec::new(),
+            failed: false,
             task: None,
             done: false,
         }
@@ -71,7 +74,12 @@ impl Run {
                     r.log.push(format!("[{sender}] {}", first_line(&text)));
                 } else {
                     r.log.push(format!("[{sender}] {}", first_line(&text)));
-                    self.answer = Some(text);
+                    // A provider that refused comes as a reply too (`[error] HTTP 400 …`):
+                    // on stdout with exit 0 a script took it for the answer.
+                    self.failed = no_answer(&text);
+                    if !self.failed {
+                        self.answer = Some(text);
+                    }
                 }
             }
             PluginEvent::Hive {
@@ -113,7 +121,7 @@ impl Run {
     pub fn exit_code(&self) -> i32 {
         if self.refused {
             EXIT_REFUSED
-        } else if !self.errors.is_empty() || self.answer.is_none() {
+        } else if self.failed || !self.errors.is_empty() || self.answer.is_none() {
             EXIT_FAILED
         } else {
             EXIT_OK
@@ -129,6 +137,12 @@ fn ended_badly(text: &str) -> bool {
             let r = r.trim_start_matches(|c: char| c.is_ascii_digit());
             r.starts_with(" failed \u{b7}") || r.starts_with(" stopped \u{b7}")
         })
+}
+
+/// The relay's own words where a reply would be (`relay::hop_text`): the agent's call failed,
+/// or the thread was cut at a limit.
+fn no_answer(text: &str) -> bool {
+    text.starts_with(crate::chatvoice::ERROR_PREFIX) || text.starts_with("[stopped] ")
 }
 
 fn first_line(s: &str) -> &str {

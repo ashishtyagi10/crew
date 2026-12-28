@@ -33,11 +33,11 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 
 ### ai (from the 2026-11-27 charter, re-grepped 2026-12-20)
 **Top, found in round 18:**
-- **A first question on an API key alone gets no answer.** With no saved specialist and no agent CLI,
-  a `reply` turn pays for routing, then prints "No specialists yet — type a task…" (`stdio.rs`
-  `relayed`, `reg.is_empty()`); `crew exec` exits 1. Reproduced with the built binary on a stub host.
-  Answer it with a default agent on the provider. S–M.
-- **`crew exec` exits 0 when the only answer is `[error] …`** (CREW.md says 1). Same probe. S.
+- ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
+  DONE round 19.
+- **The user's Gemini key is refused** (HTTP 400 "Please pass a val…", 2026-12-28): Gemini cannot be
+  probed until it is replaced. OpenRouter answers; its free router model replied empty twice and
+  timed out once, so each question paid up to 12 s for no route. Look at the router's model there. S–M.
 - **DashScope's head and cheap model move by 2027-02-01** (both retire 2027-03-01): a new key pays
   three refusals before each answer, routing included. Needs a DashScope account that answers, to
   time `qwen3.8-flash` (cheap) and `qwen4-max` / `qwen3.8-max` (head). S.
@@ -61,7 +61,7 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 ### smith
 1. ~~Todo issue on a Projects v2 board~~ DONE round 10.
 2. ~~Changed-under-you note on `sys:edit`~~ round 14.
-3. Opening diet: fold roster, banner, opening line and snapshot hint into one status line (`stdio.rs:180-190`, `:649`; `roster_for` :597 "type a task"). S–M. In-process provable.
+3. Opening diet: fold roster, banner, opening line and snapshot hint into one status line (`stdio.rs` `hello`, `auto_checkpoint`). S–M. In-process provable.
 4. Second-opinion review after a file-changing turn: run `reviewrun` (quick level) on the turn's diff, ≤3 findings under the receipt. L; needs a live model to measure.
 5. Honest outcome for an unexecuted trailing call (`Usage::not_run` counts it; nothing says "not fixed"). M.
 6. Debug route (one agent, real budget, for a failing test). M; needs a live probe.
@@ -85,6 +85,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 2. A pane 1 column wide panics when a wide character is printed: `session.rs:19` and
    `layout.rs:34` clamp to 1, alacritty needs 2 (`grid/mod.rs:439`, reproduced in a bare core
    round 17; not yet reproduced in the app). S.
+
+3. A test that reads stdin hangs the suite when stdin is open: `askclient_tests`
+   `crew_hook_is_a_quiet_cli_word…` cost round 19 ten minutes. Run gates with `</dev/null`; the
+   fix is a hook that takes its input as an argument in tests. S.
 
 ## Design notes
 
@@ -121,6 +125,16 @@ the two prices are fixed; the DashScope chain ends on `qwen3.8-max` (measured li
 2026-09-29), reached only when the three before it refuse. The head stays `qwen-max`. Measured by
 rungs with a date, catalog rows badged, and tests + mutants. Rows on screen: none added.
 
+**Round 19 (smith, spent on the ai queue's top row): smith answers the first question itself.**
+With an API key, no agent CLI and no saved agents, the roster is empty, and nine doors end there: a
+reply, a plan, a goal, a loop, a fan, a commit, a PR, a review and a standup all print "No specialists
+yet" (a reply after paying for the router). The pane's first card says "No agents available", asks
+for a key the user already gave, and its footer says "no agents". One built-in agent, `smith`, joins
+in `discover::roster_with` when a provider resolves and nobody else is there; saved agents, manifests
+and CLIs still outrank it, and it is never written to the store. An election with one candidate stops
+asking a model whom to pick. Measured by the built binary on a loopback stub (exit code, calls, roster
+event), one live question, tests + mutants. Rows: the card's key advice goes; nothing is added.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -128,6 +142,7 @@ rungs with a date, catalog rows badged, and tests + mutants. Rows on screen: non
 | 16 | crew | 904eca92 | A hosted pane its clients can leave and rejoin (pane server 3a, unreleased) | nothing could host a pane without a window; the old tail scanner made 45 bad cuts over 6 of 11 awkward streams → `HostedPane` with a queue per client (8 MiB cap, then one snapshot), `Tail` with 0 bad cuts. Not user-visible; `crewd` serves it in 3b. The unattended session was killed before its gate reported: gated and merged by hand 2026-12-28, 9841 passed / 0 failed, 0 warnings |
 | 17 | crew (user's ask) | 9f93481e | A hosted pane served to one client over a socket (pane server 3b-i, unreleased) | a hosted pane had to be pumped by hand and had no wire → `PaneHandle` (its own thread, asleep until the pty's reader rings), `serve_pane` (one client, one Unix stream, the writer pulls), binary frames. Release, this Mac: key → echo through the socket p50 0.28 ms, p99 0.45 ms (budget 2 ms); a client that stops reading during 5 MB gets < 1.5 MB and catches up by snapshot; same pid and identical core after a rejoin. 13 tests + 1 ignored timing, the threaded ones clean 12/12 repeats; 13 mutants red. The tests caught a settle wait any message could cancel (a program hung on its question); a Sonnet review caught 4 real faults, all fixed: closing left a stalled client's threads behind, a 1-column size panics the core, Linux's ECONNRESET passed for an error, a test that could hang. Left as is, in the plan: what a client SENDS (keys, resizes) is uncapped; the reset arm has not run on Linux here. Gate 9854 passed / 0 failed, 0 warnings. Live: an isolated dev crew driven by `crew pane` (200k-line flood, output after 3 s idle, typing) runs on the changed reader thread; the server itself is reachable by nothing until 3b-ii |
 | 18 | ai | 8efeac65 | Models with a shutdown date say so; the DashScope chain ends on one without (unreleased) | vendor facts 5 weeks old: 0 of 3 default DashScope rungs dated though all 3 retire 2027-03-01 and refuse new accounts from 2026-12-30 → 3 of 3 dated, `qwen3.8-max` (no date) added last; catalog rows badged 7 → 13; a vendor that names no replacement gets none invented. Prices: Fable 5.2 cache read $0.80 → $0.20/M, `gemini-3.8-flash` $0.75/$3.75 → $1.50/$7.50 (its 2027-01-01 rate, high for 4 days). Built binary against a local stub that refuses the 3 as DashScope does: old chain ends in the error, new chain answers (stream, 24 tools) and says "fell back to qwen3.8-max"; costs that account 3 refused calls per request. 3 new tests, 6 mutants red; `/model qwen` shot looked at. Gate 9857 passed / 0 failed, 0 warnings. A Sonnet review found stale comments (fixed) and the cheap-model cost (queued). NOT checked on real DashScope (the user's account 403s every model) |
+| 19 | smith (spent on the ai queue's top row) | MERGE | Smith answers the first question itself (unreleased) | an API key with no saved agents and no agent CLI had an empty roster: 9 single-agent doors (reply, plan, goal, loop, fan, commit, PR, review, standup) said "No specialists yet", and the pane's card and footer asked for a key already given → one built-in agent, `smith`, on that roster only. Built binary on a stub: `crew exec` exit 1 with nothing after 1 paid call → exit 0 with the answer after 2; roster event 0 agents → 1. Live on OpenRouter: exit 1 → reads the file, right answer, exit 0 (17.7 s and 8.7 s, mostly the free router model timing out). Also: `crew exec` printed `[error] …` / `[stopped] …` as the answer with exit 0 → stderr, exit 1 (live, refused Gemini key); an election with one candidate makes no model call (was 1); `@smith` once a cast took over is routed, not handed to the first specialist; a provider pinned without its key says so. 9 new tests, 11 mutants red. A Sonnet review found the `@smith` dial and the wrong text (both fixed). Gate 9867 passed / 0 failed, 0 warnings. NOT driven in the GUI: the card and footer are read from the roster event and existing tests |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -162,6 +177,13 @@ base of this round; it can be deleted once the worktree entry is pruned.
   right again: cache reads on Claude Fable 5.2 were counted at four times their cost, and Gemini
   3.8 Flash doubles on January 1. An account that still has the old models sees no change and
   pays nothing extra; a new one pays three refused calls before each answer. (Vendor deprecation pages.)
+- Your first question gets an answer. With an API key but no agent CLI and nothing saved yet, crew
+  paid to route a plain question and then said "No specialists yet"; plans, reviews and commit
+  messages ended the same way, and the pane asked for the key you had just given it. Now smith
+  answers itself until a swarm has saved specialists for the project. `crew exec` no longer prints
+  a refused API call as the answer with exit 0: it goes to stderr and the exit code is 1. With
+  one agent on the roster, crew stops asking a model which one to pick. If you already have agents
+  or a CLI installed, nothing changes. (Claude Code and Codex answer from the first line.)
 
 ## Archive
 

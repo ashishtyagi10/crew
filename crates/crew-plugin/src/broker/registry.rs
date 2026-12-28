@@ -1,5 +1,5 @@
 //! The agent registry: maps a name to its adapter. [`Registry::discover`]
-//! resolves the provider-backed inbuilt roster plus any manifest plugin
+//! resolves the provider-backed specialists plus any manifest plugin
 //! agents (see [`super::discover`]), keeping only usable ones, so the broker
 //! never routes to an agent that isn't there.
 use std::sync::Arc;
@@ -20,8 +20,8 @@ impl Registry {
         }
     }
 
-    /// Build the roster: the inbuilt API agents (planner/coder/reviewer) on
-    /// the discovered provider — `CREW_PROVIDER` forces one; otherwise keys
+    /// Build the roster: the project's saved specialists on the discovered
+    /// provider (smith alone when there is nobody, `houseagent`) — `CREW_PROVIDER` forces one; otherwise keys
     /// are probed DashScope → OpenRouter → Anthropic — plus every installed
     /// manifest plugin agent from `~/.config/crew/agents/` and
     /// `./.crew/agents/`. With no key and no plugin agents the roster is

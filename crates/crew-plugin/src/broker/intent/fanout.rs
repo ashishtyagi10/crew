@@ -33,7 +33,7 @@ pub(super) fn fan_cmd(
     let to = if only.is_some_and(|s| !s.is_empty()) {
         names.join(", ")
     } else {
-        format!("{} agents", names.len())
+        crate::broker::wording::count(names.len(), "agent")
     };
     emit(msg(
         "agent smith",

@@ -1,9 +1,8 @@
 //! End-to-end discovery and addressing, through the real `crew-broker-plugin`
-//! binary. There is no inbuilt agent roster any more (see
-//! `broker::apiadapter::specialist_agents` doc): a fresh project has zero
-//! specialists until either a run invents some (persisted to the project-local
-//! store, see `broker::specialists`) or a test seeds the store directly
-//! (`common::seed_specialists`). The `CREW_BROKER_MOCK_REPLY` hook backs
+//! binary. A fresh project has zero specialists until either a run invents some
+//! (persisted to the project-local store, see `broker::specialists`) or a test
+//! seeds the store directly (`common::seed_specialists`); until then a
+//! provider's roster is smith alone (`broker::houseagent`). The `CREW_BROKER_MOCK_REPLY` hook backs
 //! whichever agents exist with a fixed reply so the relay/swarm runs
 //! deterministically without a network. With no API key and no mock, the
 //! broker reports that none are available.
@@ -11,7 +10,7 @@ mod common;
 use common::{has_leg, messages, roster_names, run_broker, seed_specialists, unique_dir};
 
 const HELLO: &str = r#"{"type":"hello","v":1}"#;
-/// Enables the inbuilt roster offline: every agent replies with this, then `@done`.
+/// A provider with no network: every agent replies with this, then `@done`.
 const MOCK: (&str, &str) = ("CREW_BROKER_MOCK_REPLY", "ok\n@done");
 
 /// The opening chat message `hello` emits — since the v0.6.21 splash this is
@@ -26,8 +25,8 @@ fn smith_text(events: &[common::PluginEvent]) -> String {
         .unwrap_or_default()
 }
 
-/// There is no inbuilt roster (see module doc): a fresh project's registry is
-/// empty until a run invents specialists. This is the direct end-to-end
+/// A fresh project's registry is smith alone until a run invents specialists,
+/// who then take over (see module doc). This is the direct end-to-end
 /// counterpart of `apiadapter::specialist_agents`'s doc comment — "a fresh
 /// project has no specialists until a run invents some" — proven through the
 /// real binary: first run a plain (unaddressed) message with the mock reply,
@@ -41,6 +40,8 @@ fn smith_text(events: &[common::PluginEvent]) -> String {
 #[test]
 fn a_runs_invented_cast_becomes_the_roster() {
     let dir = unique_dir("disc-invent");
+    let before = roster_names(&run_broker(&dir, &[MOCK], &[HELLO]));
+    assert_eq!(before, ["smith"]);
     let send = r#"{"type":"send","channel":"crew","text":"do it"}"#;
     run_broker(&dir, &[MOCK], &[send]);
     let names = roster_names(&run_broker(&dir, &[MOCK], &[HELLO]));
@@ -48,6 +49,19 @@ fn a_runs_invented_cast_becomes_the_roster() {
     for expected in ["leaf-0", "leaf-1", "merge"] {
         assert!(names.iter().any(|n| n == expected), "{names:?}");
     }
+}
+
+/// The first card teaches `@smith`; after a swarm the saved cast is the roster
+/// and smith is off it. The dial must not land on whoever is first there.
+#[test]
+fn a_dial_to_smith_after_the_cast_took_over_is_not_misdelivered() {
+    let dir = unique_dir("disc-dial");
+    seed_specialists(&dir, &["planner"]);
+    let send = r#"{"type":"send","channel":"crew","text":"@smith do it"}"#;
+    let ev = run_broker(&dir, &[MOCK], &[send]);
+    let msgs = messages(&ev);
+    assert!(!has_leg(&ev, "planner \u{2192} user"), "{msgs:?}");
+    assert!(msgs.iter().any(|(_, t)| t.contains("planned")), "{msgs:?}");
 }
 
 #[test]

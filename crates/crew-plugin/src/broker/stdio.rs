@@ -377,6 +377,7 @@ fn send(
     let mut snap = session.snapshot_with_cancel(std::sync::Arc::clone(&cancel));
     let out_thread = Arc::clone(out);
     let is_cmd = super::commands::is_command(&trimmed);
+    let trimmed = super::houseagent::addressed(trimmed, || session.registry().names());
     let id = tasks.reserve();
     super::rewind::lock(&session.rewind).begin(id, super::thread::now_ms());
     // No "task started" line: the agent's own streamed output is the
@@ -565,9 +566,9 @@ fn send(
 }
 
 /// Whether an API provider resolves right now — a key is set (or
-/// `CREW_PROVIDER` forces one, or the mock is active). An empty roster means
-/// two very different things depending on this: no provider at all, versus a
-/// working provider whose per-project specialist store is simply still empty.
+/// `CREW_PROVIDER` forces one, or the mock is active). A provider that can be
+/// built always has somebody on the roster (`houseagent`), so an empty one
+/// means no provider at all, or one pinned without its key.
 pub(crate) fn provider_resolves() -> bool {
     // Through `resolved_provider`, so a key supplied from inside crew (stored,
     // never exported into this process) counts here exactly as it counts when
@@ -578,10 +579,9 @@ pub(crate) fn provider_resolves() -> bool {
 
 /// A human-readable description of which agents were discovered. When the
 /// roster is empty the advice hinges on whether a provider resolves: with no
-/// provider the user must set a key; WITH one, the roster is just empty because
-/// no swarm has run yet — the planner invents (and records) a team on the first
-/// task, so the old "set a key" line would be actively wrong here (a valid key
-/// on a fresh project). The provider check reads the live env, same as every
+/// provider the user must set a key. WITH one, smith is on the roster
+/// (`houseagent`), so this is only a provider pinned without its key, or an
+/// agent whose runtime would not start. The provider check reads the live env, same as every
 /// other consumer of [`provider_resolves`].
 pub(crate) fn roster(reg: &Registry) -> String {
     roster_for(reg, provider_resolves())
@@ -594,8 +594,8 @@ pub(crate) fn roster(reg: &Registry) -> String {
 pub(crate) fn roster_for(reg: &Registry, provider: bool) -> String {
     if reg.is_empty() {
         return if provider {
-            "No specialists yet — type a task and press Enter; crew assembles a \
-             team for it and saves each one, so your @roster grows as you go."
+            "No agents available — the provider crew is set to has no key here: \
+             open /model to add it, or pick another."
                 .into()
         } else {
             // One copy of this advice, shared with `/doctor` and the Far
