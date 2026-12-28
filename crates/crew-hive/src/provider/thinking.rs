@@ -9,9 +9,14 @@
 //! on them by default, unbounded and unseen (measured 2026-10-22, a
 //! judge-sized prompt: 211–292 reasoning tokens and 7.3–9.5 s, against 1.4–
 //! 1.6 s told not to; the judge's 30 s timeout fired on 2 of 5 runs).
-//! OpenRouter's
-//! unified field is `reasoning: {enabled: true}`, which it translates for
-//! whichever upstream serves the slug. Anything else (NVIDIA NIM, a local
+//! OpenRouter's unified field is `reasoning: {enabled: …}`, which it
+//! translates for whichever upstream serves the slug; a one-shot whose whole
+//! reply is no bigger than the thinking budget (a route, a verdict, a pick:
+//! 128–384 tokens) is told `false`. It used to be told `true`: the free head
+//! model spent a router call's 128 tokens thinking and answered nothing,
+//! every time, and leaving the field out did the same (measured 2026-12-28;
+//! told no, it answers). A review or a plan has the room, and still thinks.
+//! Anything else (NVIDIA NIM, a local
 //! vLLM, the DIRECT rows) gets no extra field: an unknown key is a 400 on
 //! some of them, and their models reason in the open already.
 //!
@@ -52,10 +57,14 @@ pub(crate) fn budget() -> u32 {
 pub(crate) const BUDGET: u32 = 512;
 
 /// The body fields this endpoint needs to show its reasoning — and to bound
-/// it — for a request that streams (`streaming`) or does not. Empty when the
-/// endpoint needs none.
-pub(crate) fn opt_in(endpoint: &str, streaming: bool) -> Vec<(&'static str, serde_json::Value)> {
-    opt_in_if(thinking_enabled(), endpoint, streaming, budget())
+/// it — for a request that streams (`streaming`) or does not, with `room`
+/// tokens for its reply. Empty when the endpoint needs none.
+pub(crate) fn opt_in(
+    endpoint: &str,
+    streaming: bool,
+    room: u32,
+) -> Vec<(&'static str, serde_json::Value)> {
+    opt_in_if(thinking_enabled(), endpoint, streaming, room, budget())
 }
 
 /// [`opt_in`] with the switch and the budget handed in rather than read from
@@ -64,12 +73,19 @@ pub(crate) fn opt_in_if(
     enabled: bool,
     endpoint: &str,
     streaming: bool,
+    room: u32,
     budget: u32,
 ) -> Vec<(&'static str, serde_json::Value)> {
-    // A one-shot call on DashScope says no to thinking whatever the switch:
-    // `CREW_THINKING=0` is a request for less reasoning, never more.
+    // A one-shot call says no to thinking whatever the switch:
+    // `CREW_THINKING=0` is a request for less reasoning, never more. A model
+    // that only thinks refuses the no with a 400, and is asked again without.
     if endpoint.contains("dashscope") && !streaming {
         return vec![("enable_thinking", serde_json::json!(false))];
+    }
+    // Never under [`BUDGET`]: a budget turned down to 300 would leave a judge
+    // 84 tokens to answer in. At 1024 the model keeps to its 512 and answers.
+    if endpoint.contains("openrouter.ai") && !streaming && room <= budget.max(BUDGET) {
+        return vec![("reasoning", serde_json::json!({"enabled": false}))];
     }
     if !enabled {
         return Vec::new();

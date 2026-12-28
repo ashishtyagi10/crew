@@ -10,10 +10,9 @@ use super::apiadapter::specialist_agents;
 pub use super::directs::{direct_by_name, DirectProvider, DIRECT};
 
 /// Default OpenRouter fallback chain for the project's API-backed agents —
-/// every catalog row marked `free`, in catalog order (currently Nvidia,
-/// OpenAI, Google, Cohere: different upstream providers, so a
-/// provider-specific throttle on one model rolls to the next instead of
-/// failing the relay). Quality isn't the goal here. Derived from
+/// every catalog row marked `free`, in catalog order (currently three
+/// Nvidia models and one Google: a throttle on one model rolls to the next
+/// instead of failing the relay). Quality isn't the goal here. Derived from
 /// `crew_hive::catalog` — the picker's free-tier badge and this fallback
 /// chain must never drift apart, as they did when OpenRouter rotated all four
 /// free slugs the same day. OpenRouter rotates its free models; override the

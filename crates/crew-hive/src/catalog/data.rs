@@ -93,16 +93,18 @@ pub(super) const MODELS: &[ModelInfo] = &[
     m("Nemotron 3 Super", "nvidia/nemotron-3-super-120b-a12b", Some("nvidia/nemotron-3-super-120b-a12b"), Vendor::Nvidia, None, false, 1_000_000),
     m("Nemotron 3 Ultra 550B", "nvidia/nemotron-3-ultra-550b-a55b", Some("nvidia/nemotron-3-ultra-550b-a55b"), Vendor::Nvidia, None, false, 1_000_000),
     // Free tier — verified live on OpenRouter's public `/models` endpoint
-    // (2026-07-25), spanning different vendors so a provider-specific throttle
+    // (2026-07-25), from two vendors at least, so one vendor's throttle
     // doesn't collapse the entire fallback chain. Unlike the `context: 0`
     // rows above (unconfirmed), these `context` values were read straight
     // off that live response's `context_length` field (the 3.5 Lightning
     // row re-read 2026-09-08), not guessed — keep them in sync with OpenRouter if the rows are refreshed.
-    // Re-read 2026-09-29: `openai/gpt-oss-20b:free` was gone from the list,
-    // so Qwen3.8 27B holds its place as a fourth vendor.
+    // Each was called on 2026-12-28. Lightning and Super VL answered a tool
+    // request and a one-shot; Gemma was throttled; Ultra is still listed but
+    // its upstream answered 404, so it goes last. Qwen3.8 27B and North Mini
+    // Code left the free list. A row whose model cannot stop thinking (`mandatory`
+    // in the list's `reasoning`) does not belong here: a one-shot leaves it no room.
     m("Nemotron 3.5 Lightning", "nvidia/nemotron-3.5-lightning:free", Some("nvidia/nemotron-3.5-lightning:free"), Vendor::Nvidia, Some((0, 0)), true, 1_000_000),
-    m("Nemotron 3 Ultra", "nvidia/nemotron-3-ultra-550b-a55b:free", Some("nvidia/nemotron-3-ultra-550b-a55b:free"), Vendor::Nvidia, Some((0, 0)), true, 1_000_000),
-    m("Qwen3.8 27B", "qwen/qwen3.8-27b:free", Some("qwen/qwen3.8-27b:free"), Vendor::Alibaba, Some((0, 0)), true, 262_144),
+    m("Nemotron 3.5 Super VL", "nvidia/nemotron-3.5-super-vl:free", Some("nvidia/nemotron-3.5-super-vl:free"), Vendor::Nvidia, Some((0, 0)), true, 1_000_000),
     m("Gemma 4 31B", "google/gemma-4-31b-it:free", Some("google/gemma-4-31b-it:free"), Vendor::Google, Some((0, 0)), true, 262_144),
-    m("North Mini Code", "cohere/north-mini-code:free", Some("cohere/north-mini-code:free"), Vendor::Cohere, Some((0, 0)), true, 256_000),
+    m("Nemotron 3 Ultra", "nvidia/nemotron-3-ultra-550b-a55b:free", Some("nvidia/nemotron-3-ultra-550b-a55b:free"), Vendor::Nvidia, Some((0, 0)), true, 1_000_000),
 ];

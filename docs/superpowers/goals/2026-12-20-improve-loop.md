@@ -39,8 +39,12 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 - ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
   DONE round 19.
 - **The user's Gemini key is refused** (HTTP 400 "Please pass a val…", 2026-12-28): Gemini cannot be
-  probed until it is replaced. OpenRouter answers; its free router model replied empty twice and
-  timed out once, so each question paid up to 12 s for no route. Look at the router's model there. S–M.
+  probed until it is replaced. ~~OpenRouter's free router model replied empty~~ DONE round 22.
+- A model that cannot stop thinking (OpenRouter's `mandatory`: GLM 5.3, Flint, and paid ones a user may
+  pick) still gets 128 tokens for a route and can come back empty (Flint did, live). Give the retry
+  after its 400 `effort: low` and more room; needs a model that is not throttled to measure. S.
+- An empty reply cut by its own ceiling counts as an answer: the chain does not try the next model, and
+  the router asks the same one twice. S.
 - **DashScope's head and cheap model move by 2027-02-01** (both retire 2027-03-01): a new key pays
   three refusals before each answer, routing included. Needs a DashScope account that answers, to
   time `qwen3.8-flash` (cheap) and `qwen4-max` / `qwen3.8-max` (head). S.
@@ -152,6 +156,16 @@ two daemons starting together cannot both bind. Found on the way: `crew daemon r
 login-shell probe, so `hydrated_env()` there was launchd's bare PATH, for the agent sessions it
 already runs too. Measured with the built binary: PATH under a bare environment, same `$$` after the
 client is killed, key → echo through the daemon. No CLI verb (phase 2). Rows on screen: none.
+
+**Round 22 (ai): on OpenRouter the router gets an answer again.** A call that does not stream told
+OpenRouter to THINK, up to 512 tokens, even when its whole reply had room for 128 (the router, a
+skill pick) or 384 (a judge). The free head model spent the lot thinking and answered nothing: 3 of 3
+live, and 2 of 2 with the field left out. `thinking::opt_in` now takes the reply's room: no bigger
+than the budget, and the call is told `reasoning: {enabled: false}`, whatever `CREW_THINKING` says.
+Reviews, plans, the advisor and every streamed turn have the room and think as before (the first cut
+silenced them too; the review caught it). A model that must think refuses with a 400 and is asked
+once more without the field, so it can still come back empty (queued). The free chain is refreshed
+from live calls: three of its five rungs answered 404. Rows on screen: none.
 
 ## Log
 

@@ -4581,8 +4581,8 @@ don't have to be in Crew's own environment: at startup the broker imports any
 Dock-launched Crew sees the keys your `~/.zshenv` exports. To survive
 OpenRouter's free-tier throttling, the provider
 retries transient rate-limits (honoring `Retry-After`) and then rolls through a
-**fallback chain** of free models on *different* upstream providers — so one
-provider's limit doesn't stall the relay. Override the whole chain with a
+**fallback chain** of free models (NVIDIA's and Google's), so one model's limit
+doesn't stall the relay. Override the whole chain with a
 comma-separated list, tried in order:
 
 ```sh
@@ -4746,7 +4746,10 @@ asking — reasoning a model shows unprompted is still shown. A call that does
 not stream (the reply judge, the router, the `?` command suggestion, a commit message, the
 planner) is told `enable_thinking: false` on DashScope either way, since
 qwen3.8-max would otherwise think on it unseen and unbounded (a judge call:
-7–9 s thinking, 1.5 s told not to);
+7–9 s thinking, 1.5 s told not to), and one whose whole reply is no bigger than
+the thinking budget (the router, a judge, a skill or tool pick) is told
+`reasoning: {enabled: false}` on OpenRouter, where a free Nemotron spent a
+router call's 128 tokens thinking and answered nothing;
 `CREW_THINKING_BUDGET` (default 512) bounds the reasoning those asks allow, in
 tokens — DashScope's `thinking_budget`, OpenRouter's `reasoning.max_tokens` —
 since an unbounded qwen3-max thought for over a minute before answering;
