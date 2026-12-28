@@ -8,6 +8,27 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.49
+
+**Narrow windows no longer freeze crew; free routing works again.**
+
+Terminals:
+- Making the window very narrow no longer freezes crew. With the nav open, a window little wider than the nav left a shell one column of room. If that shell already showed a wide character (日, most emoji), crew stopped responding and took gigabytes of memory; printing one at that width crashed it. A terminal now never goes under two columns, the least a wide character needs.
+
+Agents:
+- On an OpenRouter key with the free models, crew can decide how to handle your message again. It asked the model to think first, in a reply too short to hold both the thinking and the answer, so the reply came back empty. The small calls behind the scenes (choosing a route, a skill or a tool, or judging a reply) now ask the model not to think. Reviews, plans and the replies you watch still think as before.
+- The free OpenRouter fallback list is up to date. Qwen3.8 27B and North Mini Code are no longer offered free and are gone, Nemotron 3.5 Super VL joins, and Nemotron 3 Ultra moves to last because it was not answering. The list now covers two vendors, NVIDIA and Google.
+- Crew no longer remembers "(none)". A model sometimes wrote that where it had nothing to note, and crew kept it as a standing preference and sent it with every later task. A preference such as "no emojis" is still kept. If your `.crew/memory.md` already has a `- (none)` line, delete it.
+
+Scripts:
+- `crew exec` no longer reports a half-done job as a success. When the model failed, or the turn was stopped, after an agent had already used a tool, the last thing the agent said ("Now let me run the tests:") was printed as the answer with exit code 0. It now exits 1, keeps that text off stdout, and puts all of it on stderr with the reason. A run that recovers and finishes still exits 0.
+
+Clipboard:
+- Crew no longer says "copied" when the system clipboard refused the copy. Copying a selection, a code block, the screen, the scrollback, `/copy out` or `/pwd` now says "clipboard unavailable" instead.
+
+Under the hood:
+- Crew's own test suite no longer overwrites the clipboard of whoever runs it.
+
 ## 0.30.48
 
 **Drag-select past the screen; smith answers your first question.**
