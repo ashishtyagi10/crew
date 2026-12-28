@@ -25,6 +25,9 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
 **Preflight (2026-12-25, round 16):** as before: System Events answers, `screencapture` is denied.
+**2026-12-28, round 20:** System Events counts processes and nothing more: window queries (-1719) and
+injected mouse or key events are denied too (`AXIsProcessTrusted` false), so no round can drive the
+GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, as a smoke test.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -80,6 +83,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
 5. ~~Per-pane font zoom~~ already shipped for terminals (`/font pane <n>`, `panefont.rs`; found round 20). Left: other pane kinds, and it is not kept across a restart. M.
 6. ~~Drag-select past the edge scrolls~~ round 20 (terminals). Left: transcripts, viewers and the inbox select by SCREEN cell (`gridsel::CellSel`), so a drag there cannot scroll until the anchor is a content line. M.
+   Also left (review, round 20): the wheel or output between the press and the FIRST move still anchors
+   on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
+   returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
+   wheel + glide path under a held drag has no test. S each.
 7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S.
 
 ### crew (terminal)
@@ -148,7 +155,7 @@ Behind it, an older fault: crew kept the anchor as a grid line that output moves
 mid-drag shifted the start; it moves with alacritty's own selection now (a line count, the first
 try, was wrong for the alternate screen, a taller window and a scroll region: review). Transcripts and viewers
 select by screen cell, so they get the clamp, not the scroll (queued). Measured on real `/bin/sh`
-panes: lines copied by a drag from an 8-row pane, before → after. Rows on screen: none.
+panes: lines copied by a drag held at the edge of a 37-row pane. Rows on screen: none.
 
 ## Log
 
@@ -199,6 +206,15 @@ base of this round; it can be deleted once the worktree entry is pruned.
   a refused API call as the answer with exit 0: it goes to stderr and the exit code is 1. With
   one agent on the roster, crew stops asking a model which one to pick. If you already have agents
   or a CLI installed, nothing changes. (Claude Code and Codex answer from the first line.)
+- Select more than a screenful with the mouse. A drag used to stop at the last character it saw
+  inside its pane, so a long log could not be selected past the screen, and a drag that slipped off
+  the edge came up short. Now the end stays on the nearest character wherever the pointer goes, and
+  holding it above the first row or below the last of a terminal scrolls the history under it, twenty rows
+  a second at the edge and faster further out, until you let go or the buffer ends. Costs nothing
+  without a held drag. Chats and viewers get the edge, not the scrolling, for now. (xterm,
+  Ghostty, iTerm2, Alacritty.)
+- A selection keeps its start when output arrives while you are still dragging. Each line printed
+  used to push it one line further down the text. (Alacritty, whose selection moves with its text.)
 
 ## Archive
 
