@@ -72,6 +72,21 @@ fn every_op() -> Vec<Request> {
             pane: None,
             all: false,
         },
+        Request::HostOpen {
+            v,
+            argv: Vec::new(),
+            label: None,
+            cwd: None,
+            cols: 80,
+            rows: 24,
+        },
+        Request::HostList { v },
+        Request::HostClose { v, pane: s() },
+        Request::Attach {
+            v,
+            pane: s(),
+            stream: 1,
+        },
     ]
 }
 

@@ -165,13 +165,13 @@ fn merge_shell_env(probed: &mut Probed, shell_output: &str) {
     }
 }
 
-/// Kick off the probe. Call exactly once at startup.
+/// Kick off the probe. Call exactly once at startup. Join it to wait.
 ///
 /// Also seeds [`ENTERED`] and [`PINNED`] from the on-disk credential store, so
 /// a key typed into the popup in an earlier session makes its model row live
 /// immediately this session too — and routes to the provider it pinned —
 /// without waiting on the shell probe.
-pub(crate) fn init_probe() {
+pub(crate) fn init_probe() -> Option<std::thread::JoinHandle<()>> {
     let store = crew_plugin::credentials::load();
     for (var, value) in store.keys {
         note_key(&var, &value);
@@ -182,9 +182,9 @@ pub(crate) fn init_probe() {
     if std::env::var("CREW_SHELL_ENV").is_ok_and(|v| v == "0") {
         // No probe: fall back to this process's env immediately.
         let _ = SHELL_PROBE.set(process_probe());
-        return;
+        return None;
     }
-    std::thread::spawn(|| {
+    Some(std::thread::spawn(|| {
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
         let mut probed = process_probe();
         match bounded_shell_env(&shell, PROBE_TIMEOUT) {
@@ -197,7 +197,7 @@ pub(crate) fn init_probe() {
             }
         }
         let _ = SHELL_PROBE.set(probed);
-    });
+    }))
 }
 
 /// Adopt `fallback` (the fast probe's raw `$PATH` value, not an `env`-style

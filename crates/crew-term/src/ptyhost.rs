@@ -176,6 +176,10 @@ impl HostedPane {
         }
     }
 
+    pub fn size(&self) -> GridSize {
+        self.size
+    }
+
     /// The hosted terminal, to read (its pid, its title, its screen).
     pub fn pty(&self) -> &PtyTerm {
         &self.pty

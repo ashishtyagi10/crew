@@ -28,6 +28,22 @@ pub struct CastAnswer {
     pub no_answer: Option<NoAnswer>,
 }
 
+/// One terminal the daemon hosts.
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
+pub struct HostCard {
+    /// `pane:N`, the daemon's own numbering.
+    pub id: String,
+    pub label: String,
+    /// Where it was started.
+    pub cwd: String,
+    pub pid: Option<u32>,
+    /// False once its program ended: the pane keeps its last screen until
+    /// it is closed.
+    pub alive: bool,
+    pub cols: u16,
+    pub rows: u16,
+}
+
 /// One addressable pane in the `crew panes` roster.
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 pub struct PaneCard {

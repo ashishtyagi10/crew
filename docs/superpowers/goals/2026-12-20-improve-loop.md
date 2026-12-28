@@ -160,6 +160,16 @@ try, was wrong for the alternate screen, a taller window and a scroll region: re
 select by screen cell, so they get the clamp, not the scroll (queued). Measured on real `/bin/sh`
 panes: lines copied by a drag held at the edge of a 37-row pane. Rows on screen: none.
 
+**Round 21 (crew, the user's open ask): pane-server step 3b-ii, `crewd` opens the door.**
+A resident `crew daemon` hosts terminals: `HostOpen`, `HostList`, `HostClose` as JSON lines, and
+`Attach`, whose connection becomes the pane's stream (round 17's `serve_pane`). They are served on
+the connection's own thread (`daemon/host.rs`, a `Door` in front of the request loop), so an attach
+never waits for the daemon's 250 ms beat or a channel poll. A lock file beside the socket is the second hijack guard:
+two daemons starting together cannot both bind. Found on the way: `crew daemon run` never ran the
+login-shell probe, so `hydrated_env()` there was launchd's bare PATH, for the agent sessions it
+already runs too. Measured with the built binary: PATH under a bare environment, same `$$` after the
+client is killed, key → echo through the daemon. No CLI verb (phase 2). Rows on screen: none.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |

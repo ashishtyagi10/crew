@@ -18,14 +18,22 @@ use crate::ipc_types::{Reply, Request};
 pub(crate) mod answers;
 pub(crate) mod cli;
 pub(crate) mod clock;
+#[cfg(unix)]
+pub(crate) mod host;
+#[cfg(unix)]
+mod hostdoor;
 pub(crate) mod installcli;
 pub(crate) mod intent;
 pub(crate) mod intenthistory;
 pub(crate) mod intentlog;
 pub(crate) mod ledgerchat;
+#[cfg(unix)]
+pub(crate) mod lock;
 pub(crate) mod nextcli;
+mod ownenv;
 pub(crate) mod procspawn;
 pub(crate) mod reply;
+mod serve;
 pub(crate) mod service;
 pub(crate) mod session;
 pub(crate) mod snooze;
@@ -34,6 +42,9 @@ pub(crate) mod watchchat;
 pub(crate) mod watchcli;
 pub(crate) mod wire;
 
+pub(crate) use serve::run;
+#[cfg(all(test, unix))]
+pub(crate) use serve::run_at;
 pub(crate) use wire::answer;
 
 /// The daemon's live state, flattened to the values a status reply needs. Kept separate from the
@@ -212,61 +223,6 @@ pub(crate) fn probe_at(path: &std::path::Path) -> Option<Status> {
 /// Send one request to the resident's endpoint. `None` = nothing listening.
 pub(crate) fn request(instance: Option<&str>, req: &Request) -> Option<Reply> {
     ipc::exchange_at(&ipc::daemon_socket_path_for(instance), req)
-}
-
-/// Serve until killed. Refuses to start when a daemon already answers on this endpoint —
-/// `ipc::spawn_at` reclaims a stale socket unconditionally, which would silently HIJACK a live
-/// daemon's path and leave two residents fighting over one address.
-pub(crate) fn run(instance: Option<&str>) -> i32 {
-    run_at(ipc::daemon_socket_path_for(instance))
-}
-
-/// [`run`] against an explicit endpoint path, so a test can stand a real resident up on a
-/// temporary socket instead of the user's live one.
-pub(crate) fn run_at(path: std::path::PathBuf) -> i32 {
-    if let Some(live) = probe_at(&path) {
-        eprintln!(
-            "crew daemon: already running (pid {}, up {})",
-            live.pid,
-            reply::human_uptime(live.uptime_s)
-        );
-        return 1;
-    }
-    let handle = match ipc::spawn_at(path.clone()) {
-        Ok(h) => h,
-        Err(e) => {
-            eprintln!("crew daemon: could not bind {}: {e}", path.display());
-            return 1;
-        }
-    };
-    let mut daemon = Daemon::new();
-    println!(
-        "crew daemon {} listening on {} (pid {})",
-        crate::appregister::VERSION,
-        path.display(),
-        std::process::id()
-    );
-    // A timeout rather than a plain recv: between requests the resident has its own work —
-    // draining channels, answering whoever messaged it. A daemon that only wakes when asked is
-    // not resident, it is a server.
-    loop {
-        match handle
-            .rx
-            .recv_timeout(std::time::Duration::from_millis(250))
-        {
-            Ok(incoming) => {
-                if let Some(reply) = answer(&incoming.req, &mut daemon) {
-                    let _ = incoming.reply.send(reply);
-                }
-            }
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
-        }
-        daemon.service_channels();
-        daemon.service_intents(crate::chattime::unix_now_ms());
-        daemon.deliver_replies();
-    }
-    0
 }
 
 #[cfg(test)]

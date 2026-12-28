@@ -26,7 +26,6 @@ enum Msg {
     Detach(ClientId),
     Resize(GridSize),
     Close,
-    #[cfg(all(test, unix))]
     Look(Box<dyn FnOnce(&HostedPane) + Send>),
 }
 
@@ -100,24 +99,23 @@ impl PaneHandle {
         let _ = self.0.send(Msg::Close);
     }
 
-    fn ask<T>(&self, msg: impl FnOnce(Sender<T>) -> Msg) -> Option<T> {
-        let (tx, rx) = channel();
-        self.0.send(msg(tx)).ok()?;
-        rx.recv().ok()
-    }
-
-    /// Run `f` on the pane, on its thread.
-    #[cfg(all(test, unix))]
-    pub(crate) fn look<T: Send + 'static>(
+    /// Run `f` on the pane, on its thread, between two reads: what a list
+    /// of panes needs to know. `None` once the pane is closed.
+    pub fn look<T: Send + 'static>(
         &self,
         f: impl FnOnce(&HostedPane) -> T + Send + 'static,
-    ) -> T {
+    ) -> Option<T> {
         self.ask(|to| {
             Msg::Look(Box::new(move |p| {
                 let _ = to.send(f(p));
             }))
         })
-        .expect("the pane is open")
+    }
+
+    fn ask<T>(&self, msg: impl FnOnce(Sender<T>) -> Msg) -> Option<T> {
+        let (tx, rx) = channel();
+        self.0.send(msg(tx)).ok()?;
+        rx.recv().ok()
     }
 }
 
@@ -152,7 +150,6 @@ fn run(mut pane: HostedPane, rx: Receiver<Msg>, rung: &AtomicBool) {
             }
             Some(Msg::Resize(size)) => pane.resize(size),
             Some(Msg::Close) => return,
-            #[cfg(all(test, unix))]
             Some(Msg::Look(f)) => f(&pane),
         }
         // Cleared before the read: a chunk queued after it rings again.

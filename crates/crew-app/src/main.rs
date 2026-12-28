@@ -462,6 +462,7 @@ mod ipc_reply;
 mod ipc_types;
 #[cfg(windows)]
 mod ipc_win;
+mod ipcconn;
 mod ipcwire;
 mod keychord;
 mod keyenc;

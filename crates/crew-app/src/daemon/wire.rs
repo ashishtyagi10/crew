@@ -178,6 +178,13 @@ pub(crate) fn answer(req: &Request, d: &mut Daemon) -> Option<Reply> {
                 message: format!("no such session: {id}"),
             },
         }),
+        // On Unix the door (`super::host`) has taken these already.
+        Request::HostOpen { .. }
+        | Request::HostList { .. }
+        | Request::HostClose { .. }
+        | Request::Attach { .. } => Some(Reply::Failed {
+            message: "this crew daemon does not host terminals yet".to_string(),
+        }),
         _ => None,
     }
 }

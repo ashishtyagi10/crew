@@ -1,6 +1,6 @@
 use super::*;
 use crate::ipc_types::PaneCard;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 
 #[test]
 fn socket_round_trips_a_panes_request() {

@@ -36,6 +36,15 @@ const MAX_INPUT: usize = 1 << 20;
 const COLS: std::ops::RangeInclusive<u16> = 2..=4096;
 const ROWS: std::ops::RangeInclusive<u16> = 1..=4096;
 
+/// What a client asking for this stream must name. Raised when a frame
+/// changes shape; the requests around it have a version of their own.
+pub const PANE_STREAM_V: u32 = 1;
+
+/// Whether a pane can be hosted at this size (see [`COLS`]).
+pub fn hostable(size: GridSize) -> bool {
+    COLS.contains(&size.cols) && ROWS.contains(&size.rows)
+}
+
 /// Write one step of the pane's stream (server to client).
 pub fn write_event(w: &mut impl Write, ev: &PaneEvent) -> Result<()> {
     match ev {
@@ -136,8 +145,9 @@ fn size_bytes(s: GridSize) -> [u8; 4] {
 fn read_size(b: &[u8]) -> Result<GridSize> {
     let &[a, b, c, d] = b else { return Err(bad()) };
     let (cols, rows) = (u16::from_le_bytes([a, b]), u16::from_le_bytes([c, d]));
-    match COLS.contains(&cols) && ROWS.contains(&rows) {
-        true => Ok(GridSize { cols, rows }),
+    let size = GridSize { cols, rows };
+    match hostable(size) {
+        true => Ok(size),
         false => Err(bad()),
     }
 }

@@ -77,7 +77,7 @@ impl Remote {
         while !self.screen().contains(want) {
             self.step();
         }
-        let theirs = pane.look(|p| p.pty().core.snap_state());
+        let theirs = pane.look(|p| p.pty().core.snap_state()).unwrap();
         assert_eq!(self.core.snap_state(), theirs, "level at {want:?}");
     }
 
@@ -99,7 +99,7 @@ fn a_pane_is_left_and_rejoined_over_a_socket() {
          echo size:$(stty size | tr ' ' x).; read c",
         1 << 20,
     );
-    let pid = p.look(|p| p.pty().shell_pid()).unwrap();
+    let pid = p.look(|p| p.pty().shell_pid()).flatten().unwrap();
     let mut a = Remote::join(&p);
     a.read_to(&p, &format!("first:{pid}."));
     a.keys("\n");
@@ -108,7 +108,8 @@ fn a_pane_is_left_and_rejoined_over_a_socket() {
     assert!(a.served.join().unwrap().is_ok(), "leaving is not an error");
 
     wait_for("a program nobody watches", || {
-        p.look(|p| text(p.pty().cells(false))).contains("later.")
+        let screen = p.look(|p| text(p.pty().cells(false)));
+        screen.unwrap().contains("later.")
     });
     let mut b = Remote::join(&p);
     b.read_to(&p, "later.");
