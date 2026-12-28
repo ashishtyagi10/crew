@@ -46,7 +46,7 @@ src/config.rs 319
 src/config_tests.rs 344
 src/crispshot_tests.rs 352
 src/daemon/cli.rs 354
-src/daemon/mod.rs 304
+src/daemon/mod.rs 230
 src/daemon/mod_tests.rs 295
 src/daemon/session_tests.rs 295
 src/daemon/task_tests.rs 369
