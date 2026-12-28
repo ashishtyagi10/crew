@@ -18,10 +18,9 @@ fn grid_for_basic() {
 }
 
 #[test]
-fn grid_for_clamps_to_one() {
+fn grid_for_clamps_to_the_smallest_terminal() {
     let g = grid_for(0, 0, 10.0, 20.0);
-    assert_eq!(g.cols, 1);
-    assert_eq!(g.rows, 1);
+    assert_eq!(g, GridSize::MIN);
 }
 
 #[test]

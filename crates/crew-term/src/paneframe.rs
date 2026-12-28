@@ -31,10 +31,9 @@ const MAX_EVENT: u32 = 64 << 20;
 const MAX_INPUT: usize = 1 << 20;
 /// The sizes a pane can be. A core allocates its whole grid, and a full
 /// scrollback at its width, so a nonsense size would take the server down
-/// with every pane in it; and a wide character needs two columns, or the core
-/// writes past the end of the row.
-const COLS: std::ops::RangeInclusive<u16> = 2..=4096;
-const ROWS: std::ops::RangeInclusive<u16> = 1..=4096;
+/// with every pane in it; and under [`GridSize::MIN`] a wide character does.
+const COLS: std::ops::RangeInclusive<u16> = GridSize::MIN.cols..=4096;
+const ROWS: std::ops::RangeInclusive<u16> = GridSize::MIN.rows..=4096;
 
 /// What a client asking for this stream must name. Raised when a frame
 /// changes shape; the requests around it have a version of their own.

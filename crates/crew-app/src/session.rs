@@ -14,11 +14,11 @@ pub fn pane_at(rects: &[Rect], x: f32, y: f32) -> Option<usize> {
 }
 
 /// Compute the terminal grid size that fits in `width x height` pixels given
-/// the font cell dimensions.  Each dimension is clamped to a minimum of 1.
+/// the font cell dimensions, never under the smallest a terminal holds.
 pub fn grid_for(width: u32, height: u32, cell_w: f32, cell_h: f32) -> GridSize {
-    let cols = ((width as f32 / cell_w).floor() as u16).max(1);
-    let rows = ((height as f32 / cell_h).floor() as u16).max(1);
-    GridSize { cols, rows }
+    let cols = (width as f32 / cell_w).floor() as u16;
+    let rows = (height as f32 / cell_h).floor() as u16;
+    GridSize { cols, rows }.floored()
 }
 
 /// Map a winit key press event to the bytes that should be sent to the PTY.

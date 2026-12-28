@@ -124,3 +124,6 @@ fn a_shells_buttons_sit_in_their_targets() {
     let at = target.map(|r| ((r.x - p.rect.x) / CELL.0).round() as u16 + 1);
     assert_eq!(x, at, "the × is the middle of its target");
 }
+
+#[path = "panenarrow_tests.rs"]
+mod narrow;

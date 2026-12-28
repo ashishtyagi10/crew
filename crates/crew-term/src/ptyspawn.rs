@@ -35,6 +35,7 @@ impl PtyTerm {
         cwd: Option<&Path>,
         env: &[(&str, &str)],
     ) -> anyhow::Result<Self> {
+        let size = size.floored();
         let pty = native_pty_system();
         let pair = pty.openpty(PtySize {
             rows: size.rows,
