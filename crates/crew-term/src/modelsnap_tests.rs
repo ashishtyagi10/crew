@@ -1,7 +1,7 @@
 //! The round trip: cut each stream at many offsets, snapshot, feed the
 //! snapshot to a fresh core, and compare everything; then feed both the
 //! rest of the stream and a probe, resize both (reflow), and compare again.
-use crate::{pending_tail, GridSize, HeadlessTerm, TermModel};
+use crate::{GridSize, HeadlessTerm, Tail, TermModel};
 
 pub(super) const SIZE: GridSize = GridSize {
     cols: 100,
@@ -79,13 +79,20 @@ pub(super) fn diff(a: &str, b: &str) -> Option<String> {
     None
 }
 
+/// What a pane fed `head` holds unfinished.
+fn pending_tail(head: &[u8]) -> Vec<u8> {
+    let mut t = Tail::default();
+    t.feed(head);
+    t.bytes().to_vec()
+}
+
 /// One cut: `None` when every stage matches, else the stage and the diff.
 fn check(stream: &[u8], cut: usize) -> Option<String> {
     let (head, tail) = stream.split_at(cut);
     let mut a = HeadlessTerm::new(SIZE);
     a.feed(head);
     let _ = a.take_replies();
-    let snap = a.snapshot(usize::MAX, pending_tail(head));
+    let snap = a.snapshot(usize::MAX, &pending_tail(head));
     assert_eq!(snap.trimmed, 0, "an unbounded snapshot trims nothing");
     let mut b = HeadlessTerm::new(SIZE);
     b.feed(&snap.bytes);
@@ -131,7 +138,7 @@ fn cuts(s: &[u8], n: usize) -> Vec<usize> {
 }
 
 /// The count of bad cuts across `streams`, `n` even cuts each.
-fn round_trip(streams: Vec<(String, Vec<u8>)>, n: usize) -> usize {
+pub(super) fn round_trip(streams: Vec<(String, Vec<u8>)>, n: usize) -> usize {
     let mut bad = 0;
     for (name, s) in streams {
         let (mut k, mut mid, mut first) = (0, 0, None);

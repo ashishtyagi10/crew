@@ -101,7 +101,7 @@ impl PtyTerm {
             watch: Vec::new(),
             scan_tail: String::new(),
             hits: Vec::new(),
-            capture: None,
+            tap: Default::default(),
             child,
             focus_told: None,
             fg_last: Default::default(),

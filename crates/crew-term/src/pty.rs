@@ -35,11 +35,8 @@ pub struct PtyTerm {
     scan_tail: String,
     /// Watched patterns matched since the last `take_matches`.
     hits: Vec<String>,
-    /// Inter-pane `ask` output tap: `Some(buf)` while an ask targets this
-    /// pane — `try_read` appends each raw output chunk (lossy UTF-8) so the
-    /// asker's liveness engine can scan for its answer sentinel. `None` = off
-    /// (zero overhead). See crew-app `askwait`.
-    capture: Option<String>,
+    /// Who else gets a copy of the raw output (see `ptytap`).
+    tap: ptytap::Tap,
     child: Box<dyn portable_pty::Child + Send + Sync>,
     /// The focus state last reported under DECSET 1004 (see `focusreport`).
     focus_told: Option<bool>,
@@ -98,9 +95,7 @@ impl PtyTerm {
                     self.core.feed(&chunk);
                     // Per chunk, so a burst cannot outrun the sniffer's queue.
                     self.take_resume_reports();
-                    if let Some(buf) = &mut self.capture {
-                        buf.push_str(&String::from_utf8_lossy(&chunk));
-                    }
+                    self.tap.feed(&chunk);
                     if !self.watch.is_empty() {
                         for hit in scan(&mut self.scan_tail, &chunk, &self.watch) {
                             if !self.hits.contains(&hit) {
@@ -132,26 +127,6 @@ impl PtyTerm {
     /// so the poll loop keeps draining rather than waiting a full tick.
     pub fn has_pending(&self) -> bool {
         self.pending
-    }
-
-    /// Begin taking a copy of this pane's raw output for an inter-pane `ask`
-    /// (see `take_capture`). Idempotent; keeps any already-captured bytes.
-    pub fn start_capture(&mut self) {
-        self.capture.get_or_insert_with(String::new);
-    }
-
-    /// Stop copying output (the ask resolved). Discards the buffer.
-    pub fn stop_capture(&mut self) {
-        self.capture = None;
-    }
-
-    /// Drain the output captured since the last call (empty when not
-    /// capturing), leaving capture on so the next tick's delta accrues.
-    pub fn take_capture(&mut self) -> String {
-        self.capture
-            .as_mut()
-            .map(std::mem::take)
-            .unwrap_or_default()
     }
 
     /// Set the case-insensitive substrings watched in this pane's output. Blank
@@ -198,6 +173,8 @@ mod ptyscan;
 mod ptyspawn;
 #[path = "ptystatus.rs"]
 mod ptystatus;
+#[path = "ptytap.rs"]
+mod ptytap;
 #[path = "ptyview.rs"]
 mod ptyview;
 #[path = "ptywrite.rs"]

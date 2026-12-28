@@ -23,6 +23,7 @@ mod pixelmouse;
 mod pointershape;
 mod progstatus;
 mod pty;
+mod ptyhost;
 mod ptyident;
 mod ptylaunch;
 mod ptylocale;
@@ -40,8 +41,8 @@ pub use boldbright::{on as bold_is_bright, set as set_bold_is_bright};
 pub use graphicscmd::ImageCmd;
 pub use markpos::{CommandOutput, OutputErr};
 pub use model::{
-    pending_tail, ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell,
-    Snapshot, TermModel, TextRead, COPY_SPACER, FIND_CAP, SNAPSHOT_CAP,
+    ClipboardAsk, CopySel, FindSpan, GridSize, HeadlessTerm, PlacedImage, RenderCell, Snapshot,
+    Tail, TermModel, TextRead, COPY_SPACER, FIND_CAP, SNAPSHOT_CAP,
 };
 pub use modes::InputModes;
 pub use osc::{Progress, ShellMark};
@@ -52,6 +53,7 @@ pub use osc7577enc::{resume_report, Resume};
 pub use progstatus::{StatusChange, StatusSet};
 pub use pty::ptyforeground::{same_process, ForegroundOwner};
 pub use pty::PtyTerm;
+pub use ptyhost::{ClientId, HostedPane, PaneEvent, QUEUE_CAP};
 pub use ptylaunch::OwnerLaunch;
 pub use runmark::RunState;
 pub use schemenotify::scheme_report;
