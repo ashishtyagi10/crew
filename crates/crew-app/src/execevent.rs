@@ -24,7 +24,7 @@ pub(crate) struct Run {
     /// An approval was asked and (without `--yes`) refused: exit 3, not a mystery failure.
     pub refused: bool,
     pub errors: Vec<String>,
-    /// The last reply was an error or a stop, not an answer; a later reply clears it.
+    /// The last reply was an error, a stop or cut short, not an answer; a later one clears it.
     failed: bool,
     task: Option<u64>,
     pub done: bool,
@@ -73,10 +73,14 @@ impl Run {
                     // One sub-agent's card, "not the answer to the user" (metatag::SUB).
                     r.log.push(format!("[{sender}] {}", first_line(&text)));
                 } else {
-                    r.log.push(format!("[{sender}] {}", first_line(&text)));
-                    // A provider that refused comes as a reply too (`[error] HTTP 400 …`):
-                    // on stdout with exit 0 a script took it for the answer.
-                    self.failed = no_answer(&text);
+                    // A provider that refused comes as a reply too (`[error] HTTP 400 …`), and
+                    // so does what an agent had written when its model died or was stopped after
+                    // a tool ran: on stdout with exit 0 a script took it for the answer.
+                    let cut = crew_plugin::cut_short(&text);
+                    self.failed = cut || no_answer(&text);
+                    // The reason is a cut reply's LAST line, so stderr gets all of it.
+                    let said = if cut { &text } else { first_line(&text) };
+                    r.log.push(format!("[{sender}] {said}"));
                     if !self.failed {
                         self.answer = Some(text);
                     }
