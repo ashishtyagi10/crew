@@ -76,7 +76,7 @@ fn leaving_ends_one_wait_and_closing_ends_them_all() {
     assert_eq!(p.next(a.id), None, "and asks again");
     assert_eq!(wb.recv_timeout(SETTLE), Err(RecvTimeoutError::Timeout));
 
-    let pid = p.look(|p| p.pty().shell_pid()).unwrap() as libc::pid_t;
+    let pid = p.look(|p| p.pty().shell_pid()).flatten().unwrap() as libc::pid_t;
     // SAFETY: signal 0 only asks whether the process is there.
     let alive = || unsafe { libc::kill(pid, 0) } == 0;
     assert!(alive());
@@ -120,7 +120,7 @@ fn a_question_inside_an_update_left_open_is_answered() {
     read_to(&p, c.id, "up");
     c.input.write_all(b"k").unwrap();
     read_to(&p, c.id, "\x1b[6n");
-    p.look(|_| {});
+    p.look(|_| {}).unwrap();
     read_to(&p, c.id, "heard");
     p.close();
 }

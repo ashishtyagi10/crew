@@ -4,8 +4,7 @@
 //! file that gets rewritten: a thing that acts while nobody is awake has to be auditable for
 //! exactly the reason it is useful, and the interesting record is always the one written just
 //! before something went wrong. So a cancellation is an APPENDED tombstone, a firing is an
-//! APPENDED fact, and the live watchlist is what you get by folding the log — never a rewrite,
-//! never a truncation.
+//! APPENDED fact, and the live watchlist is the log folded: no rewrite, no truncation.
 //!
 //! It sits beside the ledger for the same reason the ledger sits beside the config: a cache or
 //! temp directory is somewhere a cleaner may empty, and an alarm that silently stopped existing
@@ -39,6 +38,9 @@ pub(crate) enum Entry {
 
 /// The watchlist file's home, beside the ledger and the config.
 pub(crate) fn default_path() -> PathBuf {
+    #[cfg(test)] // A daemon under test must not fire what the user waits for.
+    return std::env::temp_dir().join(format!("crew-watch-{}.jsonl", std::process::id()));
+    #[cfg(not(test))]
     dirs::config_dir()
         .map(|d| d.join("crew"))
         .unwrap_or_else(|| PathBuf::from("."))

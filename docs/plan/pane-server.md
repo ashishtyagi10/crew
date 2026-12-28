@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2, 3a and 3b-i done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2 and 3 done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -320,20 +320,27 @@ One branch each, merged untagged.
      **One stream per pane**, not one per GUI as "Wire protocol" below has
      it: a flood in one pane cannot sit in front of another's echo, and
      frames need no uid. Pane list, open and close stay JSON requests.
-   - **3b-ii. `crewd` opens the door.** The registry of hosted panes, the
-     JSON requests (open, list, close), the `Attach` hello, and the `flock`
-     guard. Notes for it:
-     - `ipc.rs` is at its line-cap debt, so the attach branch needs its own
-       file. Hand `serve_pane` the `BufReader` the hello was read with: it may
-       already hold frames. `serve_pane` clears the 300 s read timeout itself.
-     - The hello carries its own version; `PROTOCOL_V` need not move.
-     - Panes start through `hydrated_env()` (hazard 4).
-     - Only `PaneHandle::close` ends a pane, so the registry must close what
-       it drops. A pane whose program ended stays until then.
+   - **3b-ii. `crewd` opens the door. DONE 2026-12-28 (improve-loop round
+     21, unreleased; macOS and Linux).** `daemon/host.rs` is the registry,
+     `daemon/hostdoor.rs` the requests: `HostOpen`, `HostList`, `HostClose`
+     (one JSON line each way) and `Attach{pane, stream}`, answered
+     `Attached` or `Failed`, then frames. They are a `Door` (`ipcconn.rs`):
+     served on the connection's own thread, past the daemon's loop. The
+     hello's `stream` is `crew_term::PANE_STREAM_V`; `PROTOCOL_V` did not
+     move. `daemon/lock.rs` is the second hijack guard, a lock file beside
+     the socket, taken before the endpoint is asked and held for life.
+     `crew daemon run` had never run the login-shell probe, so hazard 4 was
+     live for its agent sessions too; it now waits for it before binding.
+     Left for step 4:
+     - A hosted shell gets no `CREW_PANE` or `CREW_SOCKET`: `crew pane` dials
+       the app, whose own `pane:N` is another pane. The two counters must
+       become one first (phase 2 has the daemon serve `crew pane`).
+     - The server knows nothing of the app's `scrollback` or palette.
      - What a client sends is not capped, keys or resizes (nor is a paste in
-       the app today): a program that never reads holds what was typed in
-       the server's memory. The
-       size owner is not enforced: any client's `Resize` applies.
+       the app today). The size owner is not enforced: any client's `Resize`
+       applies.
+     - A pane whose program ended stays listed until it is closed, and
+       `crew daemon status` does not count hosted panes yet.
 4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
    attach stream. The GUI core's replies are discarded, and side-channels
    come from server frames. This is behind `pane_server`, off by default.
@@ -465,7 +472,8 @@ already keeps the relay to `Ask`/`Broadcast`/`Panes`.
    kills long agent runs. That is unchanged: the server doesn't prevent sleep.
    Offer `crew daemon install --caffeinate` as an option, not a default.
 6. **Security.**
-   - The socket is 0600 in a 0700 directory, as today.
+   - The socket is 0600 (since step 3b-ii; it had the umask's mode before)
+     in a 0700 directory.
    - Anyone who can open it can type into every pane. That is the same trust
      model as Rex's personal server, and it's no worse than today's ask socket.
    - There is no network listener in this plan.

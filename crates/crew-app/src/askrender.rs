@@ -45,6 +45,8 @@ pub(crate) fn render(r: &Reply) -> (String, i32) {
             candidates,
         } => (crate::panecli::no_pane_text(message, candidates), 3),
         Reply::Daemon { .. }
+        | Reply::Hosted { .. }
+        | Reply::Attached { .. }
         | Reply::PaneEvents { .. }
         | Reply::Session { .. }
         | Reply::Sessions { .. }

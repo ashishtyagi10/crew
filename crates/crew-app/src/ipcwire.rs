@@ -35,6 +35,10 @@ impl Request {
             Request::DaemonStatus { .. } => "DaemonStatus",
             Request::Pane { .. } => "Pane",
             Request::PaneEvents { .. } => "PaneEvents",
+            Request::HostOpen { .. } => "HostOpen",
+            Request::HostList { .. } => "HostList",
+            Request::HostClose { .. } => "HostClose",
+            Request::Attach { .. } => "Attach",
         }
     }
 
@@ -57,6 +61,10 @@ impl Request {
             | Request::Snooze { .. }
             | Request::DaemonStatus { .. }
             | Request::Pane { .. }
+            | Request::HostOpen { .. }
+            | Request::HostList { .. }
+            | Request::HostClose { .. }
+            | Request::Attach { .. }
             | Request::PaneEvents { .. } => false,
         }
     }

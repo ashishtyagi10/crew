@@ -2,7 +2,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ipc_cards::{
-    AutopilotCard, CastAnswer, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard, StatusCard,
+    AutopilotCard, CastAnswer, HostCard, IntentCard, NoAnswer, PaneCard, ResumeCard, SessionCard,
+    StatusCard,
 };
 
 /// The GUI's reply to a `Request`.
@@ -140,6 +141,14 @@ pub enum Reply {
     NoPane {
         message: String,
         candidates: Vec<String>,
+    },
+    /// Every terminal the daemon hosts, in the order they were asked for.
+    Hosted {
+        panes: Vec<HostCard>,
+    },
+    /// The connection is `pane`'s stream now: frames follow this line.
+    Attached {
+        pane: String,
     },
     /// The resident daemon's status.
     Daemon {

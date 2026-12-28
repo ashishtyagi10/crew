@@ -18,12 +18,19 @@ use crate::ipc_types::{Reply, Request};
 pub(crate) mod answers;
 pub(crate) mod cli;
 pub(crate) mod clock;
+#[cfg(unix)]
+pub(crate) mod host;
+#[cfg(unix)]
+mod hostdoor;
 pub(crate) mod installcli;
 pub(crate) mod intent;
 pub(crate) mod intenthistory;
 pub(crate) mod intentlog;
 pub(crate) mod ledgerchat;
+#[cfg(unix)]
+pub(crate) mod lock;
 pub(crate) mod nextcli;
+mod ownenv;
 pub(crate) mod procspawn;
 pub(crate) mod reply;
 pub(crate) mod service;
@@ -218,12 +225,20 @@ pub(crate) fn request(instance: Option<&str>, req: &Request) -> Option<Reply> {
 /// `ipc::spawn_at` reclaims a stale socket unconditionally, which would silently HIJACK a live
 /// daemon's path and leave two residents fighting over one address.
 pub(crate) fn run(instance: Option<&str>) -> i32 {
-    run_at(ipc::daemon_socket_path_for(instance))
+    run_with(ipc::daemon_socket_path_for(instance), ownenv::settle)
 }
 
 /// [`run`] against an explicit endpoint path, so a test can stand a real resident up on a
 /// temporary socket instead of the user's live one.
+#[cfg(test)]
 pub(crate) fn run_at(path: std::path::PathBuf) -> i32 {
+    run_with(path, || {})
+}
+
+/// `ready` runs once this is known to be the one resident, before it can be asked anything.
+fn run_with(path: std::path::PathBuf, ready: impl FnOnce()) -> i32 {
+    #[cfg(unix)] // Held until this returns.
+    let lock = lock::take(&path);
     if let Some(live) = probe_at(&path) {
         eprintln!(
             "crew daemon: already running (pid {}, up {})",
@@ -232,7 +247,22 @@ pub(crate) fn run_at(path: std::path::PathBuf) -> i32 {
         );
         return 1;
     }
-    let handle = match ipc::spawn_at(path.clone()) {
+    #[cfg(unix)]
+    match &lock {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            eprintln!("crew daemon: another one is starting, or not answering");
+            return 1;
+        }
+        // Nobody answered just now, which was the whole guard before the lock.
+        Err(e) => eprintln!("crew daemon: going on without its lock file: {e}"),
+    }
+    ready();
+    #[cfg(unix)]
+    let door = Some(std::sync::Arc::new(host::Hosts::default()) as _);
+    #[cfg(not(unix))]
+    let door = None;
+    let handle = match ipc::spawn_with(path.clone(), door) {
         Ok(h) => h,
         Err(e) => {
             eprintln!("crew daemon: could not bind {}: {e}", path.display());

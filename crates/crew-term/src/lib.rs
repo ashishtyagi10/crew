@@ -54,7 +54,9 @@ pub use osc7501::{BlockKind, ProgState, Record};
 pub use osc7501enc::{kind_word, state_word, status_report};
 pub use osc7577::ResumeRecord;
 pub use osc7577enc::{resume_report, Resume};
-pub use paneframe::{read_event, read_input, write_event, write_input, PaneInput};
+pub use paneframe::{
+    hostable, read_event, read_input, write_event, write_input, PaneInput, PANE_STREAM_V,
+};
 #[cfg(unix)]
 pub use paneserve::serve as serve_pane;
 pub use panethread::{Attached, PaneHandle};

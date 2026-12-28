@@ -80,6 +80,10 @@ impl CrewApp {
             | Request::Unwatch { .. }
             | Request::Snooze { .. }
             | Request::Pane { .. }
+            | Request::HostOpen { .. }
+            | Request::HostList { .. }
+            | Request::HostClose { .. }
+            | Request::Attach { .. }
             | Request::PaneEvents { .. } => return false,
         };
         let Some(idx) = crate::askroute::resolve(&self.panes, &to) else {

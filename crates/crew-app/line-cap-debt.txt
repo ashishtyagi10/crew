@@ -69,7 +69,6 @@ src/help_tests.rs 316
 src/hints.rs 285
 src/inputbar_tests.rs 499
 src/inputshot_tests.rs 288
-src/ipc.rs 211
 src/ipc_win.rs 215
 src/keyentry_tests.rs 246
 src/md/layout_tests.rs 324

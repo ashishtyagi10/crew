@@ -8,9 +8,9 @@
 //! pipe (see [`crate::ipc_win`]) — but both are addressed by a path, so
 //! everything below (endpoint naming, instance ids, discovery, the framing and
 //! the handler) is shared verbatim.
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 
 #[cfg(windows)]
 pub(crate) use crate::ipc_win::{PipeListener as IpcListener, PipeStream as IpcStream};
@@ -18,6 +18,7 @@ pub(crate) use crate::ipc_win::{PipeListener as IpcListener, PipeStream as IpcSt
 pub(crate) use std::os::unix::net::{UnixListener as IpcListener, UnixStream as IpcStream};
 
 use crate::ipc_types::{Reply, Request};
+use crate::ipcconn::{handle_conn, Door};
 
 /// A request delivered to the app, with the channel its verdict is sent back on.
 pub(crate) struct Incoming {
@@ -147,16 +148,25 @@ pub(crate) fn dial_local(instance: Option<&str>, req: &Request) -> Option<Reply>
 
 /// Bind `path` (reclaiming a stale socket) and spawn the listener thread.
 pub(crate) fn spawn_at(path: PathBuf) -> std::io::Result<IpcHandle> {
+    spawn_with(path, None)
+}
+
+/// [`spawn_at`], with requests the `door` takes served on their own
+/// connection instead of being queued for the owner of the handle.
+pub(crate) fn spawn_with(path: PathBuf, door: Option<Arc<dyn Door>>) -> std::io::Result<IpcHandle> {
     let _ = std::fs::remove_file(&path); // reclaim a stale socket
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
     let listener = IpcListener::bind(&path)?;
+    // Whoever opens it can run commands as this user, whatever the umask.
+    #[cfg(unix)]
+    std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
     let (tx, rx) = channel::<Incoming>();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let tx = tx.clone();
-            std::thread::spawn(move || handle_conn(stream, tx));
+            let (tx, door) = (tx.clone(), door.clone());
+            std::thread::spawn(move || handle_conn(stream, tx, door));
         }
     });
     Ok(IpcHandle { rx, path })
@@ -165,45 +175,6 @@ pub(crate) fn spawn_at(path: PathBuf) -> std::io::Result<IpcHandle> {
 /// Production entry: bind the default socket path.
 pub(crate) fn spawn() -> std::io::Result<IpcHandle> {
     spawn_at(socket_path())
-}
-
-/// Read one JSON request line, hand it to the app, block for the verdict, and
-/// write it back. Bounded so a dead app can't wedge the handler forever.
-fn handle_conn(stream: IpcStream, tx: Sender<Incoming>) {
-    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(300)));
-    let mut reader = BufReader::new(match stream.try_clone() {
-        Ok(s) => s,
-        Err(_) => return,
-    });
-    let mut line = String::new();
-    if reader.read_line(&mut line).is_err() || line.trim().is_empty() {
-        return;
-    }
-    let req: Request = match serde_json::from_str(line.trim()) {
-        Ok(r) => r,
-        Err(_) => {
-            // An op this build does not know (a newer `crew`): say so.
-            if let Some(reply) = crate::ipcwire::unknown_op(line.trim()) {
-                crate::ipcwire::write_reply(stream, &reply);
-            }
-            return;
-        }
-    };
-    let (reply_tx, reply_rx) = channel::<Reply>();
-    if tx
-        .send(Incoming {
-            req,
-            reply: reply_tx,
-        })
-        .is_err()
-    {
-        return; // app gone
-    }
-    // Wait for the app's verdict (the app runs the adaptive wait; a hard cap
-    // here is just a backstop against a wedged app).
-    if let Ok(reply) = reply_rx.recv_timeout(std::time::Duration::from_secs(300)) {
-        crate::ipcwire::write_reply(stream, &reply);
-    }
 }
 
 #[cfg(test)]

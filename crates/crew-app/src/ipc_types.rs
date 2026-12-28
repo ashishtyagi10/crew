@@ -105,6 +105,25 @@ pub enum Request {
         pane: Option<String>,
         all: bool,
     },
+    /// Host a terminal in the daemon, where it outlives every client
+    /// (docs/plan/pane-server.md). An empty `argv` is a login shell; no
+    /// `cwd` is the home directory.
+    HostOpen {
+        v: u32,
+        argv: Vec<String>,
+        label: Option<String>,
+        cwd: Option<String>,
+        cols: u16,
+        rows: u16,
+    },
+    /// List the daemon's terminals, those whose program ended included.
+    HostList { v: u32 },
+    /// End a hosted terminal and its program.
+    HostClose { v: u32, pane: String },
+    /// Turn this connection into the stream of hosted terminal `pane`:
+    /// `Attached`, then frames both ways. `stream` is the frames' version
+    /// (`crew_term::PANE_STREAM_V`).
+    Attach { v: u32, pane: String, stream: u32 },
 }
 
 impl Request {
