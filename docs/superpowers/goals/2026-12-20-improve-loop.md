@@ -18,7 +18,7 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 | Ask | From | Status |
 |---|---|---|
 | Release a new version after every 5 iterations | 2026-12-20 | IN FORCE — the harness does it; rounds never release |
-| Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 |
+| Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 (not taken round 18: the vendor facts had dates 2 and 4 days away) |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
 | Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; next 3b-ii: `crewd` opens the door (registry, hello, `flock`) (`docs/plan/pane-server.md`) |
@@ -32,6 +32,21 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 ## Queues
 
 ### ai (from the 2026-11-27 charter, re-grepped 2026-12-20)
+**Top, found in round 18:**
+- **A first question on an API key alone gets no answer.** With no saved specialist and no agent CLI,
+  a `reply` turn pays for routing, then prints "No specialists yet — type a task…" (`stdio.rs`
+  `relayed`, `reg.is_empty()`); `crew exec` exits 1. Reproduced with the built binary on a stub host.
+  Answer it with a default agent on the provider. S–M.
+- **`crew exec` exits 0 when the only answer is `[error] …`** (CREW.md says 1). Same probe. S.
+- **DashScope's head and cheap model move by 2027-02-01** (both retire 2027-03-01): a new key pays
+  three refusals before each answer, routing included. Needs a DashScope account that answers, to
+  time `qwen3.8-flash` (cheap) and `qwen4-max` / `qwen3.8-max` (head). S.
+- **Drop `gpt-4.1` from the OpenAI chain by 2027-01-14.** S.
+- Catalog + price rows for `gemini-4-carbon`/`-neon`/`-hydrogen`, `gemini-helium`, `gpt-6.2-sol`,
+  `gpt-6.1-terra`, `gpt-6.3-astra` (prices in `crew.md`); `pricing.rs` is at 190 lines, split it
+  first. GPT-6.1+ tools need the Responses API wire: L.
+- Not swept in round 18: the other tools' changelogs (Claude Code, Codex, Cursor, …).
+
 Shipped already (grep proved): Anthropic fallback chain (`anthropicchain.rs`), advisor, review
 levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort per route
 (`provider/effort.rs`), MCP `list_changed` re-list, hook `on_failure` + prompt hook.
@@ -112,6 +127,7 @@ rungs with a date, catalog rows badged, and tests + mutants. Rows on screen: non
 |---|---|---|---|---|
 | 16 | crew | 904eca92 | A hosted pane its clients can leave and rejoin (pane server 3a, unreleased) | nothing could host a pane without a window; the old tail scanner made 45 bad cuts over 6 of 11 awkward streams → `HostedPane` with a queue per client (8 MiB cap, then one snapshot), `Tail` with 0 bad cuts. Not user-visible; `crewd` serves it in 3b. The unattended session was killed before its gate reported: gated and merged by hand 2026-12-28, 9841 passed / 0 failed, 0 warnings |
 | 17 | crew (user's ask) | 9f93481e | A hosted pane served to one client over a socket (pane server 3b-i, unreleased) | a hosted pane had to be pumped by hand and had no wire → `PaneHandle` (its own thread, asleep until the pty's reader rings), `serve_pane` (one client, one Unix stream, the writer pulls), binary frames. Release, this Mac: key → echo through the socket p50 0.28 ms, p99 0.45 ms (budget 2 ms); a client that stops reading during 5 MB gets < 1.5 MB and catches up by snapshot; same pid and identical core after a rejoin. 13 tests + 1 ignored timing, the threaded ones clean 12/12 repeats; 13 mutants red. The tests caught a settle wait any message could cancel (a program hung on its question); a Sonnet review caught 4 real faults, all fixed: closing left a stalled client's threads behind, a 1-column size panics the core, Linux's ECONNRESET passed for an error, a test that could hang. Left as is, in the plan: what a client SENDS (keys, resizes) is uncapped; the reset arm has not run on Linux here. Gate 9854 passed / 0 failed, 0 warnings. Live: an isolated dev crew driven by `crew pane` (200k-line flood, output after 3 s idle, typing) runs on the changed reader thread; the server itself is reachable by nothing until 3b-ii |
+| 18 | ai | 8efeac65 | Models with a shutdown date say so; the DashScope chain ends on one without (unreleased) | vendor facts 5 weeks old: 0 of 3 default DashScope rungs dated though all 3 retire 2027-03-01 and refuse new accounts from 2026-12-30 → 3 of 3 dated, `qwen3.8-max` (no date) added last; catalog rows badged 7 → 13; a vendor that names no replacement gets none invented. Prices: Fable 5.2 cache read $0.80 → $0.20/M, `gemini-3.8-flash` $0.75/$3.75 → $1.50/$7.50 (its 2027-01-01 rate, high for 4 days). Built binary against a local stub that refuses the 3 as DashScope does: old chain ends in the error, new chain answers (stream, 24 tools) and says "fell back to qwen3.8-max"; costs that account 3 refused calls per request. 3 new tests, 6 mutants red; `/model qwen` shot looked at. Gate 9857 passed / 0 failed, 0 warnings. A Sonnet review found stale comments (fixed) and the cheap-model cost (queued). NOT checked on real DashScope (the user's account 403s every model) |
 
 **Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
 signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
@@ -138,6 +154,14 @@ base of this round; it can be deleted once the worktree entry is pruned.
   key comes back through the socket in about 0.3 ms. A viewer that stops reading, leaves mid-word
   or sends nonsense is dropped or caught up without the program noticing, and Ctrl+C gets past a
   flood. Costs nothing until the server lands. (tmux/zellij; Rex's server.)
+- Models that are about to be switched off say so. Alibaba retires `qwen-max`, `qwen-plus` and
+  `qwen-flash` on March 1 and stops taking new accounts on them on December 30, and those three were
+  crew's whole default DashScope chain, so a new key would have got nothing but refusals. The
+  chain now ends on `qwen3.8-max`, which has no end date, and `/model` marks every dated Qwen, GPT
+  and Gemini row; when a vendor names no replacement, crew doesn't guess one. Two prices are
+  right again: cache reads on Claude Fable 5.2 were counted at four times their cost, and Gemini
+  3.8 Flash doubles on January 1. An account that still has the old models sees no change and
+  pays nothing extra; a new one pays three refused calls before each answer. (Vendor deprecation pages.)
 
 ## Archive
 
