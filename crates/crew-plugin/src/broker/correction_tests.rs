@@ -93,6 +93,7 @@ fn a_summarys_ruled_out_lines_are_read_and_none_is_not_one() {
     let s =
         "done: edited lib.rs\n- ruled out: serde 2.0 bump — E0277.\nRuled out: none\nopen: tests";
     assert_eq!(ruled_lines(s), vec!["serde 2.0 bump — E0277".to_string()]);
+    assert!(ruled_lines("done: x\nruled out: (none)\n- Ruled out: **none**").is_empty());
 }
 
 #[test]

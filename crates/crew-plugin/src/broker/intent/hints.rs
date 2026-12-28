@@ -138,12 +138,11 @@ fn parse_yes(tail: &str) -> bool {
 }
 
 /// The clause, clipped, or `None` for an empty or a hedged one (`none`,
-/// `no`, `n/a`): a router that fills the line in to say "nothing" has not
-/// reported a correction.
+/// `(none)`, `n/a`): a router that fills the line in to say "nothing" has
+/// reported neither a correction nor a preference.
 fn parse_clause(tail: &str) -> Option<String> {
     let clause = tail.trim().trim_end_matches('.');
-    let bare = clause.to_ascii_lowercase();
-    let nothing = matches!(bare.as_str(), "" | "none" | "no" | "n/a" | "nothing" | "-");
+    let nothing = crate::broker::saysnothing::says_nothing(clause);
     (!nothing).then(|| crate::broker::route::clip(clause, CLAUSE_MAX))
 }
 
