@@ -93,7 +93,10 @@ pub(crate) const BINDINGS: &[(&str, &str)] = &[
         "Drag a card's right edge",
         "Scroll it \u{b7} the nav's LOG scrolls with the wheel",
     ),
-    ("Double / triple click", "Select the word / the line"),
+    (
+        "Double / triple / Shift+click",
+        "Select the word / the line / up to the click",
+    ),
     (
         "On a card's top border",
         "Double-click zooms \u{b7} drag it onto another card to swap them",

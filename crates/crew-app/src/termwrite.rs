@@ -59,6 +59,23 @@ impl CrewApp {
         count
     }
 
+    /// The bytes of one `key` event. A program may ask to hear Shift itself
+    /// (kitty's "all keys"); that report is not typing, so the view, the
+    /// selection and a held paste stay: Shift is how a selection is extended.
+    /// Synchronized typing sends no such reports, so it is the focused pane's.
+    pub(crate) fn write_key(&mut self, key: &winit::keyboard::Key, bytes: &[u8]) {
+        if !crate::pointerhide::is_modifier(key) {
+            self.write_to_terminals(bytes);
+            return;
+        }
+        let pane = self.panes.get_mut(self.focused).map(|p| &mut p.content);
+        if let Some(PaneContent::Terminal(t)) = pane {
+            if t.copy.is_none() {
+                let _ = t.input.write_all(bytes).and_then(|_| t.input.flush());
+            }
+        }
+    }
+
     /// Keystrokes typed while a terminal pane is focused: honors `/broadcast`
     /// (synchronized typing). The input bar does NOT come through here — its
     /// routing never consults the mode.

@@ -731,7 +731,13 @@ command comes back whole. A fourth click starts the run over rather than
 latching the widest gesture. Hold the button after the double (triple) click
 and drag: the selection grows by whole words (lines) either way. It works on
 any pane kind: the transcript in an agent pane selects by word exactly as a
-shell does.
+shell does. Two quick clicks in different places are two clicks.
+
+**Shift+click** in a terminal extends the selection to the click and copies it: from
+the last click when nothing is selected, by whole words after a double click, by
+lines after a triple. Typing, a new width, or the program clearing that text forgets
+where it began; a click the program took for itself is not one crew extends from.
+Shift+**drag** starts a new selection. Other panes do not extend yet.
 
 **Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
 stays on the nearest character the pane has. In a terminal, hold it above the first

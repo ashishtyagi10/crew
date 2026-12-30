@@ -150,7 +150,7 @@ impl CrewApp {
                 .or_else(|| crate::altmeta::meta_key(event, m, meta))
                 .or_else(|| key_to_bytes(event, m, modes));
             if let Some(bytes) = bytes {
-                self.write_to_terminals(&bytes);
+                self.write_key(&event.logical_key, &bytes);
             }
         }
         if let Some(action) = settings_action {

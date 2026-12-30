@@ -42,6 +42,10 @@ impl TermCore {
 
     /// Begin a selection at viewport cell (col, row). `block` selects a
     /// rectangular column range rather than a linear character range.
+    ///
+    /// Until something extends it this is a MARK: an empty selection, which
+    /// has no range (nothing is drawn, nothing is text) but which alacritty
+    /// moves with output and drops with its text, like any other.
     pub(crate) fn sel_start(&mut self, col: u16, row: u16, block: bool) {
         let point = self.viewport_point(col, row);
         let ty = if block {
@@ -49,8 +53,31 @@ impl TermCore {
         } else {
             SelectionType::Simple
         };
-        self.sel_anchor = Some(Anchor::new(point, ty));
         self.term.selection = Some(Selection::new(ty, point, Side::Left));
+        self.sel_anchor = Some(Anchor {
+            seen: self.sel_end(true),
+            ..Anchor::new(point, ty)
+        });
+    }
+
+    /// Whether a selection, or a mark, is held on text the terminal still has:
+    /// alacritty keeps one whose lines have all left a full scrollback.
+    pub(crate) fn sel_held(&self) -> bool {
+        let kept = self.term.grid().topmost_line()..;
+        (self.term.selection.as_ref()).is_some_and(|s| s.intersects_range(kept))
+    }
+
+    /// A Shift+click: carry what is held to viewport cell (col, row). False when there
+    /// is nothing, or a mark on that very cell: two clicks on one spot select nothing.
+    pub(crate) fn sel_extend(&mut self, col: u16, row: u16) -> bool {
+        let at = self.viewport_point(col, row);
+        let mark = self.term.selection.as_ref().is_some_and(|s| s.is_empty());
+        let on_it = mark && self.anchor_now().is_some_and(|a| a.point == at);
+        if on_it || !self.sel_held() {
+            return false;
+        }
+        self.sel_update(col, row);
+        true
     }
 
     /// Extend the active selection's end to viewport cell (col, row), keeping
@@ -86,7 +113,17 @@ impl TermCore {
 
     /// The line the selection holds its `upper` (or lower) end on now.
     fn sel_end(&self, upper: bool) -> Option<Line> {
-        let range = self.term.selection.as_ref()?.to_range(&self.term)?;
+        let mut sel = self.term.selection.clone()?;
+        if sel.is_empty() {
+            // A mark has no range to ask: send its far end to the grid's corner.
+            let grid = self.term.grid();
+            let (point, side) = match upper {
+                true => ((grid.bottommost_line(), grid.last_column()), Side::Right),
+                false => ((grid.topmost_line(), Column(0)), Side::Left),
+            };
+            sel.update(Point::new(point.0, point.1), side);
+        }
+        let range = sel.to_range(&self.term)?;
         Some(if upper { range.start } else { range.end }.line)
     }
 
@@ -157,3 +194,7 @@ impl TermCore {
 #[cfg(test)]
 #[path = "modelsel_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "modelmark_tests.rs"]
+mod mark_tests;

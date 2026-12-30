@@ -134,6 +134,14 @@ impl HeadlessTerm {
         self.core.sel_start(col, row, block);
     }
 
+    pub fn sel_held(&self) -> bool {
+        self.core.sel_held()
+    }
+
+    pub fn sel_extend(&mut self, col: u16, row: u16) -> bool {
+        self.core.sel_extend(col, row)
+    }
+
     pub fn sel_update(&mut self, col: u16, row: u16) {
         self.core.sel_update(col, row);
     }

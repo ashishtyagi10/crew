@@ -217,7 +217,8 @@ arrow on an open nav's edge — **drag that edge** to widen or narrow the nav.
 
 Inside a pane, **double-click selects a word** and **triple-click the line** —
 the gesture every terminal has, and each selection copies; keep the button down
-and drag to grow it by whole words or lines. On a card's top
+and drag to grow it by whole words or lines. In a terminal, **Shift+click**
+extends the selection (or, with none, runs it from your last click). On a card's top
 border the mouse does structural things instead: **double-click** zooms, and
 **dragging** the card onto another swaps the two. A scrolled-back pane shows a
 proportional thumb down its right border beside the `⇡N` count.

@@ -34,6 +34,8 @@ pub(crate) struct Drag {
     pub(crate) at: (u16, u16),
     /// The last beat (ms): a scroll, or a tick inside the pane. 0 until a tick.
     pub(crate) beat: u64,
+    /// A Shift press on a terminal holding a selection or a mark ([`crate::shiftclick`]).
+    pub(crate) extend: bool,
     /// The terminal's scroll offset the selection's end was last set at.
     pub(crate) off: usize,
 }
@@ -51,6 +53,7 @@ impl Drag {
             line,
             at: anchor,
             beat: 0,
+            extend: false,
             off: 0,
         }
     }
@@ -75,16 +78,13 @@ impl CrewApp {
 
     /// On left-press: focus whatever is under the cursor and arm a drag
     /// selection from this cell, clearing any prior selection (terminal or
-    /// generic). Returns the focused pane index, for double-click handling.
+    /// generic; a terminal keeps its own under Shift). Returns the focused pane index, for double-click handling.
     pub(crate) fn selection_press(&mut self) -> Option<usize> {
         let focused = self.focus_at_cursor();
         self.cell_sel = None;
         if let Some((pane, col, row)) = self.cursor_any_cell() {
-            if let Some(PaneContent::Terminal(t)) = self.panes.get_mut(pane).map(|p| &mut p.content)
-            {
-                t.pty.sel_clear();
-            }
             let block = self.mods.state().alt_key();
+            let extend = self.mark_press(pane, (col, row), block);
             self.drag = Some(Drag {
                 pane,
                 uid: self.panes[pane].uid,
@@ -95,6 +95,7 @@ impl CrewApp {
                 line: false,
                 at: (col, row),
                 beat: 0,
+                extend,
                 off: 0,
             });
         }
@@ -114,7 +115,9 @@ impl CrewApp {
             return;
         };
         if let PaneContent::Terminal(t) = &mut p.content {
-            if first && !drag.widened {
+            // The press left its mark; a Shift press kept an older one, and
+            // the program may have wiped the text either was on.
+            if first && !drag.widened && (drag.extend || !t.pty.sel_held()) {
                 t.pty.sel_start(drag.anchor.0, drag.anchor.1, drag.block);
             }
             t.pty.sel_update(col, row);
@@ -152,6 +155,9 @@ impl CrewApp {
             return false;
         };
         if !drag.moved {
+            if drag.extend {
+                return self.shift_click(&drag);
+            }
             // Option-click that never became a block selection (`promptclick`).
             // A widened drag is a double click, never one.
             if drag.block && !drag.widened {

@@ -835,6 +835,7 @@ mod settingspreview;
 mod shapecues;
 mod shellargs;
 mod shellprobe;
+mod shiftclick;
 mod shiftscroll;
 mod shimmer;
 #[cfg(test)]

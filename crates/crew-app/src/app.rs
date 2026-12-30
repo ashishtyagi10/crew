@@ -193,9 +193,9 @@ pub struct CrewApp {
     pub(crate) win_title: String,
     /// Mirror input to every terminal pane (tmux-style synchronized input).
     pub(crate) broadcast: bool,
-    /// Time, pane index and run length of the last left click — the state
+    /// The last left click: when, where and its run length — the state
     /// behind the click *run* (single → word → line, see [`crate::select`]).
-    pub(crate) last_click: Option<(Instant, usize, u8)>,
+    pub(crate) last_click: Option<crate::selrun::Click>,
     /// A fold toggle the last mouse press landed on — `(pane index, absolute
     /// row)` — waiting for its release. The toggle fires on RELEASE, and only
     /// when the gesture stayed a plain click: a drag-selection started on a
