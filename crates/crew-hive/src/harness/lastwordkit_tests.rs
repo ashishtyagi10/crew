@@ -1,5 +1,6 @@
 //! What the last word's tests share: a model that asks for a tool whenever one is offered, and
 //! one task run on it whole.
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use crate::agent::{Agent, AgentContext, Attempt};
@@ -21,7 +22,11 @@ struct Rule {
     asks: Mutex<u32>,
     last: Option<&'static str>,
     seen: Arc<Mutex<Vec<CompletionRequest>>>,
+    stop: Arc<AtomicBool>,
 }
+
+/// A last word the user stops while it is on its way; the call then fails.
+pub(super) const STOP: &str = "/stop";
 
 type Reply =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<Completion, ProviderError>> + Send>>;
@@ -61,6 +66,10 @@ impl Provider for Rule {
                 said("reading more\n@tool weather:current {}")
             }
             (true, false) => said("done early"),
+            (false, _) if self.last == Some(STOP) => {
+                self.stop.store(true, Ordering::Relaxed);
+                Err(ProviderError::Http("dropped".into()))
+            }
             (false, _) => self
                 .last
                 .map_or_else(|| Err(ProviderError::Http("reset".into())), said),
@@ -107,11 +116,13 @@ pub(super) async fn run_whole(
 ) -> Got {
     let seen: Arc<Mutex<Vec<_>>> = Arc::default();
     let (asks, log) = (Mutex::new(asks), Arc::clone(&seen));
+    let stop: Arc<AtomicBool> = Arc::default();
     let provider = Arc::new(Rule {
         native,
         asks,
         last,
         seen: log,
+        stop: Arc::clone(&stop),
     });
     for used in 0..MAX_TOOL_ROUNDS - 2 {
         budget.take(used);
@@ -129,7 +140,7 @@ pub(super) async fn run_whole(
         expertise: String::new(),
     };
     let ctx = AgentContext {
-        cancel: Default::default(),
+        cancel: stop,
         budget,
         agent: AgentId(1),
         task,

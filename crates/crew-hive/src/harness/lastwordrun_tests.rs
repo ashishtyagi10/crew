@@ -1,5 +1,5 @@
 //! A worker the budget stopped, run whole: its last word, and the turn that got none.
-use super::kit::{run, run_whole, HINT, NOTE};
+use super::kit::{run, run_whole, HINT, NOTE, STOP};
 use super::INSTRUCTION;
 use crate::provider::CompletionRequest;
 use crate::tools::budget::ToolBudget;
@@ -76,6 +76,16 @@ async fn a_failed_last_word_passes_only_while_the_pool_has_rounds() {
         let got = run_whole(true, u32::MAX, last, ToolBudget::for_run(3)).await;
         assert!(!got.attempt.result.success);
         assert_eq!(got.attempt.transient, passes, "{last:?}");
+    }
+}
+
+/// A stop pressed while the last word is on its way is a stop, not a failure, and says nothing.
+#[tokio::test]
+async fn a_stop_during_the_last_word_is_no_failure() {
+    for native in [true, false] {
+        let got = run_whole(native, u32::MAX, Some(STOP), ToolBudget::solo()).await;
+        assert!(got.attempt.stopped, "native {native}");
+        assert_eq!(got.failed, [""; 0], "native {native}");
     }
 }
 

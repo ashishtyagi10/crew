@@ -34,14 +34,8 @@ pub(super) struct Replan {
 /// blind batch of tools and no round to read it in (measured on a stub: a planner call, a
 /// second worker and its whole model chain, for the same refusal). Work that was waiting is
 /// planned again as before: it may need no tools.
-pub(super) fn worth_it(
-    graph: &TaskGraph,
-    left: u32,
-    started: &HashSet<TaskId>,
-    cancelled: &HashSet<TaskId>,
-) -> bool {
-    let waiting = |t: &TaskSpec| !started.contains(&t.id) && !cancelled.contains(&t.id);
-    left > 0 || graph.tasks().iter().any(waiting)
+pub(super) fn worth_it(graph: &TaskGraph, left: u32, started: &HashSet<TaskId>) -> bool {
+    left > 0 || graph.tasks().iter().any(|t| !started.contains(&t.id))
 }
 
 /// The scheduler's failure hook: ask for a replacement remainder and — when
