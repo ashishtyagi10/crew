@@ -226,7 +226,7 @@ proportional thumb down its right border beside the `⇡N` count.
 A program that asks for the mouse (htop, mc, lazygit, tmux, vim with
 `mouse=a`) gets your clicks: left, middle and right presses and releases
 reach it as xterm reports. **Shift+click** and **Shift+drag** still select
-on crew's side, as in xterm.
+on crew's side, as in xterm (a click the program took is not one to extend from).
 
 **Cmd+Arrow** moves focus the way the eye does: the card to the left, the one
 below, the one across. Pane cycling (Cmd+[ / Cmd+]) walks the panes in index
