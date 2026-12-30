@@ -15,6 +15,7 @@ use std::collections::HashSet;
 
 use crate::board::Blackboard;
 use crate::graph::{AgentKind, ModelTier, TaskGraph, TaskId, TaskSpec};
+use crate::harness::SPENT;
 use crate::planner::Planner;
 use crate::spent::Spent;
 
@@ -29,13 +30,15 @@ pub(super) struct Replan {
     pub planner: std::sync::Arc<dyn Planner>,
 }
 
-/// Whether a failure earns the re-plan: not when the tool pool is empty (`left`) and no task was
-/// still waiting to run. All a replacement could do then is the failed task over again, with one
-/// blind batch of tools and no round to read it in (measured on a stub: a planner call, a
-/// second worker and its whole model chain, for the same refusal). Work that was waiting is
-/// planned again as before: it may need no tools.
-pub(super) fn worth_it(graph: &TaskGraph, left: u32, started: &HashSet<TaskId>) -> bool {
-    left > 0 || graph.tasks().iter().any(|t| !started.contains(&t.id))
+/// Whether a failure earns the re-plan. Not a task that spent its tools and got no last word
+/// (`why` opens with [`SPENT`]) when the pool is empty (`left`) and nothing was still waiting to
+/// run: a replacement would be that task over again, with one blind batch of tools and no round
+/// to read it in (measured on a stub: a planner call, a second worker and its whole model chain,
+/// for the same refusal). Waiting work is planned again as before, and so is any other failure,
+/// which may be of a task that needs no tools.
+pub(super) fn worth_it(graph: &TaskGraph, left: u32, started: &HashSet<TaskId>, why: &str) -> bool {
+    let waiting = graph.tasks().iter().any(|t| !started.contains(&t.id));
+    left > 0 || waiting || !why.starts_with(SPENT)
 }
 
 /// The scheduler's failure hook: ask for a replacement remainder and — when

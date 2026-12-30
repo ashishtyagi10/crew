@@ -25,6 +25,9 @@ struct Rule {
     stop: Arc<AtomicBool>,
 }
 
+/// A last word that is a structured call, though no tool was offered.
+pub(super) const CALL: &str = "/call";
+
 /// A last word the user stops while it is on its way; the call then fails.
 pub(super) const STOP: &str = "/stop";
 
@@ -70,6 +73,15 @@ impl Provider for Rule {
                 self.stop.store(true, Ordering::Relaxed);
                 Err(ProviderError::Http("dropped".into()))
             }
+            (false, _) if self.last == Some(CALL) => said("").map(|c| Completion {
+                calls: vec![ToolInvocation {
+                    id: "late".into(),
+                    name: "weather__current".into(),
+                    input: serde_json::json!({}),
+                    bad_args: None,
+                }],
+                ..c
+            }),
             (false, _) => self
                 .last
                 .map_or_else(|| Err(ProviderError::Http("reset".into())), said),

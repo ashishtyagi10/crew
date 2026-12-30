@@ -12,8 +12,7 @@ const NEXT_FAILED: &str = "stopped \u{2014} the model's next reply failed: ";
 const STOPPED: &str = "stopped \u{2014} ";
 
 /// The answer of a turn whose next model call failed after a tool round:
-/// `before`, the text above the calls just run (empty when the harness kept
-/// none), and a line saying why it stopped. It used to return the whole
+/// `before`, the latest text above its calls (empty when it wrote none), and a line saying why it stopped. It used to return the whole
 /// reply, so its raw `@tool` line became the answer the user read.
 pub(super) fn failed_answer(before: &str, why: &str) -> String {
     // One line, whatever the provider's body looked like: `cut_short` reads it back as one.

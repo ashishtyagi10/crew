@@ -18,7 +18,7 @@
 //! the instruction. The native loop's turns are written out as text rather
 //! than resent as turns, because a request that carries tool_use and
 //! tool_result blocks with no tools beside it is one Anthropic refuses, and a
-//! refused last word leaves the worker where it was.
+//! refused last word is a failed turn (`end`).
 
 #[cfg(test)]
 #[path = "lastwordkit_tests.rs"]
@@ -41,6 +41,10 @@ use crate::tools::{exchanges::Exchange, Tools};
 /// What the last word's prompt ends on.
 pub(super) const INSTRUCTION: &str = "Your tool budget is spent. Answer the task now from \
      what you have gathered; say plainly what you could not check.";
+
+/// How the reason of a turn with no last word opens; the scheduler knows it by this
+/// (`sched::replan::worth_it`).
+pub(crate) const SPENT: &str = "tool budget spent (";
 
 /// The whole request text. `body` is the task WITHOUT a tools section: a
 /// syntax the model can no longer use is an invitation to use it anyway.
@@ -123,12 +127,15 @@ pub(super) async fn end(
         }
         Err(none) => {
             let s = if rounds == 1 { "" } else { "s" };
-            let why = format!("tool budget spent ({rounds} round{s}), then {}", none.why);
+            let why = format!("{SPENT}{rounds} round{s}), then {}", none.why);
             // Run again on an empty pool, the task would start over with no tools to do it with.
             super::failure::ended(ctx, why, none.passes && ctx.budget.left() > 0)
         }
     }
 }
+
+/// Why a last word that is only one more call is none.
+const ONE_MORE: &str = "a call for one more tool, and no answer";
 
 /// Why there is no last word, and whether that passes (`ProviderError::is_transient`).
 struct Unsaid {
@@ -168,12 +175,13 @@ async fn ask(
     };
     sink.settle(&completion);
     super::cost::publish(ctx, &model, tier, &completion);
+    let none_said = completion.text.trim().is_empty();
     match crate::tools::split_tool_calls(&completion.text) {
-        Some((body, _)) if body.trim().is_empty() => {
-            Err(unsaid("a call for one more tool, and no answer"))
-        }
+        // Offered none, a model can still send a structured call.
+        None if none_said && !completion.calls.is_empty() => Err(unsaid(ONE_MORE)),
+        Some((body, _)) if body.trim().is_empty() => Err(unsaid(ONE_MORE)),
         Some((body, _)) => Ok(body.trim().to_string()),
-        None if completion.text.trim().is_empty() => Err(unsaid("an empty reply")),
+        None if none_said => Err(unsaid("an empty reply")),
         None => Ok(completion.text.trim().to_string()),
     }
 }

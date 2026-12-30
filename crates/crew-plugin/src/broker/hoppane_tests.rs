@@ -41,3 +41,16 @@ fn the_token_estimate_only_grows_across_calls() {
     let seen = seen.lock().unwrap().clone();
     assert_eq!(seen, [200, 201, 203]);
 }
+
+/// A CLI agent's error that the turn got past (a prompt cut to fit) is forgotten once a call
+/// lands: a turn that ends later on something else would have shown it as the reason.
+#[test]
+fn an_error_the_turn_got_past_is_not_its_last_word() {
+    let mut t = super::Tally {
+        said: Some("prompt is too long".into()),
+        ..Default::default()
+    };
+    let landed = crew_hive::Completion::default();
+    t.landed(1, &landed, crate::broker::adapter::Usage::default());
+    assert_eq!(t.said, None);
+}

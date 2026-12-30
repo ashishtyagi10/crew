@@ -242,7 +242,8 @@ impl Scheduler {
                         // `replan::attempt`, awaited before the next spawn
                         // pass — the pause).
                         if let (Some(f), Some(rp)) = (failure, &self.replan) {
-                            if replans_left > 0 && replan::worth_it(&graph, budget.left(), &started)
+                            if replans_left > 0
+                                && replan::worth_it(&graph, budget.left(), &started, &f)
                             {
                                 replans_left -= 1;
                                 #[rustfmt::skip]

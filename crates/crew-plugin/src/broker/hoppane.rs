@@ -43,6 +43,8 @@ impl Tally {
     pub(super) fn landed(&mut self, sent: usize, c: &crew_hive::Completion, used: Usage) {
         self.stats.add((sent + c.text.len()) / 4, &used);
         self.usage.latest(used);
+        // An error the turn got past (a prompt cut to fit) is not how it ends.
+        self.said = None;
         let above = match crew_hive::tools::split_tool_calls(&c.text) {
             Some((above, _)) => above,
             None if !c.calls.is_empty() => c.text.clone(),

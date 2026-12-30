@@ -28,6 +28,7 @@ mod failure;
 mod finish;
 mod hold;
 mod lastword;
+pub(crate) use lastword::SPENT;
 mod native;
 mod note;
 mod overflow;
@@ -124,7 +125,8 @@ pub type Shed = fn(&str) -> Option<String>;
 pub enum Ended {
     /// The turn's answer.
     Answered(String),
-    /// A provider error ended it: the reason, in the words the pane shows,
+    /// A provider error ended it, or a last word with no answer in it
+    /// (`lastword`): the reason, in the words the pane shows,
     /// and whether it passes (`ProviderError::is_transient`), so the same
     /// turn run again in a moment may well succeed.
     Failed { why: String, transient: bool },

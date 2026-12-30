@@ -71,15 +71,17 @@ async fn a_failed_tool_comes_back_flagged_as_an_error() {
 }
 #[tokio::test]
 async fn the_round_cap_stops_the_loop_and_says_so_in_the_answer() {
-    let replies: Vec<Completion> = (0..10)
+    let mut replies: Vec<Completion> = (0..=MAX_TOOL_ROUNDS)
         .map(|i| calling(&format!("c{i}"), "weather__current"))
         .collect();
+    replies.push(answering("It is 4C."));
     let (out, calls, _) = run_agent(replies, Ok("4C".into())).await;
 
     // The rounds the budget gave, and the batch it stopped: that one still
     // runs, for the last word to read.
     assert_eq!(calls.lock().unwrap().len(), MAX_TOOL_ROUNDS as usize + 1);
-    assert!(out.output.contains("tool budget spent"), "{}", out.output);
+    assert!(out.success && out.output.starts_with("It is 4C."));
+    assert!(out.output.contains("[tool budget spent"), "{}", out.output);
 }
 
 #[tokio::test]

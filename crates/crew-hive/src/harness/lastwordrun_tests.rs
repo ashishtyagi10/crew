@@ -1,5 +1,5 @@
 //! A worker the budget stopped, run whole: its last word, and the turn that got none.
-use super::kit::{run, run_whole, HINT, NOTE, STOP};
+use super::kit::{run, run_whole, CALL, HINT, NOTE, STOP};
 use super::INSTRUCTION;
 use crate::provider::CompletionRequest;
 use crate::tools::budget::ToolBudget;
@@ -56,6 +56,7 @@ async fn a_failed_last_word_fails_the_task_and_says_why() {
                 "a call for one more tool, and no answer",
                 4,
             ),
+            (Some(CALL), "a call for one more tool, and no answer", 4),
         ] {
             let got = run_whole(native, u32::MAX, last, ToolBudget::solo()).await;
             assert_eq!(got.attempt.result.output, format!("{spent} {why}"));
