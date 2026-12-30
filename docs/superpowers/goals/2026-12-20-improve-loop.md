@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28, 29 and 30:** the same.
+**2026-12-30, rounds 28 to 31:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -91,14 +91,17 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    Left (review, round 23, read in the code): when the LAST WORD a spent tool budget asks for fails
    (`native.rs`, `text.rs`: `lastword::ask` is `None`), the reply is the text before the calls plus the
    budget note, the same note a good last word gets: still exit 0, still a plain receipt. The harness must
-   mark it. S. **Take it next.** Also left (review, round 27, read in the code): `/goal`'s judge says "not met"
+   mark it. S. DONE round 31. Also left (review, round 27, read in the code): `/goal`'s judge says "not met"
    in a card of its own after a round whose model died, which clears the failure for both readers
    (`constructs.rs`), S; a fan whose every agent failed after an edit still heads a plain receipt
    (`fan.rs`: all its cards are `SUB`; whether a fan's CLI agent leaves edits there is unchecked), S. And mid-chain, a repair re-ask that works replaces the cut reply and clears
    the failure. S.
    Found driving round 27: `crew exec` never sees smith's end-of-task words. The receipt and the `✗` line go out
    without the `task:` tag (`stdio.rs` `emit`, not `counting`) and `execevent.rs` drops untagged messages, so
-   `ended_badly` is fed by tests only and a CI log never says which files changed. Tag them, or let exec take them. S.
+   `ended_badly` is fed by tests only and a CI log never says which files changed. Tag them, or let exec take them. S. **Take it next.**
+   Found in round 31: when the last word of a CLI agent (`claude`, `codex`) fails, the card gives the CLI's own words alone and
+   not that the budget was spent (`hopreply.rs`, `tally.said`; read in the code). S. A swarm worker with no last word loses the text it
+   had written, as any failed worker does; its reason alone reaches the closing answer. S.
 8. "Find out why and fix it" was answered with what now works, no cause and no file (1 live run on the
    free model). Measure more runs before touching the prompt. S.
 
@@ -211,13 +214,16 @@ harness asks once more, with no tools, for the answer (`lastword`). When THAT ca
 error was dropped and the turn answered with what stood above its last tool calls plus `[tool budget spent …]`, the same note
 a good last word gets: a plain receipt, exit 0, and in a swarm a "finished" worker the closing answer was built on. It now ends
 as any failed call does (`Ended::Failed`), the reason opening with the spent budget. No new marker and no new reader: the relay's
-card, the receipt, `crew exec` and the swarm's MISSING list all read a failure already. Measured on the built broker with a stub:
+card, the receipt, `crew exec` and the swarm's MISSING list all read a failure already. One cost found on the stub and cut: the
+swarm planned such a task again on an empty tool pool, 10 more requests for a worker with no rounds to work in; it does not
+when nothing else was waiting. Measured on the built broker with a stub:
 receipt head, reply, requests. Rows: +1 (the error card) on such a turn, 0 on any other.
 
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 31 | smith | MERGESHA | A spent budget whose last word fails ends the turn as failed (unreleased) | `crew exec` against a stub that refuses the last word (HTTP 400), v0.30.49 → built branch, relay and swarm: exit 0 with `Now let me run the tests: [tool budget spent …]` on stdout → exit 1, stdout empty, the reason on stderr; requests unchanged (19 and 16). In the pane: receipt `task #1: 1 file changed` → `task #1 failed · 1 file changed`, plus one error card. An empty last word, or one that only asks for another tool, counts as none too. 11 new tests (3 end to end), 22 mutants: 21 red, the last was a clause that did nothing, removed. A Sonnet review found the re-plan rule too wide (it held back a merge step that needs no tools), a CLI agent's old error shown as the reason, and three old tests that had stopped testing their names: all fixed. Four tests of the removed text fallback went with it. No live model run; GUI not driven (denied), nothing drawn changed. Gate 9975 passed / 0 failed, 0 warnings; run in two groups at once (crew-app, the rest), each with its own TMPDIR |
 | 30 | ai | 3c6788a5 | A spent free day stops at the first refusal and says when it ends (unreleased) | the real spent allowance, one question through `crew exec`: 26.8 s, router timed out at 12 s, "wait a minute" → 1.9 s, "today's free requests are spent until 00:00 UTC; /model picks another provider". On a loopback stub with four free models: 23 requests in 24.6 s → 2 in 0.9 s (one for the route, one for the turn). A paid model later in the chain is still asked, a busy minute still retried. The refusal's body was captured live first, which spent the key's free requests of 2026-12-30 (UTC). 9 new tests, 17 mutants red. A Sonnet review found two faults, both fixed: a busy PAID model followed by the spent day lost its second run in a swarm, and a paid model that failed for good hid when the day turns; the walk now reports the failure that may pass, else the day. Only the free-only chain was run live (the key has no credit); mixed chains are proved on loopback. Gate 9968 passed / 0 failed, 0 warnings |
 | 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (unreleased) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. A second Sonnet read of the fixes found no panic and no lost text; two small things queued (crew 5). One case looks worse: a command half typed on the pane's TOP row in zsh now shows its stale first copy while the pane is narrow (it used to go into the history); one row down, and in bash, the copy was on screen before too. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
 | 28 | ui | 91b2a06a | Shift+click extends the selection to the click, in a terminal (unreleased) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
@@ -254,6 +260,12 @@ house-voice draft for it.)
   crew took the refusal for a busy minute: it asked each free model three times, waited in between, and after
   half a minute told you to wait a minute. It now stops at the first refusal and says `today's free requests are spent until
   00:00 UTC`. A paid model in your chain is still asked. Costs nothing on any other error.
+
+- When smith runs out of tool calls and then cannot get its closing answer, the job now counts as failed. Crew asks the model once more
+  for an answer when the tool budget is spent; if that call was refused or came back empty, you got whatever smith had said
+  last, often `Now let me run the tests:`, under a plain receipt, and `crew exec` printed it and exited 0. The reply now says
+  `tool budget spent (8 rounds), then …` with the reason, the receipt reads `failed`, and `crew exec` exits 1. A swarm names the part
+  it lost instead of building on it. Costs one card on such a turn and nothing on any other.
 
 ## Archive
 
