@@ -8,6 +8,29 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.50
+
+**Shift+click extends a selection; a job cut short says it failed.**
+
+Selecting with the mouse:
+- Shift+click in a terminal now extends the selection to where you clicked and copies it. Before, it cleared what you had selected. With nothing selected it starts from your last click, so a long stretch is a click, a scroll and a Shift+click. After a double click it grows by whole words, after a triple click by lines.
+- Shift+drag still starts a new selection, also in programs that take the mouse. A click such a program took for itself is not one crew extends from. Chats, viewers and other panes do not extend yet.
+- Two quick clicks in different places are now two clicks, not a double click.
+- In programs that ask to hear every key, pressing Shift alone no longer drops the selection or jumps a scrolled-back view to the bottom.
+
+Terminals:
+- A pane that gets narrower no longer loses the top of its text while the rows under the prompt are empty. Opening a pane beside another wraps its long lines, and each wrapped line used to push the first ones up into the history. Wrapped lines now use the empty rows first, and give them back when the pane widens. This also holds for the shell underneath a full-screen program such as vim.
+- Widening a full pane no longer deletes its last lines when the cursor sits higher up, in a wrapped line.
+- One thing to know: in zsh, a long command you are still typing on the pane's top row shows twice while the pane is narrow, as it already did on other rows.
+
+Agents:
+- When the model dies halfway through a job, the receipt says so. If files had already changed when the model stopped answering, the card listing them was headed like a finished job's. It now reads `failed · 1 file changed`, and the reply above it gives the reason. If a later reply finishes the job, the receipt stays plain.
+- When an agent uses up its tool calls and then cannot give a closing answer, the job now counts as failed. Crew asks once more for an answer at that point; if that request was refused or came back empty, you got the last thing the agent had said, often "Now let me run the tests:", as if it were the answer. You now see `tool budget spent`, the number of rounds and the reason.
+- When OpenRouter's free requests for the day run out, crew says so at once: `today's free requests are spent until 00:00 UTC; /model picks another provider`. It used to take the refusal for a busy minute, try each free model three times, and then tell you to wait a minute. A paid model in your list is still asked. Daily limits at other providers are not recognized yet.
+
+Scripts:
+- `crew exec` now exits 1 with nothing on stdout in two more cases: when a job handed to a swarm fails, and when the tool calls run out and no closing answer comes. Both used to print the error or a half-done reply as the answer, with exit code 0. The reason is on stderr.
+
 ## 0.30.49
 
 **Narrow windows no longer freeze crew; free routing works again.**
