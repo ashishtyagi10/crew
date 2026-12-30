@@ -103,12 +103,15 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #      and broke the card strokes on it. Guarded in gridbase_tests.rs.
 # 7)   Cargo.toml + cache.rs + text_render.rs moved to wgpu 30 (0.11 is a
 #      wgpu 29 crate): Some(vertex layout), get_mapped_range_mut's Result.
-# Vendored alacritty_terminal 0.26.0 patch (pane server, docs/plan/pane-server.md):
-# one block at the end of src/term/mod.rs adds read-only getters on Term:
-# inactive_grid, scroll_region, tab_stops, active_charset, title_stack,
-# keyboard_mode_stacks. A snapshot needs them to write the terminal back out
-# as VT bytes. No behaviour change. Upgrading must re-apply the block; guarded
-# by vendored_alacritty_getters_are_applied in crew-term.
+# Vendored alacritty_terminal 0.26.0 patches. Upgrading must re-apply both:
+# 1) one block at the end of src/term/mod.rs adds read-only getters on Term:
+#    inactive_grid, scroll_region, tab_stops, active_charset, title_stack,
+#    keyboard_mode_stacks. A snapshot needs them to write the terminal back
+#    out as VT bytes (docs/plan/pane-server.md). No behaviour change; guarded
+#    by vendored_alacritty_getters_are_applied in crew-term.
+# 2) src/grid/room.rs (new) and its calls in src/grid/resize.rs: a change of
+#    width reflows into the blank rows under the cursor before it pushes text
+#    into the history. Guarded by reflowroom_tests.rs in crew-term.
 [patch.crates-io]
 glyphon = { path = "vendor/glyphon" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }

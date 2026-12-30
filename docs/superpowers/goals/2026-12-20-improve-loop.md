@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, round 28:** the same.
+**2026-12-30, rounds 28 and 29:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -175,6 +175,16 @@ the anchor drifting when output lands between a press and its first move. The re
 asks to hear Shift itself (kitty flag 8) got it through the typing path, which clears the selection and snaps
 the view, so the gesture could never work there; a bare modifier is no longer typing. Other panes: queued. Measured
 through the press/release calls the events make, on a real pty pane. Rows on screen: none.
+
+**Round 29 (crew 5): a narrower pane wraps into its blank rows, not off the top.** Every new pane narrows the ones
+beside it. alacritty's reflow is anchored at the bottom of the screen, so each line that wraps pushes the top line
+into the history even with a dozen blank rows under the prompt. Measured first on real panes, 100x16 → 45 columns,
+four long lines of output: zsh loses 5 lines off the top with 9 blank rows below, bash 7 with 5. The blank screen
+of row 5 needs a typed line longer than the new width; the shell's redraw hides it (both shells). Fix: the blank rows under the
+cursor are set aside before the reflow and what the wrapping did not use is put back; widening gives them back at the
+bottom, so cleared lines do not come down from the history. In the vendored grid, not crew's wrapper: only there is
+the primary screen reachable while vim is up. A screen with no blank row below the cursor behaves as before.
+Rows on screen: none added; the rows shown are the user's own.
 
 ## Log
 
