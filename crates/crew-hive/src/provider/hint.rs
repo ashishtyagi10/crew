@@ -13,7 +13,8 @@
 //! the way the key check always was: providers agree on no field, but each
 //! writes the problem down somewhere. One error gets one hint, from the first
 //! row that matches, so the order is the precedence; the key comes first
-//! because it is the one fix that always works.
+//! because it is the one fix that always works. Only a spent free day is read
+//! before the rows, from the body rather than the sentence (`daycap`).
 
 pub(super) use super::hintmatch::hay;
 use super::hintmatch::{has, named};

@@ -66,7 +66,15 @@ impl Walk {
     /// `model` failed with `e`; the chain moves on.
     pub(super) fn failed(&mut self, model: &str, e: ProviderError) {
         self.skipped.push(format!("{model}: {}", why(&e)));
-        self.no_free |= matches!(&e, ProviderError::Api(b) if super::daycap::spent(b));
+        let day = matches!(&e, ProviderError::Api(b) if super::daycap::spent(b));
+        self.no_free |= day;
+        // With the free day spent, the error to report is the one that says
+        // what helps: a paid model that is only busy (worth another run),
+        // else the day and when it turns, else whatever came last.
+        let kept = |l: &ProviderError| !day || l.is_transient();
+        if self.no_free && !e.is_transient() && self.last.as_ref().is_some_and(kept) {
+            return;
+        }
         self.last = Some(e);
     }
 
@@ -78,7 +86,7 @@ impl Walk {
         Ok(c)
     }
 
-    /// No model answered: the last one's error says why.
+    /// No model answered: the last one's error says why (but see [`Self::failed`]).
     pub(super) fn exhausted(self) -> Result<Completion, ProviderError> {
         Err(self
             .last

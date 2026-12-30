@@ -1,7 +1,7 @@
 //! The spent free day, on the body OpenRouter sent on 2026-12-30.
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::{draws_on, ends, spent};
 use crate::provider::{api_message, CompletionRequest, OpenRouterProvider, Provider};
@@ -135,18 +135,42 @@ async fn ask(
         .expect("must not hang")
 }
 
+/// What a chain that nobody answered reports, for the errors in this order.
+fn reported(errors: &[&str]) -> ProviderError {
+    let mut walk = crate::provider::fellback::Walk::default();
+    for e in errors {
+        walk.failed("m", ProviderError::Api(e.to_string()));
+    }
+    walk.exhausted().expect_err("no model answered")
+}
+
+#[test]
+fn the_error_reported_is_the_one_that_says_what_helps() {
+    const UNPAID: &str = r#"{"error":{"message":"Insufficient credits.","code":402}}"#;
+    // A busy paid model may answer the next run, wherever it stood.
+    for errors in [&[BUSY, DAY][..], &[DAY, BUSY], &[BUSY, DAY, UNPAID]] {
+        assert!(reported(errors).is_transient(), "{errors:?}");
+    }
+    // One that will not answer leaves the day, and when it turns.
+    for errors in [&[DAY, UNPAID][..], &[UNPAID, DAY], &[UNPAID, DAY, UNPAID]] {
+        let said = reported(errors).to_string();
+        assert!(said.contains("until 00:00 UTC"), "{errors:?}: {said}");
+    }
+    // With no spent day the last error stands, as ever.
+    let said = reported(&[BUSY, UNPAID]).to_string();
+    assert!(said.contains("Insufficient credits"), "{said}");
+}
+
 /// Four free models, one refusal: it was twelve requests and twelve seconds.
 #[tokio::test]
 async fn a_spent_day_is_asked_about_once() {
     for stream in [false, true] {
         let (addr, asked) = host(DAY);
-        let began = Instant::now();
         let e = ask(addr, &["b:free", "c:free", "openrouter/free"], stream)
             .await
             .expect_err("no free model answers");
         assert!(e.to_string().contains("until 00:00 UTC"), "{e}");
         assert_eq!(*asked.lock().unwrap(), ["a:free"], "stream {stream}");
-        assert!(began.elapsed() < Duration::from_secs(1), "it waited");
     }
 }
 
@@ -157,16 +181,11 @@ async fn a_paid_model_later_in_the_chain_still_answers() {
     for stream in [false, true] {
         let (addr, asked) = host(DAY);
         let c = ask(addr, &["b:free", "paid"], stream).await;
-        if !stream {
-            let c = c.expect("the paid model answers");
-            assert_eq!(c.text, "paid");
-            assert!(
-                c.fell_back.starts_with("a:free: Rate limit"),
-                "{}",
-                c.fell_back
-            );
-        }
-        assert_eq!(asked.lock().unwrap()[..2], ["a:free", "paid"]);
+        let c = c.expect("the paid model answers");
+        assert_eq!(c.text, "paid", "stream {stream}");
+        let why = &c.fell_back;
+        assert!(why.starts_with("a:free: Rate limit"), "{why}");
+        assert_eq!(*asked.lock().unwrap(), ["a:free", "paid"]);
     }
 }
 

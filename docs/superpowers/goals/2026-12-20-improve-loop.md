@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 and 29:** the same.
+**2026-12-30, rounds 28, 29 and 30:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -44,10 +44,11 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
   nothing with a reason after it, is still kept (never seen live); `TOOLS: (none)` and an old-style
   `SKILLS: (none)` first line read as "no choice", not "none of them" (`toolchoice.rs`,
   `skillgrammar.rs`): use `saysnothing` there once what it costs is measured. S.
-- A free-models-per-day limit says "wait a minute" (`provider/hint.rs` `Fix::Busy`): a daily cap needs
-  tomorrow, credits or another provider. S.
-- **OpenRouter's free daily cap was spent by round 23's probes (2026-12-28)**: no live probe until it
-  resets (00:00 UTC). A `crew exec` fix costs about 10 free calls of the day's allowance.
+- ~~A free-models-per-day limit says "wait a minute"~~ DONE round 30 (`provider/daycap.rs`). Left: Gemini's, OpenAI's and
+  Groq's daily limits are still retried as busy minutes; their pages do not show the refusal's body, so capture one live
+  first. S.
+- OpenRouter's free day is 50 requests and turns at 00:00 UTC; a `crew exec` fix costs about 10. `GET /api/v1/key` says what is
+  left (`free_model_daily_requests`) and costs nothing: ask it before a live probe. Round 30 spent the UTC day 2026-12-30.
 
 **Found in round 18:**
 - ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
@@ -209,6 +210,7 @@ the failure, on a stub and against the real spent allowance. Rows: none; the one
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 30 | ai | MERGESHA | A spent free day stops at the first refusal and says when it ends (unreleased) | the real spent allowance, one question through `crew exec`: 26.8 s, router timed out at 12 s, "wait a minute" → 1.9 s, "today's free requests are spent until 00:00 UTC; /model picks another provider". On a loopback stub with four free models: 23 requests in 24.6 s → 2 in 0.9 s (one for the route, one for the turn). A paid model later in the chain is still asked, a busy minute still retried. The refusal's body was captured live first, which spent the key's free requests of 2026-12-30 (UTC). 11 new tests, 17 mutants red. A Sonnet review found two faults, both fixed: a busy PAID model followed by the spent day lost its second run in a swarm, and a paid model that failed for good hid when the day turns; the walk now reports the failure that may pass, else the day. Only the free-only chain was run live (the key has no credit); mixed chains are proved on loopback. Gate 9968 passed / 0 failed, 0 warnings |
 | 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (unreleased) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. A second Sonnet read of the fixes found no panic and no lost text; two small things queued (crew 5). One case looks worse: a command half typed on the pane's TOP row in zsh now shows its stale first copy while the pane is narrow (it used to go into the history); one row down, and in bash, the copy was on screen before too. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
 | 28 | ui | 91b2a06a | Shift+click extends the selection to the click, in a terminal (unreleased) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
 | 27 | smith | 95e744bf | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. CI went red on the first push: on Linux the broker writes its credential store into the e2e test's project mid-task and the receipt counted it; the test keeps the store in its own home now. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
@@ -239,6 +241,11 @@ house-voice draft for it.)
   is scrolled back. Widening a full pane also no longer deletes its last lines when the cursor sits higher up in a
   wrapped line. One thing to know: a long command still being typed on the pane's top row shows twice in zsh while the
   pane is narrow, as it already did on any other row.
+
+- When OpenRouter's free requests for the day run out, crew says so at once. Every free model shares one daily allowance, but
+  crew took the refusal for a busy minute: it asked each free model three times, waited in between, and after
+  half a minute told you to wait a minute. It now stops at the first refusal and says `today's free requests are spent until
+  00:00 UTC`. A paid model in your chain is still asked. Costs nothing on any other error.
 
 ## Archive
 

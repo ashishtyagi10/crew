@@ -4598,7 +4598,8 @@ export CREW_OPENROUTER_MODEL="nvidia/nemotron-3.5-lightning:free,google/gemma-4-
 Free models still share a hard account-wide daily cap; for sustained heavy use,
 put a cheap **paid** slug (no daily cap) in the chain, or buy OpenRouter credits.
 When the day's allowance runs out, crew stops at the first refusal, passes over the
-chain's other free models, and says when the day turns (midnight UTC).
+chain's other free models, and says when the day turns (midnight UTC), unless a paid
+model in the chain is only busy: then that is what it tells you.
 
 **A chain that falls through says so.** When a model in a chain — DashScope's,
 OpenRouter's, or a direct vendor's below — fails and a later one answers,
