@@ -52,9 +52,13 @@ fn run(tag: &str, send: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(S
             (200, call.clone())
         }
     });
+    let store = home.join("credentials.json");
     let env = [
         // The developer's own playbooks and spend ledger stay out of it.
         ("HOME", home.to_str().unwrap()),
+        // Off the project too: a broker that finds no sign-in notes it there mid-task (on CI's
+        // Linux it does), and the receipt would count the file as the task's.
+        ("CREW_CREDENTIALS_PATH", store.to_str().unwrap()),
         ("DASHSCOPE_API_KEY", "sk-decoy-not-a-real-key"),
         ("CREW_DASHSCOPE_BASE_URL", stub.base.as_str()),
         // `git` on PATH, or nothing is measured and nothing is said.
