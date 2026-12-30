@@ -8,24 +8,29 @@ use std::cell::Cell;
 
 use crate::PluginEvent;
 
+/// How the card of a swarm worker whose model failed opens (`swarmmsg`); the reason follows.
+pub(super) const WORKER_FAILED: &str = "\u{2717} failed: ";
+
 /// Whether `text` stands where an answer should and is none: an agent's call that failed
 /// (`[error] …`) or a thread cut at a limit (`[stopped] …`), both the relay's words
-/// (`relay::hop_text`), or what an agent had written when its turn was cut (`cut_short`).
+/// (`relay::hop_text`), a swarm worker that failed, or what an agent had written when its turn was
+/// cut (`cut_short`).
 pub fn unanswered(text: &str) -> bool {
     text.starts_with("[error] ")
         || text.starts_with("[stopped] ")
+        || text.starts_with(WORKER_FAILED)
         || super::toolround::cut_short(text)
 }
 
 /// How the last reply of a running task stands. The last one decides: a revision or a peer that
-/// answers after a cut reply has finished the task, and one that is cut after a whole reply has
-/// not.
+/// answers after a cut reply has finished the task (a swarm's closing answer after a worker
+/// failed too: it names what is missing), and one that is cut after a whole reply has not.
 #[derive(Default)]
 pub(crate) struct LastReply(Cell<bool>);
 
 impl LastReply {
     /// Take in one event. Smith's own notes are not replies, and neither is one sub-agent's card
-    /// in a larger turn (`metatag::SUB`): the turn's answer comes after those.
+    /// in a larger turn (`metatag::SUB`), so a fan, which is nothing but those, never fails here.
     pub(crate) fn hear(&self, ev: &PluginEvent) {
         if let PluginEvent::Message {
             sender, text, meta, ..

@@ -171,7 +171,7 @@ pub(super) fn translate(
         HiveEvent::Failed { agent, error } => {
             vec![msg(
                 agent_name(agent, agent_task).as_str(),
-                format!("\u{2717} failed: {error}"),
+                format!("{}{error}", crate::broker::turnend::WORKER_FAILED),
             )]
         }
         // Rides the forwarded `Hive` event alone: the pane draws it as a

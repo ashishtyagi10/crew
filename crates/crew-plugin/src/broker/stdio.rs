@@ -521,8 +521,8 @@ fn send(
             };
             // …and what it DID to the files, measured from the snapshot: one
             // card for a stop or a failure that changed something (its head
-            // says how it ended, a last reply that is no answer too:
-            // `turnend`), else the ✗ line alone.
+            // says how it ended), else the ✗ line alone. A last reply that is
+            // no answer heads the card too, and says why itself (`turnend`).
             // Whatever the task left running (`sys:spawn`) ends with it, first: the
             // joins below can be slow and a dev server should not wait for them.
             snap.bg.reap();

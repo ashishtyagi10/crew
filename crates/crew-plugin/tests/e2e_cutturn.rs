@@ -5,11 +5,13 @@ mod common;
 use common::oauthstub::{chat_reply, serve};
 use common::{messages, run_broker, seed_specialists, unique_dir};
 
-const SEND: &str = r#"{"type":"send","channel":"crew","text":"@planner add a greeting"}"#;
+/// One agent's turn on the relay, and a plain message, which the stub's router sends to the swarm.
+const RELAY: &str = r#"{"type":"send","channel":"crew","text":"@planner add a greeting"}"#;
+const SWARM: &str = r#"{"type":"send","channel":"crew","text":"add a greeting to the project"}"#;
 
-/// One run against a stub provider that asks for `tool` first and answers `then` once it has the
+/// `send`, against a stub provider that asks for `tool` first and answers `then` once it has the
 /// tool's result. Every message, `(sender, text)`.
-fn run(tag: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, String)> {
+fn run(tag: &str, send: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, String)> {
     let dir = unique_dir(tag);
     let home = unique_dir(&format!("{tag}-home"));
     seed_specialists(&dir, &["planner"]);
@@ -25,6 +27,8 @@ fn run(tag: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, Strin
         assert!(git.unwrap().success());
     }
     std::fs::write(dir.join("f.txt"), "a\n").unwrap();
+    // The harness's own stderr file is no work of the task's.
+    std::fs::write(dir.join(".gitignore"), "*.log\n").unwrap();
     let call = serde_json::json!({
         "choices": [{"finish_reason": "tool_calls", "message": {
             "role": "assistant",
@@ -35,9 +39,18 @@ fn run(tag: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, Strin
         "usage": {"prompt_tokens": 10, "completion_tokens": 10}
     })
     .to_string();
-    let stub = serve(move |_, body| match body.contains(r#""role":"tool""#) {
-        true => then.clone(),
-        false => (200, call.clone()),
+    let plan =
+        r#"[{"id":0,"title":"Greet","prompt":"write hi.txt","deps":[],"specialty":"writer"}]"#;
+    let stub = serve(move |_, body| {
+        if body.contains(r#""role":"tool""#) {
+            then.clone()
+        } else if body.contains("`SHAPE: <reply|") {
+            (200, chat_reply("SHAPE: swarm"))
+        } else if body.contains("Return ONLY the JSON array") {
+            (200, chat_reply(plan))
+        } else {
+            (200, call.clone())
+        }
     });
     let env = [
         // The developer's own playbooks and spend ledger stay out of it.
@@ -47,7 +60,7 @@ fn run(tag: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, Strin
         // `git` on PATH, or nothing is measured and nothing is said.
         ("PATH", "/usr/bin:/bin"),
     ];
-    messages(&run_broker(&dir, &env, &[SEND]))
+    messages(&run_broker(&dir, &env, &[send]))
 }
 
 const WRITE: (&str, &str) = ("sys__write_file", r#"{"path":"hi.txt","content":"hi\n"}"#);
@@ -67,7 +80,7 @@ fn endings(msgs: &[(String, String)]) -> Vec<&str> {
 
 #[test]
 fn a_model_that_died_after_an_edit_heads_the_receipt_failed() {
-    let msgs = run("cut-edit", WRITE, refused());
+    let msgs = run("cut-edit", RELAY, WRITE, refused());
     let said = endings(&msgs);
     // One line: the reason is the reply's own last line, not told again.
     assert_eq!(said.len(), 1, "{msgs:?}");
@@ -79,8 +92,26 @@ fn a_model_that_died_after_an_edit_heads_the_receipt_failed() {
 }
 
 #[test]
+fn a_swarm_worker_that_died_after_an_edit_heads_the_receipt_failed() {
+    let msgs = run("cut-swarm", SWARM, WRITE, refused());
+    let worker = |t: &str| t.starts_with("\u{2717} failed: ");
+    assert!(msgs.iter().any(|(_, t)| worker(t)), "no worker: {msgs:?}");
+    let said = endings(&msgs);
+    assert_eq!(said.len(), 1, "{msgs:?}");
+    assert!(
+        said[0].starts_with("task #1 failed \u{b7} 1 file changed (+1 "),
+        "{said:?}"
+    );
+}
+
+#[test]
 fn a_turn_that_finished_keeps_its_plain_receipt() {
-    let msgs = run("cut-whole", WRITE, (200, chat_reply("Added it.\n@done")));
+    let msgs = run(
+        "cut-whole",
+        RELAY,
+        WRITE,
+        (200, chat_reply("Added it.\n@done")),
+    );
     let said = endings(&msgs);
     assert_eq!(said.len(), 1, "{msgs:?}");
     assert!(
@@ -93,7 +124,7 @@ fn a_turn_that_finished_keeps_its_plain_receipt() {
 #[test]
 fn a_model_that_died_with_no_file_changed_adds_no_line() {
     let read = ("sys__read_file", r#"{"path":"f.txt"}"#);
-    let msgs = run("cut-read", read, refused());
+    let msgs = run("cut-read", RELAY, read, refused());
     let cut = |t: &str| t.contains("the model's next reply failed");
     assert!(msgs.iter().any(|(_, t)| cut(t)), "never cut: {msgs:?}");
     assert_eq!(endings(&msgs), [""; 0], "{msgs:?}");

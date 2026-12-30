@@ -24,6 +24,7 @@ fn an_error_a_limit_and_a_cut_reply_are_no_answers() {
     for text in [
         CUT,
         "[error] HTTP 400",
+        "\u{2717} failed: api error: 429",
         "[stopped] thread terminated: hop limit 8 reached",
     ] {
         assert!(unanswered(text), "{text}");
