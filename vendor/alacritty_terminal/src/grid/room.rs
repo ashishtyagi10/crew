@@ -6,7 +6,8 @@
 //! reflow and only what is left of them is put back after it: a narrower screen
 //! uses them up first, a wider one gets them back at the bottom. With no blank
 //! row under the cursor there is nothing to set aside, and the bottom of the
-//! screen holds still as it does upstream.
+//! screen holds still as it does upstream, except that `grow_columns` no longer
+//! cuts rows of text off the bottom to follow a cursor that is above them.
 
 use crate::index::{Column, Line, Point};
 
