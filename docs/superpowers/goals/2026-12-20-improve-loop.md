@@ -93,6 +93,9 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    (`constructs.rs`), S; a fan whose every agent failed after an edit still heads a plain receipt
    (`fan.rs`: all its cards are `SUB`; whether a fan's CLI agent leaves edits there is unchecked), S. And mid-chain, a repair re-ask that works replaces the cut reply and clears
    the failure. S.
+   Found driving round 27: `crew exec` never sees smith's end-of-task words. The receipt and the `✗` line go out
+   without the `task:` tag (`stdio.rs` `emit`, not `counting`) and `execevent.rs` drops untagged messages, so
+   `ended_badly` is fed by tests only and a CI log never says which files changed. Tag them, or let exec take them. S.
 8. "Find out why and fix it" was answered with what now works, no cause and no file (1 live run on the
    free model). Measure more runs before touching the prompt. S.
 
@@ -159,7 +162,7 @@ turn, 0 on any other.
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
-| 27 | smith | MERGESHA | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; EXECNOTE); two narrower leftovers queued (smith 7). Gate GATECOUNT. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
+| 27 | smith | MERGESHA | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
 
 ## Pending release
 
@@ -169,7 +172,8 @@ house-voice draft for it.)
 - When the model dies halfway through a job, the receipt now says so. If smith had already changed a file when
   the model stopped answering (a rate limit, an outage), the card of what changed was headed exactly like a
   finished job's, and the reason sat in the reply above it. It now reads `failed · 1 file changed` and tells you
-  how to put it back. If a retry finishes the job, the receipt stays plain. Costs one row on a failed turn and
+  how to put it back. `crew exec` had the same blind spot when the work went to a swarm: it printed the error as
+  the answer and exited 0; it now exits 1. If a retry finishes the job, the receipt stays plain. Costs one row on a failed turn and
   nothing on any other.
 
 ## Archive
