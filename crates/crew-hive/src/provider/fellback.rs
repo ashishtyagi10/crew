@@ -52,12 +52,21 @@ pub fn parse_model_chain(env_val: Option<String>, default: Vec<String>) -> Vec<S
 pub(super) struct Walk {
     skipped: Vec<String>,
     last: Option<ProviderError>,
+    /// The free day is spent (`daycap`): no other free model will answer.
+    no_free: bool,
 }
 
 impl Walk {
+    /// The next model worth asking: once the free day is spent, the rest of
+    /// the free ones are passed over and a paid one is still asked.
+    pub(super) fn next(&self, chain: &mut impl Iterator<Item = String>) -> Option<String> {
+        chain.find(|m| !(self.no_free && super::daycap::draws_on(m)))
+    }
+
     /// `model` failed with `e`; the chain moves on.
     pub(super) fn failed(&mut self, model: &str, e: ProviderError) {
         self.skipped.push(format!("{model}: {}", why(&e)));
+        self.no_free |= matches!(&e, ProviderError::Api(b) if super::daycap::spent(b));
         self.last = Some(e);
     }
 

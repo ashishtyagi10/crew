@@ -15,6 +15,7 @@ pub mod clauderesult;
 pub mod claudestream;
 mod completion;
 pub mod cutoff;
+mod daycap;
 mod effort;
 mod error;
 mod fellback;

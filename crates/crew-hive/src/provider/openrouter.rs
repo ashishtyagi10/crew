@@ -241,7 +241,7 @@ impl Provider for OpenRouterProvider {
         let client = self.client.clone();
         let key = self.api_key.clone();
         let endpoint = self.endpoint.clone();
-        let chain = attempt_chain(&req.model, &self.fallbacks);
+        let mut chain = attempt_chain(&req.model, &self.fallbacks).into_iter();
         let report_cost = wants_cost(&endpoint);
         // On the provider runtime, where the pooled connection lives (`io`).
         super::io::run(async move {
@@ -251,16 +251,16 @@ impl Provider for OpenRouterProvider {
             // next. A failure of the ACCOUNT — a missing or refused key, an
             // unpaid one — short-circuits: no model on the same key can fix it.
             let mut walk = Walk::default();
-            for model in &chain {
+            while let Some(model) = walk.next(&mut chain) {
                 let think = thinking::opt_in(&endpoint, false, req.max_tokens);
                 let body = super::tokencap::for_endpoint(
                     &endpoint,
-                    build_body(model, &req, &messages, report_cost, think),
+                    build_body(&model, &req, &messages, report_cost, think),
                 );
                 match request_with_retry(&client, &endpoint, &key, &body).await {
-                    Ok(c) => return walk.answered(model, c),
+                    Ok(c) => return walk.answered(&model, c),
                     Err(e) if account_wide(&e) => return Err(e),
-                    Err(e) => walk.failed(model, e),
+                    Err(e) => walk.failed(&model, e),
                 }
             }
             walk.exhausted()
@@ -291,16 +291,16 @@ impl Provider for OpenRouterProvider {
         let client = self.client.clone();
         let key = self.api_key.clone();
         let endpoint = self.endpoint.clone();
-        let chain = attempt_chain(&req.model, &self.fallbacks);
+        let mut chain = attempt_chain(&req.model, &self.fallbacks).into_iter();
         let report_cost = wants_cost(&endpoint);
         super::io::run(async move {
             let messages = build_messages(&req);
             let mut walk = Walk::default();
-            for model in &chain {
+            while let Some(model) = walk.next(&mut chain) {
                 let think = thinking::opt_in(&endpoint, true, req.max_tokens);
                 let body = super::tokencap::for_endpoint(
                     &endpoint,
-                    build_body(model, &req, &messages, report_cost, think),
+                    build_body(&model, &req, &messages, report_cost, think),
                 );
                 let started = std::sync::atomic::AtomicBool::new(false);
                 match request_with_retry_streaming(
@@ -316,21 +316,21 @@ impl Provider for OpenRouterProvider {
                         let think = thinking::opt_in(&endpoint, false, req.max_tokens);
                         let body = super::tokencap::for_endpoint(
                             &endpoint,
-                            build_body(model, &req, &messages, report_cost, think),
+                            build_body(&model, &req, &messages, report_cost, think),
                         );
                         match request_with_retry(&client, &endpoint, &key, &body).await {
-                            Ok(c) => return walk.answered(model, c),
+                            Ok(c) => return walk.answered(&model, c),
                             Err(e) if account_wide(&e) => return Err(e),
-                            Err(e) => walk.failed(model, e),
+                            Err(e) => walk.failed(&model, e),
                         }
                     }
-                    Ok(c) => return walk.answered(model, c),
+                    Ok(c) => return walk.answered(&model, c),
                     Err(e) if account_wide(&e) => return Err(e),
                     Err(e) => {
                         if started.load(std::sync::atomic::Ordering::SeqCst) {
                             return Err(e);
                         }
-                        walk.failed(model, e);
+                        walk.failed(&model, e);
                     }
                 }
             }

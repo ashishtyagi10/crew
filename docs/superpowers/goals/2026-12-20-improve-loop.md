@@ -196,6 +196,15 @@ the primary screen reachable while vim is up. A screen with no blank row below t
 anchored at the bottom as before, but widening it no longer cuts text off there to follow a cursor higher up.
 Rows on screen: none added; the rows shown are the user's own.
 
+**Round 30 (ai, found live in round 23): a spent free day stops at the first refusal and says when it ends.**
+OpenRouter's `:free` models share one allowance per account per UTC day (50 requests, 1000 with credits). Past it
+every free model answers the same 429, and crew took it for a busy minute: each of the chain's four free
+models asked three times with 1 s and 2 s between, the router timing out on the way, then "wait a minute".
+Captured live first (58 answers, then the refusal): `metadata.limit_source` is `openrouter_free_tier_daily` and
+`metadata.headers.X-RateLimit-Reset` the reset, in ms. One reader (`provider/daycap.rs`) for the retry, the swarm's second
+run, the walk and the hint: no retry, no other free rung, a PAID rung still asked. Measured: requests and seconds to
+the failure, on a stub and against the real spent allowance. Rows: none; the one line's advice changes.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
