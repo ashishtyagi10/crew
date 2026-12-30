@@ -124,7 +124,7 @@ release() {
   fi
   # SAME_DAY=1: the user asked for a release every five rounds, so a second
   # one today is intended. Every other refusal in the script still holds.
-  SAME_DAY=1 scripts/daily-release.sh
+  SAME_DAY=1 IMPROVE_LOOP_PID=$$ scripts/daily-release.sh
 }
 
 say "improve loop: $N round(s), lanes ${(j:,:)LANES}, release every $EVERY; $since counted since ${tag:-no tag}; charter $CHARTER"
