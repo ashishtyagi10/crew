@@ -10,7 +10,8 @@
 #   - a release already went out today (one per day),
 #   - nothing is merged since the newest tag,
 #   - the checkout is not on main or has uncommitted edits (work in progress
-#     is never shipped unattended).
+#     is never shipped unattended),
+#   - scripts/improve-loop.sh is running (it cuts its own releases).
 #
 # The only part a script cannot do is say what changed, so a headless Claude
 # writes the CHANGELOG entry and the commit message from the log and the diff,
@@ -30,6 +31,12 @@ notify() {
 stop() { say "skip: $1"; exit 0; }
 fail() { say "FAILED: $1"; notify "$1"; exit 1; }
 
+# scripts/improve-loop.sh works in this same checkout: a release that is not its
+# own would reset main and run a gate beside a live round.
+LOOP=$(cat target/improve-loop/lock/pid 2>/dev/null)
+if [[ -n $LOOP && $LOOP != "${IMPROVE_LOOP_PID:-}" ]] && kill -0 "$LOOP" 2>/dev/null; then
+  stop "the improve loop (pid $LOOP) is running and cuts its own releases"
+fi
 [[ $(git rev-parse --abbrev-ref HEAD) == main ]] || stop "not on main ($(git rev-parse --abbrev-ref HEAD))"
 [[ -z $(git status --porcelain) ]] || stop "uncommitted edits on main"
 # A change merged in steps can hold the release until its last step lands: a committed
@@ -89,8 +96,7 @@ say "released $NEW — waiting for the build"
 
 # The tag is only half a release: the app updates from what CI publishes.
 sleep 20
-RUN=$(gh run list --workflow Release --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)
-if [[ -n $RUN ]] && gh run watch "$RUN" --exit-status >/dev/null 2>&1; then
+if scripts/release-wait.sh "$NEW"; then
   say "$NEW is built and published"
   notify "$NEW is out — /restart in crew to apply"
 else
