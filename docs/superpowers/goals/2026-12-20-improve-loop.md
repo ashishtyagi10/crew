@@ -146,7 +146,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    prompt began); the shells with crew's marks could have the prompt wiped before the resize, M. A picture
    does not move with its text when the width changes (`termimg.rs`, its line is a number; read, not driven). M. A cursor in the middle of a wrapped line that already
    goes on in the next row stays a row short when the pane narrows (upstream's `shrink_columns` clamps it where it hands the
-   row's tail on; seen in a core test, exempted in `reflowfuzz_tests.rs`). S.
+   row's tail on; seen in a core test, exempted in `reflowfuzz_tests.rs`). S. Widening a full screen whose
+   cursor is on the top row, in a line that starts in the history, leaves the cursor on the row under its character
+   (`resize.rs`; pulling the line down needs a row to give up); and a top row that starts with a wide character can
+   bring its line down one column too early. Both traced by the reviewer, not run. S.
 
 4. A daemon under test still builds Telegram and voice from the environment and reads the real ledger
    (round 21 moved the watchlist only). S.
@@ -189,14 +192,15 @@ of row 5 needs a typed line longer than the new width; the shell's redraw hides 
 cursor are set aside before the reflow and what the wrapping did not use is put back; widening gives them back at the
 bottom, so cleared lines do not come down from the history. When wrapping used up exactly every blank row, it cannot tell
 that screen from a full one, and the history fills it. In the vendored grid, not crew's wrapper: only there is
-the primary screen reachable while vim is up. A screen with no blank row below the cursor behaves as before.
+the primary screen reachable while vim is up. A screen with no blank row below the cursor is
+anchored at the bottom as before, but widening it no longer cuts text off there to follow a cursor higher up.
 Rows on screen: none added; the rows shown are the user's own.
 
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
-| 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (unreleased) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
+| 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (unreleased) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. A second Sonnet read of the fixes found no panic and no lost text; two small things queued (crew 5). One case looks worse: a command half typed on the pane's TOP row in zsh now shows its stale first copy while the pane is narrow (it used to go into the history); one row down, and in bash, the copy was on screen before too. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
 | 28 | ui | 91b2a06a | Shift+click extends the selection to the click, in a terminal (unreleased) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
 | 27 | smith | 95e744bf | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. CI went red on the first push: on Linux the broker writes its credential store into the e2e test's project mid-task and the receipt counted it; the test keeps the store in its own home now. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
 
@@ -224,7 +228,8 @@ house-voice draft for it.)
   not: four long lines of output took five off the top. The wrapped lines now use the blank rows first, and give
   them back when the pane widens again. It holds for the shell under a full-screen program too, and for a view that
   is scrolled back. Widening a full pane also no longer deletes its last lines when the cursor sits higher up in a
-  wrapped line. Costs nothing.
+  wrapped line. One thing to know: a long command still being typed on the pane's top row shows twice in zsh while the
+  pane is narrow, as it already did on any other row.
 
 ## Archive
 

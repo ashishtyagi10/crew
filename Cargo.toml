@@ -111,7 +111,10 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #    by vendored_alacritty_getters_are_applied in crew-term.
 # 2) src/grid/room.rs (new) and its calls in src/grid/resize.rs: a change of
 #    width reflows into the blank rows under the cursor before it pushes text
-#    into the history. Guarded by reflowroom_tests.rs in crew-term.
+#    into the history. In grow_columns two upstream pieces are gone with it:
+#    `Point::sub` for the reflowed cursor is `room::back`, and the block that
+#    pulled the content down by cutting rows off the bottom is one line that
+#    moves the cursor up. Guarded by reflowroom_tests.rs in crew-term.
 [patch.crates-io]
 glyphon = { path = "vendor/glyphon" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }
