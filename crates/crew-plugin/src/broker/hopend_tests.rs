@@ -132,3 +132,41 @@ fn a_budget_stop_answers_without_its_directive_showing() {
         "{done}"
     );
 }
+
+/// A last word that fails after a budget stop is a turn cut short, on either loop: the error
+/// card, and the agent's latest words over the reason, which `cut_short` knows for no answer.
+/// It was those words over the budget's note, as a last word that came has.
+#[test]
+fn a_failed_last_word_is_a_cut_turn() {
+    for native in [true, false] {
+        let ask = |words: &str, p: &str| match native {
+            true => crew_hive::Completion {
+                text: words.into(),
+                ..calling("fs__read", serde_json::json!({ "path": p }))
+            },
+            false => said(&format!("{words}\n@tool fs:read {{\"path\": \"{p}\"}}")),
+        };
+        let replies = vec![
+            Ok(ask("The clip is in a.rs.", "a.rs")),
+            Ok(ask("", "b.rs")),
+            Err(ProviderError::Http("reset".into())),
+        ];
+        let t = hop(native, replies, 1, Arc::default());
+        let why = "tool budget spent (1 round), then http error: reset";
+        assert_eq!(t.errors(), [why], "native {native}");
+        let done = t.done().unwrap();
+        assert_eq!(
+            done,
+            format!(
+                "The clip is in a.rs.\n\nstopped \u{2014} the model's next reply failed: {why}"
+            ),
+            "native {native}"
+        );
+        assert!(crate::broker::cut_short(done), "native {native}");
+        assert_eq!(
+            t.seen.len(),
+            3,
+            "native {native}: asked once more, not again"
+        );
+    }
+}

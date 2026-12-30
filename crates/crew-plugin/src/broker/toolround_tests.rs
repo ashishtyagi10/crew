@@ -129,10 +129,16 @@ fn a_spent_budget_answers_with_the_text_above_a_fenced_call() {
 /// The budget's note, for the default rounds.
 const BUDGET: &str = "[tool budget spent \u{2014} 4 rounds of tool calls]";
 
+/// A last word that is one more call answered nothing: the turn was cut, and says at what.
 #[test]
-fn a_spent_budget_on_a_bare_call_answers_with_one_plain_line() {
+fn a_spent_budget_on_a_bare_call_is_a_cut_turn() {
     let (_, answer) = turn(&["@tool sys:read_file {\"path\":\"a.rs\"}"]);
-    assert_eq!(answer, BUDGET);
+    assert_eq!(
+        answer,
+        "stopped \u{2014} the model's next reply failed: tool budget spent (4 rounds), \
+         then a call for one more tool, and no answer"
+    );
+    assert!(crate::broker::cut_short(&answer));
 }
 
 /// Calls left in the answer by a spent budget: edits, an explanation too long

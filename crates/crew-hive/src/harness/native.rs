@@ -144,7 +144,6 @@ pub(super) async fn run(
         let wrote = tools.checklist().map(todo::Checklist::writes);
         let mut results = batch::run(&ctx, &tools, &catalog, &mut seen, &completion, round).await;
         let ran = ran_of(&completion.calls, &results, &catalog);
-        let said = completion.text.clone();
         turns.push(Turn::Assistant {
             text: completion.text,
             calls: completion.calls,
@@ -157,25 +156,21 @@ pub(super) async fn run(
         if drawn.is_none() {
             // Everything gathered, that batch included, goes back once more
             // as plain text with no tools on the wire, for an answer
-            // (`lastword`); failing that, what it had written beside the ask
-            // is all there is. Unlike the text path there is no directive to
-            // strip — a structured call never lands in the output.
-            let total = ctx.budget.total();
-            let last = super::lastword::prompt(
+            // (`lastword`).
+            let prompt = super::lastword::prompt(
                 &prompt,
                 &todo::section(tools.checklist()),
                 &super::lastword::transcript(&turns, label),
                 ending.as_deref().unwrap_or_default(),
             );
-            let answer = super::lastword::ask(
-                &ctx, &provider, &model_id, tier, system, last, max_tokens, &sink,
-            )
-            .await;
-            if ctx.stopped() {
-                return Ended::Stopped;
-            }
-            let text = super::toolloop::with_budget_note(answer.as_deref().unwrap_or(&said), total);
-            return super::finish::answer(&ctx, Some(&tools), text);
+            let last = CompletionRequest {
+                model: model_id,
+                system,
+                prompt,
+                max_tokens,
+                ..Default::default()
+            };
+            return super::lastword::end(&ctx, &provider, last, tier, &tools, &sink).await;
         }
 
         cut.after_round(&mut turns, &mut seen);

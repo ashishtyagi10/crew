@@ -18,8 +18,11 @@
 //! the instruction. The native loop's turns are written out as text rather
 //! than resent as turns, because a request that carries tool_use and
 //! tool_result blocks with no tools beside it is one Anthropic refuses, and a
-//! refused last word leaves the worker where it was.
+//! refused last word is a failed turn (`end`).
 
+#[cfg(test)]
+#[path = "lastwordkit_tests.rs"]
+mod kit;
 #[cfg(test)]
 #[path = "lastwordrun_tests.rs"]
 mod run_tests;
@@ -30,14 +33,18 @@ mod tests;
 use std::sync::Arc;
 
 use super::chunks::ChunkSink;
-use super::TurnContext;
+use super::{Ended, TurnContext};
 use crate::graph::ModelTier;
 use crate::provider::{CompletionRequest, Provider, ToolInvocation, Turn};
-use crate::tools::exchanges::Exchange;
+use crate::tools::{exchanges::Exchange, Tools};
 
 /// What the last word's prompt ends on.
 pub(super) const INSTRUCTION: &str = "Your tool budget is spent. Answer the task now from \
      what you have gathered; say plainly what you could not check.";
+
+/// How the reason of a turn with no last word opens; the scheduler knows it by this
+/// (`sched::replan::worth_it`).
+pub(crate) const SPENT: &str = "tool budget spent (";
 
 /// The whole request text. `body` is the task WITHOUT a tools section: a
 /// syntax the model can no longer use is an invitation to use it anyway.
@@ -93,38 +100,88 @@ fn written(said: &str, rounds: impl Iterator<Item = (String, String, String)>) -
     shown.join("\n\n")
 }
 
-/// Send `prompt` once with no tools, billed like any other round (`tier`
-/// when `model_id` has no price of its own). The answer, or `None` when the
-/// call failed or said nothing, or the turn was stopped before it answered
-/// (the caller looks at `ctx.stopped()` for that one); otherwise the caller
-/// keeps the output it had. The tool directives the reply ends on are cut, as
-/// `toolloop::budget_spent` cuts them: nothing is left to run them.
-#[allow(clippy::too_many_arguments)] // two call sites, one per loop
-pub(super) async fn ask(
+/// The turn's end once its budget is spent: `req`, the last word's request, sent once with no
+/// tools, and its answer under the budget note.
+///
+/// A last word that failed or said nothing ends the turn as any failed call does. It used to be
+/// dropped, and the turn answered with what stood above its last calls and the same note a good
+/// last word gets: "Now let me run the tests:" was a finished turn to the receipt, to
+/// `crew exec`, and to the swarm's closing answer.
+pub(super) async fn end(
     ctx: &TurnContext,
     provider: &Arc<dyn Provider>,
-    model_id: &str,
+    req: CompletionRequest,
     tier: ModelTier,
-    system: Option<String>,
-    prompt: String,
-    max_tokens: u32,
+    tools: &Arc<dyn Tools>,
     sink: &ChunkSink,
-) -> Option<String> {
-    let req = CompletionRequest {
-        model: model_id.to_string(),
-        system,
-        prompt,
-        max_tokens,
-        ..Default::default()
-    };
+) -> Ended {
+    let said = ask(ctx, provider, req, tier, sink).await;
     if ctx.stopped() {
-        return None;
+        return Ended::Stopped;
     }
+    let rounds = ctx.budget.total();
+    match said {
+        Ok(answer) => {
+            let text = super::toolloop::with_budget_note(&answer, rounds);
+            super::finish::answer(ctx, Some(tools), text)
+        }
+        Err(none) => {
+            let s = if rounds == 1 { "" } else { "s" };
+            let why = format!("{SPENT}{rounds} round{s}), then {}", none.why);
+            // Run again on an empty pool, the task would start over with no tools to do it with.
+            super::failure::ended(ctx, why, none.passes && ctx.budget.left() > 0)
+        }
+    }
+}
+
+/// Why a last word that is only one more call is none.
+const ONE_MORE: &str = "a call for one more tool, and no answer";
+
+/// Why there is no last word, and whether that passes (`ProviderError::is_transient`).
+struct Unsaid {
+    why: String,
+    passes: bool,
+}
+
+/// The last word, billed like any other round (`tier` when its model has no price of its own).
+/// The tool directives it ends on are cut: nothing is left to run them, and left in the output
+/// they are imitated by the next agent to read it. A reply that was nothing else is no answer.
+async fn ask(
+    ctx: &TurnContext,
+    provider: &Arc<dyn Provider>,
+    req: CompletionRequest,
+    tier: ModelTier,
+    sink: &ChunkSink,
+) -> Result<String, Unsaid> {
+    let unsaid = |why: &str| Unsaid {
+        why: why.into(),
+        passes: false,
+    };
+    // `end` looks at the stop itself: what is said of one here is not read.
+    if ctx.stopped() {
+        return Err(unsaid("a stop"));
+    }
+    let model = req.model.clone();
     let call = provider.complete_streaming(req, Arc::clone(&sink.on_chunk));
-    let completion = ctx.unless_stopped(call).await?.ok()?;
+    let completion = match ctx.unless_stopped(call).await {
+        None => return Err(unsaid("a stop")),
+        Some(Err(e)) => {
+            return Err(Unsaid {
+                why: e.to_string(),
+                passes: e.is_transient(),
+            })
+        }
+        Some(Ok(c)) => c,
+    };
     sink.settle(&completion);
-    super::cost::publish(ctx, model_id, tier, &completion);
-    let text =
-        crate::tools::split_tool_calls(&completion.text).map_or(completion.text, |(body, _)| body);
-    (!text.trim().is_empty()).then(|| text.trim().to_string())
+    super::cost::publish(ctx, &model, tier, &completion);
+    let none_said = completion.text.trim().is_empty();
+    match crate::tools::split_tool_calls(&completion.text) {
+        // Offered none, a model can still send a structured call.
+        None if none_said && !completion.calls.is_empty() => Err(unsaid(ONE_MORE)),
+        Some((body, _)) if body.trim().is_empty() => Err(unsaid(ONE_MORE)),
+        Some((body, _)) => Ok(body.trim().to_string()),
+        None if none_said => Err(unsaid("an empty reply")),
+        None => Ok(completion.text.trim().to_string()),
+    }
 }

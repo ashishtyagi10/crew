@@ -238,11 +238,11 @@ impl Scheduler {
                     Some(r) => {
                         let failure = (!r.success).then(|| r.output.clone());
                         record_result(id, r, &mut done, &mut failed, &self.board, &self.bus).await;
-                        // A failure burns the run's one re-plan attempt (see
-                        // `replan::attempt`, awaited before the next spawn
-                        // pass — the pause).
+                        // A failure `worth_it` burns the run's one re-plan (`replan::
+                        // attempt`), awaited before the next spawn pass — the pause.
                         if let (Some(f), Some(rp)) = (failure, &self.replan) {
-                            if replans_left > 0 {
+                            let left = budget.left();
+                            if replans_left > 0 && replan::worth_it(&graph, left, &started, &f) {
                                 replans_left -= 1;
                                 #[rustfmt::skip]
                                 let spent = replan::attempt(

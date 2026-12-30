@@ -110,10 +110,12 @@ async fn a_failing_tool_is_reported_to_the_agent_not_raised_as_a_task_failure() 
 
 #[tokio::test]
 async fn the_round_cap_bounds_the_calls_and_the_unrun_directive_is_stripped() {
-    // Ten asks in a row: MAX_TOOL_ROUNDS rounds, and the batch the budget
-    // stopped, which still runs for the last word to read.
+    // MAX_TOOL_ROUNDS rounds, and the batch the budget stopped, which still
+    // runs for the last word to read. That one asks for a tool again.
     let asking = "@tool weather:current {}";
-    let (provider, _) = Scripted::new(&[asking; 10]);
+    let mut replies = vec![asking; MAX_TOOL_ROUNDS as usize + 1];
+    replies.push("It is 4C.\n@tool weather:current {}");
+    let (provider, _) = Scripted::new(&replies);
     let (tools, calls) = fake(Ok("4C".into()));
     let bus = EventBus::new(256);
     let agent = ApiAgent::new(provider, 256).with_tools(tools);
@@ -127,7 +129,8 @@ async fn the_round_cap_bounds_the_calls_and_the_unrun_directive_is_stripped() {
         "output: {}",
         result.output
     );
-    assert!(result.output.contains("tool budget spent"));
+    assert!(result.success && result.output.starts_with("It is 4C."));
+    assert!(result.output.contains("[tool budget spent"));
 }
 
 #[tokio::test]
@@ -172,7 +175,8 @@ async fn every_round_is_billed() {
 #[tokio::test]
 async fn a_run_budget_lets_one_agent_past_the_old_cap() {
     let asking = "@tool weather:current {}";
-    let (provider, _) = Scripted::new(&[asking; 12]);
+    let asks = [asking; 2 * MAX_TOOL_ROUNDS as usize + 1];
+    let (provider, _) = Scripted::new(&[&asks[..], &["It is 4C."]].concat());
     let (tools, calls) = fake(Ok("4C".into()));
     let bus = EventBus::new(256);
     let agent = ApiAgent::new(provider, 256).with_tools(tools);
@@ -184,10 +188,9 @@ async fn a_run_budget_lets_one_agent_past_the_old_cap() {
         calls.lock().unwrap().len(),
         2 * MAX_TOOL_ROUNDS as usize + 1
     );
-    assert!(
-        result.output.contains("12 rounds of tool calls"),
-        "{}",
-        result.output
+    assert_eq!(
+        result.output,
+        "It is 4C.\n\n[tool budget spent \u{2014} 12 rounds of tool calls]"
     );
     assert_eq!(
         budget.left(),

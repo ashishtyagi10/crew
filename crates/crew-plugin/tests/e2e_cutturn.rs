@@ -9,9 +9,25 @@ use common::{messages, run_broker, seed_specialists, unique_dir};
 const RELAY: &str = r#"{"type":"send","channel":"crew","text":"@planner add a greeting"}"#;
 const SWARM: &str = r#"{"type":"send","channel":"crew","text":"add a greeting to the project"}"#;
 
+/// In every request that carries a tool's result.
+const RESULT: &str = r#""role":"tool""#;
+/// In the last word's request alone: the budget is spent, and no tool is offered.
+const LAST_WORD: &str = "Your tool budget is spent";
+
 /// `send`, against a stub provider that asks for `tool` first and answers `then` once it has the
 /// tool's result. Every message, `(sender, text)`.
 fn run(tag: &str, send: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(String, String)> {
+    run_until(tag, send, tool, RESULT, then).0
+}
+
+/// [`run`], asking for `tool` until a request holds `until`; and every request's body.
+fn run_until(
+    tag: &str,
+    send: &str,
+    tool: (&str, &str),
+    until: &'static str,
+    then: (u16, String),
+) -> (Vec<(String, String)>, Vec<String>) {
     let dir = unique_dir(tag);
     let home = unique_dir(&format!("{tag}-home"));
     seed_specialists(&dir, &["planner"]);
@@ -42,7 +58,7 @@ fn run(tag: &str, send: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(S
     let plan =
         r#"[{"id":0,"title":"Greet","prompt":"write hi.txt","deps":[],"specialty":"writer"}]"#;
     let stub = serve(move |_, body| {
-        if body.contains(r#""role":"tool""#) {
+        if body.contains(until) {
             then.clone()
         } else if body.contains("`SHAPE: <reply|") {
             (200, chat_reply("SHAPE: swarm"))
@@ -64,7 +80,9 @@ fn run(tag: &str, send: &str, tool: (&str, &str), then: (u16, String)) -> Vec<(S
         // `git` on PATH, or nothing is measured and nothing is said.
         ("PATH", "/usr/bin:/bin"),
     ];
-    messages(&run_broker(&dir, &env, &[send]))
+    let msgs = messages(&run_broker(&dir, &env, &[send]));
+    let seen = stub.seen.lock().unwrap();
+    (msgs, seen.iter().map(|(_, body)| body.clone()).collect())
 }
 
 const WRITE: (&str, &str) = ("sys__write_file", r#"{"path":"hi.txt","content":"hi\n"}"#);
@@ -132,4 +150,38 @@ fn a_model_that_died_with_no_file_changed_adds_no_line() {
     let cut = |t: &str| t.contains("the model's next reply failed");
     assert!(msgs.iter().any(|(_, t)| cut(t)), "never cut: {msgs:?}");
     assert_eq!(endings(&msgs), [""; 0], "{msgs:?}");
+}
+
+/// The budget ran out and the call that asks for the answer was refused: nobody answered, though
+/// the harness has text to hand back. It used to end as a finished turn does.
+#[test]
+fn a_refused_last_word_heads_the_receipt_failed() {
+    let (msgs, _) = run_until("cut-last", RELAY, WRITE, LAST_WORD, refused());
+    let why = "failed: tool budget spent (4 rounds), then api error: no more for you";
+    assert!(msgs.iter().any(|(_, t)| t.ends_with(why)), "{msgs:?}");
+    let said = endings(&msgs);
+    assert_eq!(said.len(), 1, "{msgs:?}");
+    assert!(said[0].starts_with("task #1 failed \u{b7} "), "{said:?}");
+}
+
+#[test]
+fn a_swarm_worker_whose_last_word_was_refused_heads_the_receipt_failed() {
+    let (msgs, asked) = run_until("cut-swarm-last", SWARM, WRITE, LAST_WORD, refused());
+    let said = endings(&msgs);
+    assert_eq!(said.len(), 1, "{msgs:?}");
+    assert!(said[0].starts_with("task #1 failed \u{b7} "), "{said:?}");
+    // The pool is empty and nothing was waiting: no second plan, no second worker.
+    assert!(!asked.iter().any(|b| b.contains("REPLAN: ")), "{msgs:?}");
+}
+
+/// A last word that came is an answer, spent budget or not.
+#[test]
+fn a_last_word_that_answered_keeps_the_plain_receipt() {
+    let answer = (200, chat_reply("Added it.\n@done"));
+    let (msgs, _) = run_until("cut-last-whole", RELAY, WRITE, LAST_WORD, answer);
+    let noted = |t: &str| t.contains("[tool budget spent");
+    assert!(msgs.iter().any(|(_, t)| noted(t)), "not spent: {msgs:?}");
+    let said = endings(&msgs);
+    assert_eq!(said.len(), 1, "{msgs:?}");
+    assert!(said[0].starts_with("task #1: "), "{said:?}");
 }

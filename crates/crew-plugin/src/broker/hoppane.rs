@@ -32,9 +32,9 @@ pub(super) struct Tally {
     /// A CLI agent's own words for why its last call failed, for the error
     /// card as its dial would have shown them.
     pub(super) said: Option<String>,
-    /// What the latest reply that asked for tools wrote above its calls: an
-    /// answer a failure or a stop cut short keeps it, rather than ending on
-    /// a note alone.
+    /// The latest words a reply that asked for tools wrote above its calls: an
+    /// answer a failure or a stop cut short keeps them, rather than ending on
+    /// a note alone. A bare call after them does not wipe them.
     pub(super) wrote: String,
 }
 
@@ -43,10 +43,15 @@ impl Tally {
     pub(super) fn landed(&mut self, sent: usize, c: &crew_hive::Completion, used: Usage) {
         self.stats.add((sent + c.text.len()) / 4, &used);
         self.usage.latest(used);
-        match crew_hive::tools::split_tool_calls(&c.text) {
-            Some((above, _)) => self.wrote = above,
-            None if !c.calls.is_empty() => self.wrote = c.text.clone(),
-            None => {}
+        // An error the turn got past (a prompt cut to fit) is not how it ends.
+        self.said = None;
+        let above = match crew_hive::tools::split_tool_calls(&c.text) {
+            Some((above, _)) => above,
+            None if !c.calls.is_empty() => c.text.clone(),
+            None => return,
+        };
+        if !above.trim().is_empty() {
+            self.wrote = above;
         }
     }
 }

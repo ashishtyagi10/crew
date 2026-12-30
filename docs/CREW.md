@@ -5031,6 +5031,8 @@ goal ─► Planner ─► TaskGraph (DAG) ─► Scheduler ─► Agent pool �
   re-runs, replacement tasks are forced to `Api`/`Standard` (the `parse_plan`
   invariant, re-applied), and a planner error (or a keyless/mock run, which
   gets no replanner) keeps plain **cascade-cancel** of the dependents. A
+  task that spent the last of the tool pool and got no answer is not re-planned
+  when no other was waiting: a replacement would have no rounds to work in. A
   panicking agent becomes a failed task (the run survives); `with_cancel`
   gives cooperative, graceful shutdown (stop new dispatch, cancel unstarted,
   drain in-flight).
