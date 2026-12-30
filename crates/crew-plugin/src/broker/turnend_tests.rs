@@ -1,0 +1,72 @@
+use super::{unanswered, LastReply};
+use crate::metatag::{tagged, SUB};
+use crate::PluginEvent;
+
+const CUT: &str =
+    "Now let me run the tests:\n\nstopped \u{2014} the model's next reply failed: 429";
+
+fn heard(replies: &[(&str, &str, &str)]) -> LastReply {
+    let last = LastReply::default();
+    for (sender, text, meta) in replies {
+        last.hear(&PluginEvent::Message {
+            channel: "crew".into(),
+            sender: (*sender).into(),
+            text: (*text).into(),
+            ts: String::new(),
+            meta: (*meta).into(),
+        });
+    }
+    last
+}
+
+#[test]
+fn an_error_a_limit_and_a_cut_reply_are_no_answers() {
+    for text in [
+        CUT,
+        "[error] HTTP 400",
+        "[stopped] thread terminated: hop limit 8 reached",
+    ] {
+        assert!(unanswered(text), "{text}");
+        let head = heard(&[("smith \u{2192} user", text, "task:1")]);
+        assert_eq!(head.heads(None), Some("failed"), "{text}");
+    }
+    for text in ["", "Fixed.", "It logged [error] twice.\nFixed."] {
+        assert!(!unanswered(text), "{text}");
+    }
+}
+
+/// The last reply decides, in both directions: a judge's re-ask or a `/loop` round that answers
+/// after a cut one finished the task, and a round cut after a whole one did not.
+#[test]
+fn the_last_reply_decides() {
+    let whole = ("smith \u{2192} user", "Fixed; both pass.", "task:1");
+    let cut = ("smith \u{2192} user", CUT, "task:1");
+    assert_eq!(heard(&[]).heads(None), None);
+    assert_eq!(heard(&[cut, whole]).heads(None), None);
+    assert_eq!(heard(&[whole, cut]).heads(None), Some("failed"));
+}
+
+/// Smith's notes and a sub-agent's card neither fail a turn nor clear it.
+#[test]
+fn notes_and_sub_cards_are_not_the_reply() {
+    let sub = tagged("task:1", &tagged(SUB, "3.2s"));
+    let cut = ("smith \u{2192} user", CUT, "task:1");
+    let after = heard(&[
+        cut,
+        ("agent smith", "loop stopped after 3 rounds", "task:1"),
+        ("coder \u{2192} user", "my part is done", &sub),
+    ]);
+    assert_eq!(after.heads(None), Some("failed"));
+    let clean = heard(&[
+        ("agent smith", "[error] no language server", "task:1"),
+        ("coder \u{2192} user", CUT, &sub),
+    ]);
+    assert_eq!(clean.heads(None), None);
+}
+
+/// The task's own ending outranks the reply's: a `/stop` reads `stopped`, not `failed`.
+#[test]
+fn the_tasks_own_ending_comes_first() {
+    let cut = heard(&[("smith \u{2192} user", CUT, "task:1")]);
+    assert_eq!(cut.heads(Some("stopped")), Some("stopped"));
+}

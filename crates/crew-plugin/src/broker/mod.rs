@@ -191,6 +191,7 @@ mod toolclip;
 mod toolline;
 mod toolpick;
 mod toolround;
+mod turnend;
 #[cfg(test)]
 mod turnkit;
 mod turnproof;
@@ -212,7 +213,10 @@ pub use discover::{
 };
 pub use {engine::Broker, hop::Hop, hop::HopKind, hop::RunStats};
 pub use {registry::Registry, route::parse_routing, route::Routing, stdio::run_broker_stdio};
-pub use {skills::list as skills_list, skills::Skill, toolcall::ToolRunner, toolround::cut_short};
+pub use {
+    skills::list as skills_list, skills::Skill, toolcall::ToolRunner, toolround::cut_short,
+    turnend::unanswered,
+};
 
 /// Serialises tests that set `CREW_BROKER_MOCK_REPLY` / `CREW_PROJECT_DIR`
 /// (process-wide env): each guard holds the same global lock and removes the

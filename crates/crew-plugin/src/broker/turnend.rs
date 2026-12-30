@@ -1,0 +1,50 @@
+//! Whether a task's last reply ANSWERED it, read off the events the pane gets.
+//!
+//! A model that dies after a tool ran does not fail its task: the relay keeps what the agent had
+//! written as the reply and the construct returns `Ok`. So the receipt of an edit nobody finished
+//! was headed `task #3: 1 file changed`, word for word a finished turn's, while `crew exec`
+//! called the same run a failure. Both ask here now.
+use std::cell::Cell;
+
+use crate::PluginEvent;
+
+/// Whether `text` stands where an answer should and is none: an agent's call that failed
+/// (`[error] …`) or a thread cut at a limit (`[stopped] …`), both the relay's words
+/// (`relay::hop_text`), or what an agent had written when its turn was cut (`cut_short`).
+pub fn unanswered(text: &str) -> bool {
+    text.starts_with("[error] ")
+        || text.starts_with("[stopped] ")
+        || super::toolround::cut_short(text)
+}
+
+/// How the last reply of a running task stands. The last one decides: a revision or a peer that
+/// answers after a cut reply has finished the task, and one that is cut after a whole reply has
+/// not.
+#[derive(Default)]
+pub(crate) struct LastReply(Cell<bool>);
+
+impl LastReply {
+    /// Take in one event. Smith's own notes are not replies, and neither is one sub-agent's card
+    /// in a larger turn (`metatag::SUB`): the turn's answer comes after those.
+    pub(crate) fn hear(&self, ev: &PluginEvent) {
+        if let PluginEvent::Message {
+            sender, text, meta, ..
+        } = ev
+        {
+            if sender != "agent smith" && !crate::metatag::has(meta, crate::metatag::SUB) {
+                self.0.set(unanswered(text));
+            }
+        }
+    }
+
+    /// What heads the task's receipt (`receipt::headline`): `ending`, the task's own error or
+    /// stop, else `failed` when its last reply was no answer. For the receipt alone: that reply
+    /// says why in its own card, so a `✗` line would be a second telling.
+    pub(crate) fn heads<'a>(&self, ending: Option<&'a str>) -> Option<&'a str> {
+        ending.or(self.0.get().then_some("failed"))
+    }
+}
+
+#[cfg(test)]
+#[path = "turnend_tests.rs"]
+mod tests;
