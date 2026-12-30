@@ -56,7 +56,12 @@ pub(super) fn retry_delay(
 /// for in the whole body whatever the status, so a REPLY that talked about
 /// rate limits ("add a rate limit to the endpoint") read as one: it was
 /// asked for again, and billed, twice more before the answer stood.
+///
+/// A spent free day (`daycap`) is a 429 that does not pass in seconds.
 fn transient(status: u16, body: &str) -> bool {
+    if super::daycap::spent(body) {
+        return false;
+    }
     if transient_status(status) {
         return true;
     }
@@ -107,7 +112,7 @@ impl super::ProviderError {
         match self {
             E::Http(_) => true,
             E::Status(said) => super::status::code(said).is_some_and(transient_status),
-            E::Api(body) => says_transient(body),
+            E::Api(body) => says_transient(body) && !super::daycap::spent(body),
             E::Decode(_) | E::MissingKey(_) => false,
         }
     }

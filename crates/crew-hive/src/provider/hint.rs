@@ -13,7 +13,8 @@
 //! the way the key check always was: providers agree on no field, but each
 //! writes the problem down somewhere. One error gets one hint, from the first
 //! row that matches, so the order is the precedence; the key comes first
-//! because it is the one fix that always works.
+//! because it is the one fix that always works. Only a spent free day is read
+//! before the rows, from the body rather than the sentence (`daycap`).
 
 pub(super) use super::hintmatch::hay;
 use super::hintmatch::{has, named};
@@ -22,6 +23,8 @@ use super::hintmatch::{has, named};
 #[derive(Clone, Copy)]
 enum Fix {
     Key,
+    /// The free day is spent. No row: `daycap` reads the body itself.
+    Day,
     Busy,
     Credit,
     Context,
@@ -124,6 +127,10 @@ pub(super) fn told(lead: &str, msg: &str, body: &str) -> String {
         Some(Fix::Key) => {
             return format!("provider rejected the key \u{2014} {msg} (/model replaces it)")
         }
+        Some(Fix::Day) => format!(
+            "today's free requests are spent{}; /model picks another provider",
+            super::daycap::ends(body).map_or(String::new(), |t| format!(" until {t}"))
+        ),
         Some(Fix::Busy) => "rate limited; wait a minute, or pick another model with /model".into(),
         Some(Fix::Credit) => {
             "the account is out of credit; top it up, or /model picks another provider".into()
@@ -161,6 +168,9 @@ pub(super) fn is_key(msg: &str, body: &str) -> bool {
 
 /// The fix the first matching row calls for, if any.
 fn fix(msg: &str, body: &str) -> Option<Fix> {
+    if super::daycap::spent(body) {
+        return Some(Fix::Day);
+    }
     let hay = hay(msg, body);
     ROWS.iter()
         .find(|r| r.when.iter().any(|all| all.iter().all(|f| has(&hay, f))))
