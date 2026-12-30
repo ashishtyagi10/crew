@@ -5,7 +5,8 @@
 //! under the cursor is empty. Here those blank rows are set aside before the
 //! reflow and only what is left of them is put back after it: a narrower screen
 //! uses them up first, a wider one gets them back at the bottom. With no blank
-//! row under the cursor nothing here changes anything.
+//! row under the cursor there is nothing to set aside, and the bottom of the
+//! screen holds still as it does upstream.
 
 use crate::index::{Column, Line, Point};
 
@@ -23,8 +24,12 @@ pub(super) struct Room {
     /// Rows added to, or merged away from, the screen, and how many of them move the saved cursor.
     changed: usize,
     above_saved: usize,
-    /// The scroll offset of a view that ends among the blank rows: it stays.
-    view: Option<usize>,
+    /// The screen's top row went (some of it, at least) into the row above it, in the history.
+    joined: bool,
+    /// The scroll offset, and what it takes to keep the first line of a scrolled-back view: the
+    /// rows gained or lost by the lines of history from there on.
+    view: usize,
+    view_moved: i32,
 }
 
 impl Room {
@@ -33,7 +38,14 @@ impl Room {
         if i < self.text {
             self.changed += 1;
             self.above_saved += usize::from(i as i64 > self.saved);
+        } else if self.in_view(i) {
+            self.view_moved += 1;
         }
+    }
+
+    /// Row `i` gives cells to the row above it.
+    pub(super) fn joins(&mut self, i: usize) {
+        self.joined |= i + 1 == self.text;
     }
 
     /// Row `i` went into the row above it whole.
@@ -41,7 +53,14 @@ impl Room {
         if i < self.text {
             self.changed += 1;
             self.above_saved += usize::from(i as i64 >= self.saved);
+        } else if self.in_view(i) {
+            self.view_moved -= 1;
         }
+    }
+
+    /// Whether row `i` of the history is on or under the first line of the view.
+    fn in_view(&self, i: usize) -> bool {
+        i < self.text + self.view
     }
 
     /// Whether there was a blank row under the cursor.
@@ -61,35 +80,49 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         rows.drain(..blank);
         self.cursor.point.line += blank;
 
-        let view = (self.display_offset < blank).then_some(self.display_offset);
-        self.display_offset = self.display_offset.saturating_sub(blank);
-
-        Room { blank, text: self.lines - blank, saved, changed: 0, above_saved: 0, view }
+        Room {
+            blank,
+            text: self.lines - blank,
+            saved,
+            changed: 0,
+            above_saved: 0,
+            joined: false,
+            view: self.display_offset,
+            view_moved: 0,
+        }
     }
 
     /// After a narrower reflow: the blank rows its new rows did not use, to go back under the text.
-    pub(super) fn room_left(&mut self, room: &Room) -> usize {
+    pub(super) fn room_left(&mut self, mut room: Room) -> usize {
         let used = room.changed.min(room.blank);
         if room.any() {
             let off_top = room.changed - used;
+            room.view_moved += off_top as i32;
             self.move_saved(room.above_saved as i32 - off_top as i32);
         }
-        self.put_back(room, room.blank - used)
+        self.put_back(&room, room.blank - used)
     }
 
     /// After a wider reflow: the blank rows to put under the text, one more for every row that
-    /// merged. None when there were none: the history fills the screen then, as upstream does.
-    pub(super) fn room_grown(&mut self, room: &Room) -> usize {
+    /// merged. One less when the screen's top row joined a line that begins in the history: that
+    /// line comes down, or what was on the screen (the cursor, it may be) would go off its top.
+    /// None when there were none: the history fills the screen then, as upstream does.
+    pub(super) fn room_grown(&mut self, mut room: Room) -> usize {
         if !room.any() {
             return 0;
         }
-        self.move_saved(-(room.above_saved as i32));
-        self.put_back(room, room.blank + room.changed)
+        let down = usize::from(room.joined);
+        room.view_moved -= down as i32;
+        self.move_saved(down as i32 - room.above_saved as i32);
+        self.put_back(&room, room.blank + room.changed - down)
     }
 
     fn put_back(&mut self, room: &Room, rows: usize) -> usize {
         self.cursor.point.line -= rows;
-        self.display_offset = room.view.unwrap_or(self.display_offset + rows);
+        // The live screen stays the live screen; a full one is the reflow's own to anchor.
+        if room.any() && room.view > 0 {
+            self.display_offset = (room.view as i32 + room.view_moved).max(0) as usize;
+        }
         rows
     }
 

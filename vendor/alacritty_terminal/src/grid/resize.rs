@@ -130,6 +130,8 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
                 },
             };
 
+            room.joins(i);
+
             // Remove wrap flag before appending additional cells.
             if let Some(cell) = last_row.last_mut() {
                 cell.flags_mut().remove(Flags::WRAPLINE);
@@ -214,7 +216,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         }
 
         // Blank rows under the cursor stay under it: the text keeps its place.
-        let blank = self.room_grown(&room);
+        let blank = self.room_grown(room);
         reversed.extend((0..blank).map(|_| Row::new(columns)));
 
         // Make sure we have at least the viewport filled.
@@ -224,20 +226,9 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             reversed.resize_with(self.lines, || Row::new(columns));
         }
 
-        // Pull content down to put cursor in correct position, or move cursor up if there's no
-        // more lines to delete below the cursor.
-        if cursor_line_delta != 0 {
-            let cursor_buffer_line = self.lines - self.cursor.point.line.0 as usize - 1;
-            let mut available = min(cursor_buffer_line, reversed.len() - self.lines);
-            if room.any() {
-                // The text keeps its place, unless the cursor's line begins in the history.
-                let off_top = cursor_line_delta.saturating_sub(self.cursor.point.line.0 as usize);
-                available = min(available, off_top);
-            }
-            let overflow = cursor_line_delta.saturating_sub(available);
-            reversed.truncate(reversed.len() + overflow - cursor_line_delta);
-            self.cursor.point.line = max(self.cursor.point.line - overflow, Line(0));
-        }
+        // crew patch: the cursor goes up with its cell. Upstream pulled the content down instead
+        // and cut as many rows off the bottom, which were text whenever any were left there.
+        self.cursor.point.line = max(self.cursor.point.line - cursor_line_delta, Line(0));
 
         // Reverse iterator and fill all rows that are still too short.
         let mut new_raw = Vec::with_capacity(reversed.len());
@@ -380,7 +371,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         // Reverse iterator and use it as the new grid storage.
         // What is left of the blank rows under the cursor goes back under it.
-        let blank = self.room_left(&room);
+        let blank = self.room_left(room);
         let mut reversed: Vec<Row<T>> = Vec::with_capacity(blank + new_raw.len());
         reversed.extend((0..blank).map(|_| Row::new(columns)));
         reversed.extend(new_raw.drain(..).rev());

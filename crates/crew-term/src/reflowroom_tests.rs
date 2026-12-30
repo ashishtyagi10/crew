@@ -147,26 +147,10 @@ fn text_under_the_cursor_is_not_room() {
     assert_eq!((cursor(&t), t.history_lines()), ((0, 4), 0));
 }
 
-/// Scrolled back, a view that ends in the blank rows keeps its first line; one
-/// that ends in the text keeps its last, as every reflow does.
-#[test]
-fn a_scrolled_back_view_keeps_its_lines() {
-    let old: String = (0..30).map(|i| format!("old{i}\r\n")).collect();
-    for (back, row, line) in [(3, 0, "old27"), (9, 11, "ff")] {
-        let mut t = pane(40, 12, &format!("{old}\x1b[H\x1b[2J{LS}"));
-        t.scroll(back);
-        let at = |t: &HeadlessTerm| rows(t, row - t.display_offset() as i32)[0].clone();
-        assert!(at(&t).ends_with(line), "{}", at(&t));
-        wide(&mut t, 20);
-        assert!(at(&t).ends_with(line), "{back} back, narrow: {}", at(&t));
-        wide(&mut t, 40);
-        assert!(at(&t).ends_with(line), "{back} back, wide: {}", at(&t));
-        assert_eq!(t.display_offset(), back as usize);
-    }
-}
-
 #[path = "reflowfuzz_tests.rs"]
 mod reflowfuzz_tests;
 
 #[path = "reflowcursor_tests.rs"]
 mod reflowcursor_tests;
+#[path = "reflowview_tests.rs"]
+mod reflowview_tests;

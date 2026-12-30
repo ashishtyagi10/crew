@@ -139,9 +139,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
    `docs/plan/pane-server.md`. The user is to confirm one stream per PANE first. L, split it.
 2. ~~A pane 1 column wide panics on a wide character~~ DONE round 25 (it also hung).
-5. Narrowing a pane whose screen is not full scrolls its text into the history, and widening back leaves
-   the screen blank with the text one line up (round 25, bare core, plain ASCII too: 100x38 → 8 columns →
-   100x38 shows nothing; a 5-row screen is fine). Upstream's reflow. Check what a shell's redraw hides first. M.
+5. ~~Narrowing a pane whose screen is not full scrolls its text into the history~~ DONE round 29. Left:
+   a TALLER pane still pulls history down over blank rows (`grow_lines`: Ctrl+L, close the pane below, and the cleared
+   lines are back; read in the code, not driven), the same rule would hold there, S. A command half typed when its
+   pane narrows is drawn twice by zsh and bash alike (the shell redraws from where its own layout says the
+   prompt began); the shells with crew's marks could have the prompt wiped before the resize, M. A picture
+   does not move with its text when the width changes (`termimg.rs`, its line is a number; read, not driven). M. A cursor in the middle of a wrapped line that already
+   goes on in the next row stays a row short when the pane narrows (upstream's `shrink_columns` clamps it where it hands the
+   row's tail on; seen in a core test, exempted in `reflowfuzz_tests.rs`). S.
 
 4. A daemon under test still builds Telegram and voice from the environment and reads the real ledger
    (round 21 moved the watchlist only). S.
@@ -182,7 +187,8 @@ into the history even with a dozen blank rows under the prompt. Measured first o
 four long lines of output: zsh loses 5 lines off the top with 9 blank rows below, bash 7 with 5. The blank screen
 of row 5 needs a typed line longer than the new width; the shell's redraw hides it (both shells). Fix: the blank rows under the
 cursor are set aside before the reflow and what the wrapping did not use is put back; widening gives them back at the
-bottom, so cleared lines do not come down from the history. In the vendored grid, not crew's wrapper: only there is
+bottom, so cleared lines do not come down from the history. When wrapping used up exactly every blank row, it cannot tell
+that screen from a full one, and the history fills it. In the vendored grid, not crew's wrapper: only there is
 the primary screen reachable while vim is up. A screen with no blank row below the cursor behaves as before.
 Rows on screen: none added; the rows shown are the user's own.
 
@@ -211,6 +217,13 @@ house-voice draft for it.)
   selection, also in programs that take the mouse. Two quick clicks in different places no longer count as a
   double click, and pressing Shift no longer drops the selection in programs that ask to hear every key.
   Costs nothing.
+
+- A pane that gets narrower no longer loses the top of its text while half of it is empty. Opening a pane beside one
+  wraps its long lines, and every wrapped line pushed the first ones up into the history, blank rows under the prompt or
+  not: four long lines of output took five off the top. The wrapped lines now use the blank rows first, and give
+  them back when the pane widens again. It holds for the shell under a full-screen program too, and for a view that
+  is scrolled back. Widening a full pane also no longer deletes its last lines when the cursor sits higher up in a
+  wrapped line. Costs nothing.
 
 ## Archive
 

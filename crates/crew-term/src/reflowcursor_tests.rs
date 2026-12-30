@@ -50,16 +50,61 @@ fn a_cursor_on_a_half_merged_row_follows_its_character() {
     assert_eq!((cursor(&t), t.history_lines()), ((0, 12), history));
 }
 
-/// The same with that row above in the history: it comes down for the cursor.
+/// A line that begins in the history, blank rows under it: wider, its rows on
+/// the screen join that beginning. The line comes down, so that nothing on the
+/// screen (the cursor above all) goes off its top.
 #[test]
-fn a_cursor_whose_character_moves_into_the_history_brings_it_back() {
-    let mut t = pane(
-        10,
-        3,
-        "aaaaaaaaaabbbbbbbbbbccccccccccddd\x1b[2;1H\x1b[J\x1b[1;3H",
-    );
-    assert_eq!(t.history_lines(), 1);
-    wide(&mut t, 15);
-    assert_eq!(screen(&t), ["aaaaaaaaaabbbbb", "bbbbb"]);
-    assert_eq!((cursor(&t), t.history_lines()), ((0, 12), 0));
+fn a_line_that_joins_its_start_in_the_history_comes_down() {
+    let text = "aaaaaaaaaabbbbbbbbbbccccc\r\nddd";
+    for (cols, joined) in [
+        (15, vec!["aaaaaaaaaabbbbb", "bbbbbccccc"]),
+        (25, vec!["aaaaaaaaaabbbbbbbbbbccccc"]),
+        (40, vec!["aaaaaaaaaabbbbbbbbbbccccc"]),
+    ] {
+        // Home on a `b`, on a `c`, and on the line under them all.
+        for (at, col) in [("1;3", 12), ("2;3", 22), ("3;3", 2)] {
+            let mut t = room_under(text, at);
+            assert_eq!(
+                (screen(&t)[0].as_str(), t.history_lines()),
+                ("bbbbbbbbbb", 1)
+            );
+            wide(&mut t, cols);
+            let mut want: Vec<String> = joined.iter().map(|s| s.to_string()).collect();
+            want.push("ddd".into());
+            assert_eq!(screen(&t), want, "{cols} columns, cursor {at}");
+            let row = if at == "3;3" {
+                joined.len()
+            } else {
+                col / cols as usize
+            };
+            let col = if at == "3;3" { 2 } else { col % cols as usize };
+            assert_eq!((cursor(&t), t.history_lines()), ((row as i32, col), 0));
+            if at == "3;3" {
+                t.feed(b"\x1b8"); // saved there too
+                assert_eq!(cursor(&t), (row as i32, col), "{cols} columns, saved");
+            }
+        }
+    }
+}
+
+/// No blank row under it all: the cursor's cell joins its line's start, and
+/// the last line used to be cut off to make room for that.
+#[test]
+fn a_full_screen_loses_no_line_to_the_cursor() {
+    // The line starts in the history; and on the screen, the cursor a row down.
+    for (high, home) in [(3, "1;3"), (4, "2;3")] {
+        let text = format!("aaaaaaaaaabbbbbbbb\r\nX\r\nY\x1b[{home}H");
+        let mut t = pane(10, high, &text);
+        wide(&mut t, 15);
+        let all = rows(&t, -(t.history_lines() as i32));
+        assert_eq!(all, ["aaaaaaaaaabbbbb", "bbb", "X", "Y"], "{high} rows");
+    }
+}
+
+/// `text` at 10 columns with its first row in the history, 3 blank rows under
+/// it, the cursor and the saved cursor `at`.
+fn room_under(text: &str, at: &str) -> HeadlessTerm {
+    let t = pane(10, 6, &format!("{text}\x1b[6;1H\n\x1b[{at}H\x1b7"));
+    assert_eq!(rows(&t, -1)[0], "aaaaaaaaaa");
+    t
 }
