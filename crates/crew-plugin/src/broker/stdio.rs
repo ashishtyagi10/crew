@@ -448,7 +448,9 @@ fn send(
             };
             let _said = super::session::hooks::prompt_scope(said);
             // Stamp every relay Message event with this task's id, and count Stats.
+            let last = super::turnend::LastReply::default();
             let mut counting = |mut ev: PluginEvent| {
+                last.hear(&ev);
                 if let PluginEvent::Stats { tokens: t, .. } = &ev {
                     tokens.fetch_add(*t, Ordering::Relaxed);
                 }
@@ -519,12 +521,13 @@ fn send(
             };
             // …and what it DID to the files, measured from the snapshot: one
             // card for a stop or a failure that changed something (its head
-            // says how it ended, `receipt::headline`), else the ✗ line alone.
+            // says how it ended), else the ✗ line alone. A last reply that is
+            // no answer heads the card too, and says why itself (`turnend`).
             // Whatever the task left running (`sys:spawn`) ends with it, first: the
             // joins below can be slow and a dev server should not wait for them.
             snap.bg.reap();
             let _ = ckpt.join();
-            let changed = report_changes(&snap, id, &out_thread, ending.as_deref());
+            let changed = report_changes(&snap, id, &out_thread, last.heads(ending.as_deref()));
             if let Ok(dir) = std::env::current_dir() {
                 super::rewind::finish(&snap, &dir, id);
             }

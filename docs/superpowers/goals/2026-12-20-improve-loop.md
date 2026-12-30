@@ -1,6 +1,6 @@
 # Improve loop — from 2026-12-20, unattended rounds
 
-**Status: third run's ten rounds done (17–26, 2026-12-28)**; its second release (rounds 22–26) is the harness's to cut right after round 26 — a second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
+**Status: fourth run, `scripts/improve-loop.sh 50`, began 2026-12-30 at round 27.** Rounds 1–26 are released (the last five in v0.30.49). A second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
 after every 5 iterations"). Each round is a fresh headless `/crew <lane> one` session; it merges
 and pushes, never bumps, tags or releases — the harness cuts the release after every 5 counted
 rounds (`SAME_DAY=1 scripts/daily-release.sh`, notes written from `git log`).
@@ -28,6 +28,8 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 **2026-12-28, round 20:** System Events counts processes and nothing more: window queries (-1719) and
 injected mouse or key events are denied too (`AXIsProcessTrusted` false), so no round can drive the
 GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, as a smoke test.
+
+**2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -82,13 +84,18 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
 4. Second-opinion review after a file-changing turn: run `reviewrun` (quick level) on the turn's diff, ≤3 findings under the receipt. L; needs a live model to measure.
 5. Honest outcome for an unexecuted trailing call (`Usage::not_run` counts it; nothing says "not fixed"). M.
 6. Debug route (one agent, real budget, for a failing test). M; needs a live probe.
-7. A turn the provider cut short after tool calls exits 0 from `crew exec` — round 23 (found live).
-   Left: in the PANE the task still ends clean: the receipt's head says `task #3: 1 file changed`, not
-   `failed ·` (`stdio.rs` `ending` is `None`; a `/loop` whose last round was cut, too). M.
-   Also left (review, read in the code): when the LAST WORD a spent tool budget asks for fails
+7. ~~A turn the provider cut short after tool calls ends clean~~ `crew exec` round 23, the pane's receipt round 27.
+   Left (review, round 23, read in the code): when the LAST WORD a spent tool budget asks for fails
    (`native.rs`, `text.rs`: `lastword::ask` is `None`), the reply is the text before the calls plus the
-   budget note, the same note a good last word gets: still exit 0. The harness must mark it. S. And
-   mid-chain, a repair re-ask that works replaces the cut reply and clears the failure. S.
+   budget note, the same note a good last word gets: still exit 0, still a plain receipt. The harness must
+   mark it. S. **Take it next.** Also left (review, round 27, read in the code): `/goal`'s judge says "not met"
+   in a card of its own after a round whose model died, which clears the failure for both readers
+   (`constructs.rs`), S; a fan whose every agent failed after an edit still heads a plain receipt
+   (`fan.rs`: all its cards are `SUB`; whether a fan's CLI agent leaves edits there is unchecked), S. And mid-chain, a repair re-ask that works replaces the cut reply and clears
+   the failure. S.
+   Found driving round 27: `crew exec` never sees smith's end-of-task words. The receipt and the `✗` line go out
+   without the `task:` tag (`stdio.rs` `emit`, not `counting`) and `execevent.rs` drops untagged messages, so
+   `ended_badly` is fed by tests only and a CI log never says which files changed. Tag them, or let exec take them. S.
 8. "Find out why and fix it" was answered with what now works, no cause and no file (1 live run on the
    free model). Measure more runs before touching the prompt. S.
 
@@ -138,14 +145,48 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 ## Design notes
 
-(Rounds 1–21's notes are in `
-- Crew no longer remembers "(none)". For a plain request, a router model sometimes wrote "(none)" where it was
-  meant to leave the line out, and crew kept it: "remembered for every task from now on: (none)", a line in
-  `.crew/memory.md` sent with every later task, and a correction to keep or forget that said nothing. A line
-  that only says none, whatever brackets or quotes it wears, is now no memory at all; "no emojis" still is
-  one. If your `.crew/memory.md` has a `- (none)` line, delete it. Costs nothing.
+(Rounds 1–26's notes are under "Archive", at the bottom.)
 
-## Archive` at the bottom.)
+**Round 27 (smith 7): a turn whose model died says `failed` on its receipt.** The relay keeps what an
+agent had written when its model dies after a tool ran, and a swarm whose worker died returns `Ok` too, so the receipt of a
+half-done edit was headed `task #3: 1 file changed`, word for word a finished turn's. `crew exec` learned to
+tell them apart in round 23; the pane did not. One rule for both (`broker/turnend.rs`): the LAST reply of the
+task decides (not smith's notes, not a sub-agent's card), so a revision or a peer that answers after a cut one
+clears it. The review found the swarm half: a dead worker says `✗ failed: …`, which neither the pane nor
+`crew exec` read as no answer. The receipt's head alone changes (`failed · 1 file changed`, with how to undo it, as any failure
+has): no `✗` line, because the reply above it already gives the reason. Nothing changed = nothing added.
+Measured on the built broker with a stub: one write, then a 400. Rows: +1 (the receipt's lead row) on such a
+turn, 0 on any other.
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 27 | smith | MERGESHA | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
+
+## Pending release
+
+(Rounds since v0.30.49. The harness writes the CHANGELOG from `git log`; these paragraphs are the
+house-voice draft for it.)
+
+- When the model dies halfway through a job, the receipt now says so. If smith had already changed a file when
+  the model stopped answering (a rate limit, an outage), the card of what changed was headed exactly like a
+  finished job's, and the reason sat in the reply above it. It now reads `failed · 1 file changed` and tells you
+  how to put it back. `crew exec` had the same blind spot when the work went to a swarm: it printed the error as
+  the answer and exited 0; it now exits 1. If a retry finishes the job, the receipt stays plain. Costs one row on a failed turn and
+  nothing on any other.
+
+## Archive
+
+### Shipped in v0.30.49 (rounds 22–26)
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (v0.30.49) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
+| 23 | smith | 37a64a94 | `crew exec` fails when the model died in the middle (v0.30.49) | live on OpenRouter's free chain, 3 of 3 runs the provider cut after a tool ran: exit 0, "Now let me run the tests: / stopped — the model's next reply failed …" on stdout over an untested edit → exit 1, stdout empty, the whole text and reason on stderr. Before and after on a local stub (one write, then a 429): old binary exit 0, new exit 1; a turn that finishes still exits 0 with its answer. NOT re-run live: the before-probes spent the key's free daily cap. An empty reply after tools, a `/stop` and a spend-cap stop read the same way (unit tests, not driven). 2 new tests, 8 mutants red. A Sonnet review found the neighbour left open (a failed last word, smith 7). The pane's receipt still ends clean (smith 7). Gate 9902 passed / 0 failed, 0 warnings. Nothing drawn changed; GUI not driven (denied) |
+| 24 | ui | 90db12e7 | One door to the clipboard, and the tests get their own (v0.30.49) | the suite wrote to the user's clipboard 24 times a run (counted at the new door, crew-app's tests; not run on main, which would have overwritten it again) → 0: macOS's change count stood at 596 before and after a full gate. 11 places that opened it → 1, held by a test. A copy the clipboard refused said "copied" in 6 of 8 places → "clipboard unavailable" in all. 6 new tests, 8 mutants red. A Sonnet review found nothing serious (two comments, fixed). NOT driven live: the real clipboard calls are the same arboard ones, but no test reaches them now. Gate 9908 passed / 0 failed, 0 warnings. Nothing drawn changed |
+| 25 | crew | bd73c365 | A terminal is never narrower than two columns (v0.30.49) | the app's own frame at a 100 px window (nav rail) with `日本語 👍` in the shell never returned: 100% CPU, past 4 GB in 2 s, killed by the probe; printing a wide character at 1 column panicked → 2 columns, the frame returns, the text is still in the buffer after widening. With the nav panel open at its default width the shell is at the floor in any window of 324 px or less (8 px cells); nothing sets a smallest window. 6 new tests, 7 mutants red, none by hanging. A Sonnet review found no missed path and one cosmetic cost, accepted: a card under 5 cells wide draws its frame a column further out. Offscreen shots at 330 and 300 px looked at. NOT driven live (denied). Found and queued: narrowing pushes text into the history (crew 5). Gate 9914 passed / 0 failed, 0 warnings |
+| 26 | ai | 56c466ba | A line that says "(none)" is not remembered (v0.30.49) | a router that filled its optional lines in with `(none)` (1 of 5 live runs, round 23) left `- (none)` in `.crew/memory.md`, in front of every later task → nothing is written. Built binary on a loopback stub, two tasks each: before, the file holds `- (none)`, both working calls carry it, and the pane adds three lines for it ("remembered for every task from now on: “(none)”", a "correction noted" per task) → no file, 0 of 2 calls, 0 lines. Also: a compaction's `ruled out: (none)` went into the recall graph unasked, and `Unsure: (none)` drew a row (unit tests, not driven). No memory file on this Mac held the line. 3 new tests and 3 widened, 5 mutants red. A Sonnet review found one comment that claimed too much (fixed) and the two leftovers now queued. NOT re-run live: OpenRouter's free daily cap is spent, the Gemini key is refused. Gate 9917 passed / 0 failed, 0 warnings. GUI not driven (denied); nothing drawn changed |
 
 **Round 26 (ai): a line that says "(none)" is not remembered.** The router is told to leave `REMEMBER:`
 and `CORRECTS:` out when they do not apply; a free model writes `(none)` in them. The reader knew `none`,
@@ -193,30 +234,6 @@ silenced them too; the review caught it). A model that must think refuses with a
 once more without the field, so it can still come back empty (queued). The free chain is refreshed
 from live calls: three of its five rungs answered 404. Rows on screen: none.
 
-## Log
-
-| Round | Lane | Merge | Title | Before → after |
-|---|---|---|---|---|
-| 22 | ai | 983eba3a | On OpenRouter the router gets an answer again (unreleased) | a route, a verdict or a pick (128–384 tokens of reply) told the model to think up to 512 → told not to. Live, free Nemotron 3.5 Lightning, the router's own prompt: empty 3 of 3 (all 128 tokens spent thinking; 2 of 2 empty with the field left out) → a route 3 of 3. `crew exec` with a fresh OpenRouter key: installed 0.30.47 made two empty router calls, then no answer, exit 1 → routed by the model, file read, right answer, exit 0 (8.4 s; one run each, and part of that is round 19's `smith`). Calls with 1024 tokens or more still think: 2 of 2 stopped at 511 and answered. Free chain: 3 of 5 rungs answered 404 → 2 rungs that answered, a throttled one, and the 404 last; NOT four vendors any more, only NVIDIA and Google. A Sonnet review caught the first cut silencing reviews and plans too. 4 wire tests, 8 mutants red. Gate 9900 passed / 0 failed, 0 warnings. Not timed as a speed-up: calls took 1.7–9.2 s. GUI not driven (denied); nothing drawn changed |
-| 23 | smith | 37a64a94 | `crew exec` fails when the model died in the middle (unreleased) | live on OpenRouter's free chain, 3 of 3 runs the provider cut after a tool ran: exit 0, "Now let me run the tests: / stopped — the model's next reply failed …" on stdout over an untested edit → exit 1, stdout empty, the whole text and reason on stderr. Before and after on a local stub (one write, then a 429): old binary exit 0, new exit 1; a turn that finishes still exits 0 with its answer. NOT re-run live: the before-probes spent the key's free daily cap. An empty reply after tools, a `/stop` and a spend-cap stop read the same way (unit tests, not driven). 2 new tests, 8 mutants red. A Sonnet review found the neighbour left open (a failed last word, smith 7). The pane's receipt still ends clean (smith 7). Gate 9902 passed / 0 failed, 0 warnings. Nothing drawn changed; GUI not driven (denied) |
-| 24 | ui | 90db12e7 | One door to the clipboard, and the tests get their own (unreleased) | the suite wrote to the user's clipboard 24 times a run (counted at the new door, crew-app's tests; not run on main, which would have overwritten it again) → 0: macOS's change count stood at 596 before and after a full gate. 11 places that opened it → 1, held by a test. A copy the clipboard refused said "copied" in 6 of 8 places → "clipboard unavailable" in all. 6 new tests, 8 mutants red. A Sonnet review found nothing serious (two comments, fixed). NOT driven live: the real clipboard calls are the same arboard ones, but no test reaches them now. Gate 9908 passed / 0 failed, 0 warnings. Nothing drawn changed |
-| 25 | crew | bd73c365 | A terminal is never narrower than two columns (unreleased) | the app's own frame at a 100 px window (nav rail) with `日本語 👍` in the shell never returned: 100% CPU, past 4 GB in 2 s, killed by the probe; printing a wide character at 1 column panicked → 2 columns, the frame returns, the text is still in the buffer after widening. With the nav panel open at its default width the shell is at the floor in any window of 324 px or less (8 px cells); nothing sets a smallest window. 6 new tests, 7 mutants red, none by hanging. A Sonnet review found no missed path and one cosmetic cost, accepted: a card under 5 cells wide draws its frame a column further out. Offscreen shots at 330 and 300 px looked at. NOT driven live (denied). Found and queued: narrowing pushes text into the history (crew 5). Gate 9914 passed / 0 failed, 0 warnings |
-| 26 | ai | 56c466ba | A line that says "(none)" is not remembered (unreleased) | a router that filled its optional lines in with `(none)` (1 of 5 live runs, round 23) left `- (none)` in `.crew/memory.md`, in front of every later task → nothing is written. Built binary on a loopback stub, two tasks each: before, the file holds `- (none)`, both working calls carry it, and the pane adds three lines for it ("remembered for every task from now on: “(none)”", a "correction noted" per task) → no file, 0 of 2 calls, 0 lines. Also: a compaction's `ruled out: (none)` went into the recall graph unasked, and `Unsure: (none)` drew a row (unit tests, not driven). No memory file on this Mac held the line. 3 new tests and 3 widened, 5 mutants red. A Sonnet review found one comment that claimed too much (fixed) and the two leftovers now queued. NOT re-run live: OpenRouter's free daily cap is spent, the Gemini key is refused. Gate 9917 passed / 0 failed, 0 warnings. GUI not driven (denied); nothing drawn changed |
-
-**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
-signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
-`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
-without `claude`. With an invalid/empty API provider the chain fell to the `claude`
-CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
-(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
-An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
-base of this round; it can be deleted once the worktree entry is pruned.
-
-## Pending release
-
-(Rounds since v0.30.48. The harness writes the CHANGELOG from `git log`; these paragraphs are the
-house-voice draft for it.)
-
 - On an OpenRouter key, crew decides how to handle your message again instead of guessing. It asked
   the model to think before it named a route, in a reply with room for 128 tokens; the free model
   spent all of them thinking and said nothing, so every message paid for a routing call and got the
@@ -237,8 +254,22 @@ house-voice draft for it.)
   emoji) crew stopped answering and took gigabytes of memory until macOS killed it, with every pane in it. A
   terminal now never goes under two columns, the least a wide character needs. Costs nothing. (Alacritty holds
   its window to the same floor.)
+- Crew no longer remembers "(none)". For a plain request, a router model sometimes wrote "(none)" where it was
+  meant to leave the line out, and crew kept it: "remembered for every task from now on: (none)", a line in
+  `.crew/memory.md` sent with every later task, and a correction to keep or forget that said nothing. A line
+  that only says none, whatever brackets or quotes it wears, is now no memory at all; "no emojis" still is
+  one. If your `.crew/memory.md` has a `- (none)` line, delete it. Costs nothing.
 
-## Archive
+**Found in round 1 — checked round 5, not a bug:** `CREW_SUBSCRIPTIONS=0` gates only the
+signed-in-provider rung; installed CLIs still join the relay (`discover::roster_with` →
+`agents::append_installed`), as `e2e_auth.rs` asserts and CREW.md documents. Probes need a PATH
+without `claude`. With an invalid/empty API provider the chain fell to the `claude`
+CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/projects/<scratch>`
+(deleted). Probes must not use a scratch dir that the claude CLI will adopt; check the rung switch.
+An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
+base of this round; it can be deleted once the worktree entry is pruned.
+
+### Rounds 1–21
 
 **Round 18 (ai): a model with a shutdown date says so again.** The vendor sweep was five weeks old.
 Two reads of the vendors' own pages (2026-12-28) found: Alibaba retires `qwen-max`, `qwen-plus`,

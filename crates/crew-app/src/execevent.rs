@@ -77,7 +77,7 @@ impl Run {
                     // so does what an agent had written when its model died or was stopped after
                     // a tool ran: on stdout with exit 0 a script took it for the answer.
                     let cut = crew_plugin::cut_short(&text);
-                    self.failed = cut || no_answer(&text);
+                    self.failed = crew_plugin::unanswered(&text);
                     // The reason is a cut reply's LAST line, so stderr gets all of it.
                     let said = if cut { &text } else { first_line(&text) };
                     r.log.push(format!("[{sender}] {said}"));
@@ -141,12 +141,6 @@ fn ended_badly(text: &str) -> bool {
             let r = r.trim_start_matches(|c: char| c.is_ascii_digit());
             r.starts_with(" failed \u{b7}") || r.starts_with(" stopped \u{b7}")
         })
-}
-
-/// The relay's own words where a reply would be (`relay::hop_text`): the agent's call failed,
-/// or the thread was cut at a limit.
-fn no_answer(text: &str) -> bool {
-    text.starts_with(crate::chatvoice::ERROR_PREFIX) || text.starts_with("[stopped] ")
 }
 
 fn first_line(s: &str) -> &str {

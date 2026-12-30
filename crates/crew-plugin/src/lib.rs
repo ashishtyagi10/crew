@@ -21,7 +21,7 @@ pub mod hunks {
 }
 pub mod credentials;
 /// Whether a reply is what a turn cut short had written, for a reader with only its text.
-pub use crate::broker::cut_short;
+pub use crate::broker::{cut_short, unanswered};
 /// The shell commands even auto-approve stops to ask about (pane autopilot
 /// never approves one).
 pub mod danger {
