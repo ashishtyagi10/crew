@@ -11,6 +11,7 @@ use crate::term::cell::{Flags, ResetDiscriminant};
 use crate::vte::ansi::{CharsetIndex, StandardCharset};
 
 pub mod resize;
+mod room;
 mod row;
 mod storage;
 #[cfg(test)]

@@ -183,3 +183,7 @@ fn piece_len(bytes: &[u8], rows: usize) -> usize {
 #[cfg(test)]
 #[path = "modelevict_tests.rs"]
 mod modelevict_tests;
+
+#[cfg(test)]
+#[path = "reflowroom_tests.rs"]
+mod reflowroom_tests;
