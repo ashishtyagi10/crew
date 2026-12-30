@@ -206,6 +206,14 @@ Captured live first (58 answers, then the refusal): `metadata.limit_source` is `
 run, the walk and the hint: no retry, no other free rung, a PAID rung still asked. Measured: requests and seconds to
 the failure, on a stub and against the real spent allowance. Rows: none; the one line's advice changes.
 
+**Round 31 (smith 7): a spent budget whose last word fails ends the turn as failed.** When the tool budget runs out the
+harness asks once more, with no tools, for the answer (`lastword`). When THAT call failed (a 429, a 400) or said nothing, the
+error was dropped and the turn answered with what stood above its last tool calls plus `[tool budget spent …]`, the same note
+a good last word gets: a plain receipt, exit 0, and in a swarm a "finished" worker the closing answer was built on. It now ends
+as any failed call does (`Ended::Failed`), the reason opening with the spent budget. No new marker and no new reader: the relay's
+card, the receipt, `crew exec` and the swarm's MISSING list all read a failure already. Measured on the built broker with a stub:
+receipt head, reply, requests. Rows: +1 (the error card) on such a turn, 0 on any other.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |

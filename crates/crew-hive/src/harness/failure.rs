@@ -20,15 +20,18 @@ pub(crate) const REASON_CAP: usize = 300;
 /// Publish `err` as the agent's failure and hand it back as how the turn
 /// ended — one string for both, so the pane and the planner hear the same.
 pub(super) fn failed(ctx: &TurnContext, err: &ProviderError) -> Ended {
-    let why = reason(err);
+    ended(ctx, err.to_string(), err.is_transient())
+}
+
+/// [`failed`] in the harness's own words, for a turn that ended on no provider error alone
+/// (`lastword`).
+pub(super) fn ended(ctx: &TurnContext, why: String, transient: bool) -> Ended {
+    let why = reason(&why);
     ctx.publish(HiveEvent::Failed {
         agent: ctx.agent.clone(),
         error: why.clone(),
     });
-    Ended::Failed {
-        why,
-        transient: err.is_transient(),
-    }
+    Ended::Failed { why, transient }
 }
 
 /// `err` said in at most [`REASON_CAP`] characters. A longer one keeps its

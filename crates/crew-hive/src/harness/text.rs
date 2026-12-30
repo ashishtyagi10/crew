@@ -137,27 +137,16 @@ pub(super) async fn run(
             // Past the budget the batch still ran: its edits and its check
             // are what the answer stands on. What it gathered, that batch
             // included, goes back once more, tools hint left out, for an
-            // answer (`lastword`); failing that, what it had written beside
-            // the ask is all there is.
-            let total = ctx.budget.total();
-            let last = lastword::prompt(
-                &body,
-                &tools::todo::section(runner.checklist()),
-                &exchanges.render(),
-                &ending,
-            );
-            let answer = lastword::ask(
-                &ctx, &provider, &model_id, tier, system, last, max_tokens, &sink,
-            )
-            .await;
-            if ctx.stopped() {
-                return Ended::Stopped;
-            }
-            let text = match answer {
-                Some(answer) => toolloop::with_budget_note(&answer, total),
-                None => toolloop::budget_spent(&completion.text, total),
+            // answer (`lastword`).
+            let list = tools::todo::section(runner.checklist());
+            let last = CompletionRequest {
+                model: model_id,
+                system,
+                prompt: lastword::prompt(&body, &list, &exchanges.render(), &ending),
+                max_tokens,
+                ..Default::default()
             };
-            return finish::answer(&ctx, Some(runner), text);
+            return lastword::end(&ctx, &provider, last, tier, runner, &sink).await;
         };
         round += 1;
         left = rounds_left;

@@ -1,138 +1,8 @@
-use super::*;
-use crate::agent::{Agent, AgentContext};
-use crate::bus::{AgentId, EventBus, HiveEvent};
-use crate::graph::{AgentKind, ModelTier, TaskId, TaskSpec};
-use crate::provider::{Completion, ProviderError};
-use crate::tools::{budget::ToolBudget, ToolSpec, Tools, MAX_TOOL_ROUNDS};
-use std::sync::Mutex;
-
-const HINT: &str = "TOOLS: @tool weather:current";
-const NOTE: &str = "[tool budget spent \u{2014} 4 rounds of tool calls]";
-
-/// Asks for a tool on every call that offers one (schemas on the wire, or the
-/// text hint in the prompt) until `asks` runs out, then answers "done early".
-/// A call that offers none gets `last`, or an error when that is `None`.
-struct Rule {
-    native: bool,
-    asks: Mutex<u32>,
-    last: Option<&'static str>,
-    seen: Arc<Mutex<Vec<CompletionRequest>>>,
-}
-
-type Reply =
-    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Completion, ProviderError>> + Send>>;
-
-impl Provider for Rule {
-    fn supports_tools(&self) -> bool {
-        self.native
-    }
-    fn complete(&self, req: CompletionRequest) -> Reply {
-        let offered = !req.tools.is_empty() || req.prompt.contains(HINT);
-        self.seen.lock().unwrap().push(req);
-        let mut asks = self.asks.lock().unwrap();
-        let said = |text: &str| {
-            Ok(Completion {
-                text: text.into(),
-                input_tokens: 1,
-                output_tokens: 1,
-                ..Default::default()
-            })
-        };
-        let reply = match (offered, *asks > 0) {
-            (true, true) if self.native => {
-                *asks -= 1;
-                let call = ToolInvocation {
-                    id: format!("c{asks}"),
-                    name: "weather__current".into(),
-                    input: serde_json::json!({ "q": *asks }),
-                    bad_args: None,
-                };
-                said("").map(|c| Completion {
-                    calls: vec![call],
-                    ..c
-                })
-            }
-            (true, true) => {
-                *asks -= 1;
-                said("reading more\n@tool weather:current {}")
-            }
-            (true, false) => said("done early"),
-            (false, _) => self
-                .last
-                .map_or_else(|| Err(ProviderError::Http("reset".into())), said),
-        };
-        Box::pin(async move { reply })
-    }
-}
-
-struct Weather;
-
-impl Tools for Weather {
-    fn hint(&self) -> String {
-        HINT.into()
-    }
-    fn call(&self, _: &str, _: &str, _: &str) -> Result<String, String> {
-        Ok("Oslo 4C".into())
-    }
-    fn specs(&self) -> Vec<ToolSpec> {
-        let schema = serde_json::json!({ "type": "object" });
-        vec![ToolSpec {
-            server: "weather".into(),
-            tool: "current".into(),
-            description: "now".into(),
-            input_schema: schema,
-        }]
-    }
-}
-
-/// One task on a run pool with two of its four rounds already drawn: its
-/// output, every request the provider saw, and how many calls were billed.
-async fn run(
-    native: bool,
-    asks: u32,
-    last: Option<&'static str>,
-) -> (String, Vec<CompletionRequest>, usize) {
-    let seen: Arc<Mutex<Vec<_>>> = Arc::default();
-    let (asks, log) = (Mutex::new(asks), Arc::clone(&seen));
-    let provider = Arc::new(Rule {
-        native,
-        asks,
-        last,
-        seen: log,
-    });
-    let budget = ToolBudget::solo();
-    for used in 0..MAX_TOOL_ROUNDS - 2 {
-        budget.take(used);
-    }
-    let bus = EventBus::new(256);
-    let mut rx = bus.subscribe();
-    let task = TaskSpec {
-        id: TaskId(1),
-        title: "t".into(),
-        agent: AgentKind::Api { system: None },
-        model: ModelTier::Standard,
-        deps: vec![],
-        prompt: "weather?".into(),
-        specialty: String::new(),
-        expertise: String::new(),
-    };
-    let ctx = AgentContext {
-        cancel: Default::default(),
-        budget,
-        agent: AgentId(1),
-        task,
-        deps: vec![],
-        bus: bus.clone(),
-    };
-    let agent = crate::apiagent::ApiAgent::new(provider, 256).with_tools(Arc::new(Weather));
-    let out = agent.run(ctx).await.output;
-    let mut billed = 0;
-    while let Ok(ev) = rx.try_recv() {
-        billed += usize::from(matches!(ev, HiveEvent::TokenDelta { .. }));
-    }
-    let seen = seen.lock().unwrap().clone();
-    (out, seen, billed)
-}
+//! A worker the budget stopped, run whole: its last word, and the turn that got none.
+use super::kit::{run, run_whole, HINT, NOTE};
+use super::INSTRUCTION;
+use crate::provider::CompletionRequest;
+use crate::tools::budget::ToolBudget;
 
 /// Two rounds run, the third ask's batch runs past the budget, and one more
 /// call with the tools taken away turns all three into the answer.
@@ -172,18 +42,51 @@ async fn a_worker_the_budget_stops_answers_from_what_it_gathered() {
     }
 }
 
-/// A last word that fails leaves today's output: the native ask wrote
-/// nothing, so the note alone; the text ask wrote a line above its call.
+/// No last word, no answer: the task fails, with the spent budget and the reason as its output.
 #[tokio::test]
-async fn a_failed_last_word_keeps_the_output_it_had() {
-    let (out, seen, billed) = run(true, u32::MAX, None).await;
-    assert_eq!((seen.len(), billed), (4, 3));
-    assert_eq!(out, NOTE);
-    let (out, seen, _) = run(false, u32::MAX, None).await;
-    assert_eq!(seen.len(), 4);
-    assert_eq!(out, format!("reading more\n\n{NOTE}"));
-    let (out, _, _) = run(true, u32::MAX, Some("  \n")).await;
-    assert_eq!(out, NOTE, "an empty last word is no answer");
+async fn a_failed_last_word_fails_the_task_and_says_why() {
+    let spent = "tool budget spent (4 rounds), then";
+    for native in [true, false] {
+        for (last, why, billed) in [
+            (None, "http error: reset", 3),
+            // Asked three times over (`provider::resume`), billed as the one round it is.
+            (Some("  \n"), "an empty reply", 4),
+            (
+                Some("@tool weather:current {}"),
+                "a call for one more tool, and no answer",
+                4,
+            ),
+        ] {
+            let got = run_whole(native, u32::MAX, last, ToolBudget::solo()).await;
+            assert_eq!(got.attempt.result.output, format!("{spent} {why}"));
+            assert!(!got.attempt.result.success, "native {native}: {why}");
+            assert_eq!(got.failed, [format!("{spent} {why}")], "native {native}");
+            assert_eq!(got.billed, billed, "native {native}: {why}");
+            // The pool is empty: a second run could not use a tool.
+            assert!(!got.attempt.transient, "native {native}: {why}");
+        }
+    }
+}
+
+/// An agent at its own ceiling with rounds left in the run's pool: a failure that passes may
+/// earn the task its second run, one that lasts may not.
+#[tokio::test]
+async fn a_failed_last_word_passes_only_while_the_pool_has_rounds() {
+    for (last, passes) in [(None, true), (Some(" "), false)] {
+        let got = run_whole(true, u32::MAX, last, ToolBudget::for_run(3)).await;
+        assert!(!got.attempt.result.success);
+        assert_eq!(got.attempt.transient, passes, "{last:?}");
+    }
+}
+
+/// The words above a call the last word still made are the answer; the call is cut.
+#[tokio::test]
+async fn a_last_word_with_a_call_under_it_answers_without_the_call() {
+    let said = "it is 42\n```json\n@tool weather:current {\n  \"q\": 1\n}\n```\n@done";
+    for native in [true, false] {
+        let (out, _, _) = run(native, u32::MAX, Some(said)).await;
+        assert_eq!(out, format!("it is 42\n\n{NOTE}"), "native {native}");
+    }
 }
 
 /// A worker whose last reply answered is left alone: no extra call.

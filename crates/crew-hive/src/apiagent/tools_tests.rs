@@ -185,7 +185,7 @@ async fn a_run_budget_lets_one_agent_past_the_old_cap() {
         2 * MAX_TOOL_ROUNDS as usize + 1
     );
     assert!(
-        result.output.contains("12 rounds of tool calls"),
+        result.output.contains("tool budget spent (12 rounds)"),
         "{}",
         result.output
     );

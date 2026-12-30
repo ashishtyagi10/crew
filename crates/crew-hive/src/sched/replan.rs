@@ -29,6 +29,21 @@ pub(super) struct Replan {
     pub planner: std::sync::Arc<dyn Planner>,
 }
 
+/// Whether a failure earns the re-plan: not when the tool pool is empty (`left`) and no task was
+/// still waiting to run. All a replacement could do then is the failed task over again, with one
+/// blind batch of tools and no round to read it in (measured on a stub: a planner call, a
+/// second worker and its whole model chain, for the same refusal). Work that was waiting is
+/// planned again as before: it may need no tools.
+pub(super) fn worth_it(
+    graph: &TaskGraph,
+    left: u32,
+    started: &HashSet<TaskId>,
+    cancelled: &HashSet<TaskId>,
+) -> bool {
+    let waiting = |t: &TaskSpec| !started.contains(&t.id) && !cancelled.contains(&t.id);
+    left > 0 || graph.tasks().iter().any(waiting)
+}
+
 /// The scheduler's failure hook: ask for a replacement remainder and — when
 /// one arrives — mark the stale not-yet-run tasks Cancelled (superseded, not
 /// failed) and swap `graph` for it. On a planner error nothing changes and
@@ -136,6 +151,9 @@ fn done_sorted(done: &HashSet<TaskId>) -> Vec<TaskId> {
     v
 }
 
+#[cfg(test)]
+#[path = "replanpool_tests.rs"]
+mod pool_tests;
 #[cfg(test)]
 #[path = "replanspent_tests.rs"]
 mod spent_tests;

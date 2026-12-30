@@ -91,33 +91,10 @@ pub(super) fn ended(ending: &str) -> String {
     }
 }
 
-/// What an agent's output becomes when the budget ran out and the last word
-/// said nothing: the reply that asked for the last batch, its calls cut.
-///
-/// The directives are REPLACED rather than left in place. Returning them
-/// verbatim would put a line that looks exactly like a tool call into the
-/// task's output, where it becomes a dependency's context and gets imitated
-/// by the next agent — a call that ran, but whose result nobody read,
-/// propagating downstream. The note that takes its place says what happened,
-/// in the output, where whoever reads the answer will see it.
-///
-/// The WHOLE call goes, every call of the reply, as the parser found them. Cutting the last line was
-/// enough when a call had to be one line; a fenced call with its JSON over
-/// six lines lost only its closing fence, and the rest reached the output.
-pub(super) fn budget_spent(reply: &str, max_rounds: u32) -> String {
-    let body = crate::tools::split_tool_calls(reply).map_or_else(|| reply.to_owned(), |(b, _)| b);
-    with_budget_note(&body, max_rounds)
-}
-
-/// `body` plus the budget note. The native path uses this directly: a
-/// structured tool call never lands in the output text, so there is nothing to
-/// strip — only the note to add.
+/// `body`, an answer given once the budget was spent (`lastword`), plus the note that
+/// says so, in the output, where whoever reads the answer will see it.
 pub(super) fn with_budget_note(body: &str, max_rounds: u32) -> String {
     let s = if max_rounds == 1 { "" } else { "s" };
-    let note = format!("[tool budget spent \u{2014} {max_rounds} round{s} of tool calls]");
-    if body.trim().is_empty() {
-        note
-    } else {
-        format!("{}\n\n{note}", body.trim_end())
-    }
+    let body = body.trim_end();
+    format!("{body}\n\n[tool budget spent \u{2014} {max_rounds} round{s} of tool calls]")
 }
