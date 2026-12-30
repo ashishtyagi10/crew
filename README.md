@@ -217,7 +217,8 @@ arrow on an open nav's edge — **drag that edge** to widen or narrow the nav.
 
 Inside a pane, **double-click selects a word** and **triple-click the line** —
 the gesture every terminal has, and each selection copies; keep the button down
-and drag to grow it by whole words or lines. On a card's top
+and drag to grow it by whole words or lines. In a terminal, **Shift+click**
+extends the selection (or, with none, runs it from your last click). On a card's top
 border the mouse does structural things instead: **double-click** zooms, and
 **dragging** the card onto another swaps the two. A scrolled-back pane shows a
 proportional thumb down its right border beside the `⇡N` count.
@@ -225,7 +226,7 @@ proportional thumb down its right border beside the `⇡N` count.
 A program that asks for the mouse (htop, mc, lazygit, tmux, vim with
 `mouse=a`) gets your clicks: left, middle and right presses and releases
 reach it as xterm reports. **Shift+click** and **Shift+drag** still select
-on crew's side, as in xterm.
+on crew's side, as in xterm (a click the program took is not one to extend from).
 
 **Cmd+Arrow** moves focus the way the eye does: the card to the left, the one
 below, the one across. Pane cycling (Cmd+[ / Cmd+]) walks the panes in index

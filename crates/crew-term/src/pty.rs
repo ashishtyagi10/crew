@@ -170,6 +170,8 @@ mod ptyresume;
 mod ptyrun;
 #[path = "ptyscan.rs"]
 mod ptyscan;
+#[path = "ptysel.rs"]
+mod ptysel;
 #[path = "ptyspawn.rs"]
 mod ptyspawn;
 #[path = "ptystatus.rs"]

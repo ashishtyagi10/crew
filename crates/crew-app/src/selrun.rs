@@ -11,7 +11,7 @@ use crate::gridsel::CellSel;
 use crate::pane::PaneContent;
 use crate::select::Drag;
 
-/// Max gap between two left clicks on the same pane for the second to
+/// Max gap between two left clicks on the same spot for the second to
 /// continue the run rather than start a new one.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
@@ -20,12 +20,38 @@ const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 /// instead of sticking on the widest one.
 const MAX_RUN: u8 = 3;
 
-/// The run length this press reaches, given the previous one. A press on a
-/// different pane, or one that came too late, starts a fresh run.
-fn next_run(last: Option<(Instant, usize, u8)>, now: Instant, pane: usize) -> u8 {
+/// The last left press, as the next one needs it to tell a run from a new
+/// click.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Click {
+    at: Instant,
+    pane: usize,
+    /// The content cell it landed on; `None` on the card's border.
+    cell: Option<(u16, u16)>,
+    run: u8,
+}
+
+/// Whether two presses are on one spot. A hand slips a cell between the clicks
+/// of a double click; a Shift+click a cell along (`exact`) is a new end for
+/// the selection, not a second click.
+fn same_spot(a: Option<(u16, u16)>, b: Option<(u16, u16)>, exact: bool) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) if !exact => a.0.abs_diff(b.0) <= 1 && a.1.abs_diff(b.1) <= 1,
+        _ => a == b,
+    }
+}
+
+/// The run length press `now` reaches, given the previous one. One on
+/// another pane or another spot, or one that came too late, starts a fresh run.
+fn next_run(last: Option<Click>, now: Click, exact: bool) -> u8 {
     match last {
-        Some((t, p, n)) if p == pane && now.duration_since(t) < DOUBLE_CLICK && n < MAX_RUN => {
-            n + 1
+        Some(l)
+            if l.pane == now.pane
+                && same_spot(l.cell, now.cell, exact)
+                && now.at.duration_since(l.at) < DOUBLE_CLICK
+                && l.run < MAX_RUN =>
+        {
+            l.run + 1
         }
         _ => 1,
     }
@@ -49,16 +75,23 @@ impl CrewApp {
     /// the run in both directions — folding a card twice must not select or
     /// zoom anything.
     pub(crate) fn click_gesture(&mut self, i: usize, fold_armed: bool) {
-        let now = Instant::now();
         if fold_armed {
             self.last_click = None;
             return;
         }
-        let run = next_run(self.last_click, now, i);
-        self.last_click = Some((now, i, run));
         // `selection_press` arms a drag exactly when the press found a content
         // cell, so this is also the answer to "was that the border?".
-        let Some(cell) = self.drag.map(|d| d.anchor) else {
+        let cell = self.drag.map(|d| d.anchor);
+        let mut click = Click {
+            at: Instant::now(),
+            pane: i,
+            cell,
+            run: 1,
+        };
+        click.run = next_run(self.last_click, click, self.mods.state().shift_key());
+        let run = click.run;
+        self.last_click = Some(click);
+        let Some(cell) = cell else {
             if run == 2 {
                 self.toggle_zoom();
             }

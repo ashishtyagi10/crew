@@ -31,6 +31,8 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
+**2026-12-30, round 28:** the same.
+
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
 
@@ -117,12 +119,16 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
-7. Shift+click extends the selection to the click (every terminal; grepped round 20: absent). S. **Take it next.**
-   Design (round 24): answer on RELEASE, so Shift+drag still starts a fresh selection in a mouse program. The
-   press leaves an EMPTY alacritty selection as the mark (it moves with output; find it by cloning it and
-   updating the clone to the buffer's last cell); no selection means no mark. That also fixes the anchor
-   drifting between the press and the first move (6). Two quick clicks on different cells are not a double
-   click. Other panes: resume the last drag, and drop it on a scroll or a fold.
+7. ~~Shift+click extends the selection~~ terminals round 28. **Left, take it next:** every other pane. Theirs is
+   made of screen cells (`gridsel::CellSel`), so resume the last drag (its word or line kind too: extending
+   back from a word's first letter loses the word), drop it on a scroll, a fold or new rows, keep an inbox
+   to its card, and don't toggle the fold the click lands on. S–M.
+   Also left (round 28): a plain click a mouse program took leaves crew's older mark, so a Shift+click
+   there runs from the last SHIFT+click; Option+drag up and to the right copies a block one column short at each
+   end (`sel_update` picks sides by reading order, a block needs them by column; pre-existing, seen in a
+   core test); a Shift+click that slips one cell is a Shift+drag and replaces the selection it meant to extend.
+   S each. The double-click tests (`shiftclick`, `selwiden`, `gridwidenapp`) need two clicks inside the real 400 ms:
+   a stalled CI machine would turn them red.
 8. ~~The test suite overwrites the user's clipboard~~ round 24 (`sysclip.rs`).
 9. `/copy out` and `/out` may say "nothing has run in this pane yet" while the pane has not scrolled:
    `Spans::has_output` compares `lines_seen`, which counts the whole screen and stands still until a line
@@ -158,10 +164,23 @@ has): no `✗` line, because the reply above it already gives the reason. Nothin
 Measured on the built broker with a stub: one write, then a 400. Rows: +1 (the receipt's lead row) on such a
 turn, 0 on any other.
 
+**Round 28 (ui 7): Shift+click extends the selection to the click, in a terminal.** Every terminal has it
+(xterm, Terminal.app, iTerm2, Ghostty, kitty); in crew a Shift+click was a plain click and cleared what was
+selected. Now a plain press leaves a MARK, an empty selection in the terminal core: it draws nothing, copies
+nothing, moves with output and goes with the text it is on. A Shift+click let go where it went down carries
+the selection (or, with none, the mark) to that cell and copies it; words stay whole after a double click,
+lines after a triple. Shift+drag still starts a fresh selection, so a program that has the mouse loses
+nothing. Two quick clicks on different cells are two clicks, no longer a double click. The mark also fixes
+the anchor drifting when output lands between a press and its first move. The review added: a program that
+asks to hear Shift itself (kitty flag 8) got it through the typing path, which clears the selection and snaps
+the view, so the gesture could never work there; a bare modifier is no longer typing. Other panes: queued. Measured
+through the press/release calls the events make, on a real pty pane. Rows on screen: none.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 28 | ui | @SHA@ | Shift+click extends the selection to the click, in a terminal (unreleased) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
 | 27 | smith | 95e744bf | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. CI went red on the first push: on Linux the broker writes its credential store into the e2e test's project mid-task and the receipt counted it; the test keeps the store in its own home now. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
 
 ## Pending release
@@ -175,6 +194,13 @@ house-voice draft for it.)
   how to put it back. `crew exec` had the same blind spot when the work went to a swarm: it printed the error as
   the answer and exited 0; it now exits 1. If a retry finishes the job, the receipt stays plain. Costs one row on a failed turn and
   nothing on any other.
+
+- Shift+click in a terminal now extends the selection to where you clicked, and copies it, as in xterm, iTerm2 and
+  Ghostty. It used to clear what you had selected. With nothing selected it runs from your last click, so a long
+  stretch is a click, a scroll and a Shift+click; after a double click it grows by whole words. Shift+drag still starts a new
+  selection, also in programs that take the mouse. Two quick clicks in different places no longer count as a
+  double click, and pressing Shift no longer drops the selection in programs that ask to hear every key.
+  Costs nothing.
 
 ## Archive
 

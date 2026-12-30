@@ -12,14 +12,9 @@ use crate::app::CrewApp;
 use winit::event::WindowEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-/// Whether a pressed key types (and so hides the pointer).
-pub(crate) fn types(key: &Key, mods: ModifiersState, synthetic: bool) -> bool {
-    let chord = if cfg!(target_os = "macos") {
-        mods.super_key()
-    } else {
-        mods.control_key()
-    };
-    let modifier = matches!(
+/// Whether `key` is a modifier alone: nothing is typed by it.
+pub(crate) fn is_modifier(key: &Key) -> bool {
+    matches!(
         key,
         Key::Named(
             NamedKey::Shift
@@ -32,8 +27,17 @@ pub(crate) fn types(key: &Key, mods: ModifiersState, synthetic: bool) -> bool {
                 | NamedKey::Fn
                 | NamedKey::CapsLock
         )
-    );
-    !synthetic && !chord && !modifier
+    )
+}
+
+/// Whether a pressed key types (and so hides the pointer).
+pub(crate) fn types(key: &Key, mods: ModifiersState, synthetic: bool) -> bool {
+    let chord = if cfg!(target_os = "macos") {
+        mods.super_key()
+    } else {
+        mods.control_key()
+    };
+    !synthetic && !chord && !is_modifier(key)
 }
 
 impl CrewApp {
