@@ -43,8 +43,8 @@ fn how_the_task_ended_is_logged_and_the_repair_pass_is_not_the_answer() {
     );
     let r = run.absorb(msg("agent smith", "check: make \u{2014} FAILED\nboom", ""));
     assert_eq!(r.log, ["check: make \u{2014} FAILED\nboom"]);
-    run.absorb(msg("fixer \u{2192} user", "[error] could not", ""));
-    run.absorb(msg("fixer \u{2192} user", "fixed it", ""));
+    let r = run.absorb(msg("fixer \u{2192} user", "\u{2717} could not", ""));
+    assert!(r.log.is_empty(), "not smith's: {r:?}");
     run.absorb(task(1, false));
     assert_eq!(run.answer.as_deref(), Some("wrote a.rs"));
     assert_eq!(run.exit_code(), EXIT_OK);

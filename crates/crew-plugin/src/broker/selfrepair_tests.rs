@@ -84,6 +84,17 @@ fn a_session_already_repairing_takes_no_pass_at_all() {
 }
 
 #[test]
+fn a_stopped_task_starts_no_pass() {
+    let session = Session::default();
+    session.cancel.store(true, Ordering::Relaxed);
+    let (said, mut emit) = capture();
+    let mut repair = |_: &str| panic!("a pass after a stop");
+    let o = failed();
+    take_one_pass(&session, &brief("false", &o, None), &mut repair, &mut emit).unwrap();
+    assert!(said.lock().unwrap().is_empty());
+}
+
+#[test]
 fn the_user_can_say_no_and_then_say_yes_again() {
     assert_eq!(asks("don't fix it yourself"), Some(false));
     assert_eq!(asks("Dont fix it yourself."), Some(false));

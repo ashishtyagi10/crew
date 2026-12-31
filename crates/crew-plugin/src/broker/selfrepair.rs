@@ -60,7 +60,8 @@ pub(crate) fn take_one_pass(
     repair: Repair<'_>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
-    if !autofix(session) || session.repairing.swap(true, Ordering::Relaxed) {
+    // Stopped, perhaps while the check ran: nothing starts by itself after that.
+    if session.cancelled() || !autofix(session) || session.repairing.swap(true, Ordering::Relaxed) {
         return Ok(());
     }
     emit(msg(

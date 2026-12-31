@@ -57,11 +57,14 @@ fn exec_with_no_prompt_is_a_usage_error() {
 fn edits(tag: &str, slow: std::time::Duration, args: &[&str]) -> (Option<i32>, String, String) {
     let d = scratch(tag);
     let home = scratch(&format!("{tag}-home"));
-    let git = Command::new("git")
-        .args(["init", "-q"])
-        .current_dir(&d)
-        .status();
-    assert!(git.unwrap().success());
+    // git knows nobody here and may not guess, as on a CI runner.
+    for args in [
+        &["init", "-q"][..],
+        &["config", "user.useConfigOnly", "true"],
+    ] {
+        let git = Command::new("git").args(args).current_dir(&d).status();
+        assert!(git.unwrap().success());
+    }
     std::fs::create_dir_all(d.join(".crew")).unwrap();
     std::fs::write(d.join(".crew/check"), "false\n").unwrap();
     let call = serde_json::json!({
@@ -133,5 +136,6 @@ fn a_timed_out_run_says_what_it_left_changed() {
         err.contains("task #1 stopped \u{b7} 1 file changed"),
         "{err}"
     );
+    assert!(!err.contains("check:"), "a stop starts nothing: {err}");
     assert!(err.trim_end().ends_with("timed out (--timeout)"), "{err}");
 }
