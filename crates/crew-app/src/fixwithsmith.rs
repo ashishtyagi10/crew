@@ -40,8 +40,8 @@ impl CrewApp {
             }
         };
         let span = span.clone();
-        // A command that printed nothing, and one whose lines are gone or were
-        // rewrapped under it: the screen's tail beats saying nothing.
+        // It printed nothing, or its lines are gone: the screen's tail beats
+        // saying nothing.
         let body = match t.span_text(&span) {
             Some(b) if !b.trim().is_empty() => b,
             _ => crate::dump::capture_scrollback(&mut t.pty, cols, rows),

@@ -129,15 +129,16 @@ fn a_full_screen_program_is_never_given_the_rows_above_it() {
     t.feed(b"\x1b[?1049h\x1b[3;1Hhello");
     assert_eq!(t.core.output_start(true), 1);
     let mut t = term(40, 10);
-    t.feed(b"one\r\ntwo\r\n$ vim\r\n\x1b[?1049h\x1b[1;1Hhello");
+    t.feed(lines(100, "old ").as_bytes());
+    t.feed(b"$ vim\r\n\x1b[?1049h\x1b[1;1Hhello");
     let from = t.core.output_start(true);
+    assert_eq!((from, t.core.unwritten_line()), (101, 101));
     t.feed(b"\x1b[?1049l$ ");
-    let to = t.core.output_end(from);
-    assert!(to <= from, "{from}..{to}");
+    assert_eq!(t.core.output_end(from), 101, "the history is not vim's");
     // A shell inside a full-screen program (tmux): its mark is on that screen.
     let mut t = term(40, 10);
     t.feed(format!("$ tmux\r\n\x1b[?1049h\x1b[3;1H$ make\r\n{C}").as_bytes());
-    assert_eq!(t.core.output_start(true), 10);
+    assert_eq!(t.core.output_start(true), 1);
 }
 
 /// The width changed while it ran: the text was rewrapped and the mark's line

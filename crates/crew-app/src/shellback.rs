@@ -47,7 +47,11 @@ impl TermPane {
     /// the new program's questions from the blocked check and auto-focus.
     /// One program handing the foreground to another keeps them.
     pub(crate) fn command_started(&mut self, name: String, ms: u64) {
-        let at = self.pty.output_start(self.cmd.is_none());
+        // A mark opens one command only. A shell that sends none can take over
+        // from one that did (`exec fish`), whose last `C` is never closed.
+        let marked = self.pty.output_start(self.cmd.is_none());
+        let taken = self.spans.recent().any(|s| s.from == marked);
+        let at = self.pty.output_start(self.cmd.is_none() && !taken);
         if self.cmd.is_none() {
             self.pty.status_acknowledge();
         }

@@ -17,12 +17,11 @@ fn past(m: &Placed) -> u64 {
 }
 
 impl TermCore {
-    /// The absolute line the cursor is on. On the alternate screen that is
-    /// the program's own cursor and the primary's lines are out of reach, so
-    /// it is the screen's bottom: past any line a program can have printed.
-    fn cursor_line(&self) -> u64 {
+    /// The absolute line the shell's cursor is on. While a full-screen
+    /// program is up, the one it was on when the program covered it.
+    pub(in crate::model) fn cursor_line(&self) -> u64 {
         match self.alt() {
-            true => self.lines_seen(),
+            true => self.wipes.shell_line,
             false => self.screen_line() + self.term.grid().cursor.point.line.0.max(0) as u64,
         }
     }

@@ -40,6 +40,29 @@ fn the_shell_back_clears_the_mouse_a_dead_program_left_on() {
     assert_eq!(crate::altscroll::wheel_bytes(&m, 3, (1, 1), 0), None);
 }
 
+/// `exec fish`: a shell that sends no marks took over one whose `C` nothing
+/// will ever close. That mark is the first command's, not everyone's after it.
+#[cfg(unix)]
+#[test]
+fn a_start_mark_is_one_commands_only() {
+    use crew_term::TermModel;
+    let mut app = crate::fixwithsmith::tests::bare_app();
+    let crate::pane::PaneContent::Terminal(t) = &mut app.panes[0].content else {
+        unreachable!()
+    };
+    t.pty.feed(b"$ exec fish\r\n\x1b]133;C\x07> ");
+    for (n, word) in ["one", "two", "three"].iter().enumerate() {
+        t.pty.feed(b"run\r\n");
+        t.command_started(format!("run{n}"), 0);
+        t.pty.feed(format!("{word}\r\n> ").as_bytes());
+        t.shell_back(1);
+    }
+    let from: Vec<usize> = t.spans.recent().map(|s| s.from).collect();
+    assert_eq!(from, [6, 4, 1]);
+    let last = t.spans.recent().next().unwrap().clone();
+    assert_eq!(t.span_text(&last).as_deref(), Some("three"));
+}
+
 /// A command started from the prompt drops the last program's `done`, so
 /// the new program's question reads as Waiting; one program handing the
 /// foreground to another keeps it. Both halves, on the same fixture.
