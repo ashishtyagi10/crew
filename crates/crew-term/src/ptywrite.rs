@@ -15,11 +15,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 
+use crate::{hostable, write_input, GridSize, PaneInput};
+
 /// The sending end of a pane's input queue. Clones share the queue, so
 /// keys, pastes and replies reach the program in the order they were sent.
-/// The count is the bytes sent but not yet taken by the program.
+/// The count is the bytes sent but not yet taken by the program. The flag:
+/// the program is hosted elsewhere, and what goes to it goes in frames.
 #[derive(Clone)]
-pub(super) struct Input(Sender<Vec<u8>>, Arc<AtomicUsize>);
+pub(super) struct Input(Sender<Vec<u8>>, Arc<AtomicUsize>, bool);
 
 /// Start the thread that owns the pty's writer.
 pub(super) fn start(mut writer: Box<dyn Write + Send>) -> Input {
@@ -35,7 +38,40 @@ pub(super) fn start(mut writer: Box<dyn Write + Send>) -> Input {
             }
         }
     });
-    Input(tx, backlog)
+    Input(tx, backlog, false)
+}
+
+/// The same for a hosted program: `writer` is its attach stream, and takes
+/// whole frames only (`crate::paneframe`).
+#[cfg(unix)]
+pub(super) fn start_framed(writer: Box<dyn Write + Send>) -> Input {
+    let Input(tx, backlog, _) = start(writer);
+    Input(tx, backlog, true)
+}
+
+impl Input {
+    pub(super) fn framed(&self) -> bool {
+        self.2
+    }
+
+    /// Ask the server for a new size, behind what was typed before it. A size
+    /// it would refuse is not asked for: it hangs up on a bad frame.
+    pub(super) fn resize(&self, size: GridSize) {
+        let mut frame = Vec::new();
+        if hostable(size) && write_input(&mut frame, &PaneInput::Resize(size)).is_ok() {
+            let _ = self.queue(frame);
+        }
+    }
+
+    fn queue(&self, bytes: Vec<u8>) -> std::io::Result<()> {
+        let n = bytes.len();
+        // Counted before the send, so the thread's decrement can't run first.
+        self.1.fetch_add(n, Ordering::Relaxed);
+        self.0.send(bytes).map_err(|_| {
+            self.1.fetch_sub(n, Ordering::Relaxed);
+            Error::new(ErrorKind::BrokenPipe, "the pane's program is gone")
+        })
+    }
 }
 
 impl super::PtyTerm {
@@ -50,18 +86,15 @@ impl super::PtyTerm {
 
 impl Write for Input {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        // Counted before the send, so the thread's decrement can't run first.
-        self.1.fetch_add(buf.len(), Ordering::Relaxed);
-        match self.0.send(buf.to_vec()) {
-            Ok(()) => Ok(buf.len()),
-            Err(_) => {
-                self.1.fetch_sub(buf.len(), Ordering::Relaxed);
-                Err(Error::new(
-                    ErrorKind::BrokenPipe,
-                    "the pane's program is gone",
-                ))
+        let bytes = match self.framed() {
+            false => buf.to_vec(),
+            true => {
+                let mut frames = Vec::with_capacity(buf.len() + 5);
+                write_input(&mut frames, &PaneInput::Keys(buf.to_vec()))?;
+                frames
             }
-        }
+        };
+        self.queue(bytes).map(|_| buf.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {

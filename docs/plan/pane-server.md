@@ -1,6 +1,6 @@
 # Panes that outlive the app: a pane server
 
-Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2 and 3 done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
+Status: planned 2026-12-06. Phase 0 spike done 2026-12-16 (results below, code on the unmerged branch `spike/pane-server`); **GO given 2026-12-16**: phase 1 under way, steps 1, 2, 3 and 4a done (steps below). The user decided open questions 1, 2 and 3 on 2026-12-06. Item 5 of the Rex
 comparison. It is the largest of the five. **It starts with a spike, and a
 go/no-go decision comes before phase 1.** It needs:
 
@@ -341,11 +341,46 @@ One branch each, merged untagged.
        applies.
      - A pane whose program ended stays listed until it is closed, and
        `crew daemon status` does not count hosted panes yet.
-4. **`PtyTerm::remote()` in the GUI.** Bytes come from and go to the
-   attach stream. The GUI core's replies are discarded, and side-channels
-   come from server frames. This is behind `pane_server`, off by default.
-   A size below 2 columns or above 4096 is refused. The app no longer asks
-   for fewer than 2 (`GridSize::floored`, improve-loop round 25).
+4. **`PtyTerm::remote()` in the GUI.** Split 2026-12-31:
+   - **4a. The terminal. DONE 2026-12-31 (improve-loop round 53, unreleased;
+     macOS and Linux).** crew-term `ptyremote.rs`: `PtyTerm::remote(from,
+     stream, size, pid)` is a `PtyTerm` like any other, fed by an attach
+     stream (`ptystep.rs`, one `PaneEvent` at a time; a local pane's reader
+     queues the same events). Its core's answers to queries are dropped, since
+     the server's core gave them. Keys, focus reports and resizes leave through
+     the one input queue as whole frames. The core changes size at `Resized`,
+     not at the call. A `Snapshot` is `TermCore::restart`: a fresh core that
+     keeps the app's scrollback, cell size and run watch, and numbers its lines
+     after all the old ones, so a line number the app still holds names a line
+     that is gone. Dropping it detaches; what was typed last still arrives.
+     `exited()` is true when the program ends and when the server goes.
+     Measured (arm64, release): attaching to 10,000 coloured lines 26 ms, a key
+     there and back 49 us at the median, 143 us at p99.
+   - **4b. What the wire does not say yet.** Client to server: the cell size in
+     pixels (the server answers `CSI 14/16 t` for an 8x16 cell and reserves a
+     picture's rows by it, so the two cores part at the first picture), the
+     theme (OSC 10/11 and 2031 are answered from the daemon's own) and the
+     scrollback length. Server to client: the foreground process group and
+     "a password is being read" (`foreground_pid` and `reads_password` say
+     "none" and "no" for a hosted pane, so titles, the close guard and secure
+     keyboard entry do not work there), and the exit status (a run without a
+     wrapper ends with no code). A snapshot carries no OSC 7 folder, OSC 7501
+     status, prompt marks or pictures, so a first attach and a catch-up lose
+     them (an ssh pane its host, a run whose `D` was in the missed bytes its
+     code). Resume records stay with the server,
+     which holds the token.
+   - **4c. The app uses it**, behind `pane_server`, off by default: open, attach
+     and close through the daemon. `panefit` takes the rewrap map right after
+     `resize`; for a hosted pane it exists only once `Resized` has been read, so
+     asking at once gets nothing, or an earlier resize's map: take it, and move
+     the unread count, after `try_read`.
+     After a second `Snapshot` the command spans, find and the unread count
+     hold numbers of lines that are gone, and the unread count would jump by the
+     whole snapshot. `exited()` closes a pane: a server
+     that went away should say so. Closing a pane must be a `HostClose`, since
+     dropping it now only detaches.
+   A size below 2 columns or above 4096 is refused by the server and never
+   sent. The app no longer asks for fewer than 2 (`GridSize::floored`, round 25).
 5. **Autostart and the live check.** The GUI starts `crewd` when nothing
    answers. The `verify` skill quits and relaunches crew, and the shell's
    `$$` and its screen are unchanged.
@@ -380,7 +415,7 @@ One branch each, merged untagged.
 
 ### Wire protocol
 
-**Changed 2026-12-28 (step 3b-i, for the user to confirm before step 4):** one
+**Changed 2026-12-28 (step 3b-i; the user confirmed it 2026-12-31):** one
 stream per PANE, frames `[kind u8][length u32][payload]` with no uid. The text
 below is the first design, one stream per GUI; its hello, backpressure and size
 owner still stand.
