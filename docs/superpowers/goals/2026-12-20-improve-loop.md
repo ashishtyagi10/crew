@@ -181,6 +181,7 @@ make, on built frames. Rows on screen: none.
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 32 | ui | dc04506e | Shift+click extends the selection in the panes made of screen cells (unreleased) | through the calls the events make, on built frames of an agent transcript: click `beta`, Shift+click the end of `gamma` → a plain click, nothing selected → `beta gamma` lit and copied; after a double click whole words either way, after a triple lines. Driven on a transcript and an inbox only; Far, the viewer, usage and dash take the same path, not driven. The clicked fold stays shut, a plan's `run` still answers, a view scrolled back stays put when Shift goes down. Text that moved under the first click (reply, fold, scroll) → a plain click. A triple click in an inbox mail copied the list's row (`about t`) → the mail's line. 10 new tests, 18 mutants red (five survived the first tests, which were tightened). A Sonnet review found the plan button losing its press and a fold toggling when the text moved before the release: both fixed. A press costs one build of the pane's cells: 14 ms on 1500 replies in a DEBUG build, whose frame is 44. GUI not driven live (denied); nothing new drawn. Gate 9985 passed / 0 failed, 0 warnings |
 
 ## Pending release
 
