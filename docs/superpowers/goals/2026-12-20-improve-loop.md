@@ -126,7 +126,8 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    Left (round 32): a document being edited places its caret and drops the selection on a Shift+click (`viewedit.rs`,
    `docwin/event.rs`: keep the anchor, move the caret); a finished selection stays lit on its CELLS when a reply, a fold or
    a keyboard scroll moves the text (older; `gridmark::Witness` can tell, and what is lit is still what is copied);
-   identical rows one after another can fool the witness. S each.
+   identical rows one after another can fool the witness; Ctrl+C clears the selection and leaves the mark, so the next
+   Shift+click still runs from the old click; a plain press builds the pane's cells once more (a chat's build ticks its readouts). S each.
    Also left (round 28): a plain click a mouse program took leaves crew's older mark, so a Shift+click
    there runs from the last SHIFT+click; Option+drag up and to the right copies a block one column short at each
    end (`sel_update` picks sides by reading order, a block needs them by column; pre-existing, seen in a
@@ -186,11 +187,11 @@ make, on built frames. Rows on screen: none.
 (Rounds since v0.30.50. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
 
-- Shift+click now extends the selection in every pane, not only in a terminal: an agent's transcript, Far, the
-  inbox, the viewer. It used to clear what you had selected there. It runs from your last click, or carries on a
+- Shift+click now extends the selection in the panes that are not terminals too: an agent's transcript, Far, the
+  inbox, a document you are reading (not one you are editing). It used to clear what you had selected there. It runs from your last click, or carries on a
   drag, and after a double click it grows by whole words, either way. The click that extends does not open the
   fold it lands on, and a plan's buttons still answer. If a new reply, a fold or a scroll has moved the text you started
-  from, it counts as a plain click and never selects from the wrong place. Also fixed: a triple click in an open mail
+  from, it counts as a plain click. Also fixed: a triple click in an open mail
   copied the row of the list beside it; it takes the mail's line. Costs nothing.
 
 ## Archive

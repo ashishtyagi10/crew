@@ -738,7 +738,7 @@ when nothing is selected, by whole words after a double click, by lines after a
 triple. In a terminal, typing, a new width, or the program clearing that text forgets
 where it began; a click the program took for itself is not one crew extends from.
 In any other pane (an agent's transcript, Far, the inbox) it holds while that text
-stays where it was on screen: a scroll, a new reply above or a fold forgets it. A
+stays where it was on screen: a scroll, a new reply or a fold that moves it forgets it. A
 click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
 pane acts on (a button, a list row, a document being edited) does what it always does.
 Shift+**drag** starts a new selection.

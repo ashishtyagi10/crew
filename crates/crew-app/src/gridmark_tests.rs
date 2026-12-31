@@ -66,6 +66,19 @@ pub(super) fn point(app: &mut CrewApp, word: &str, nth: usize) {
 /// A left press where the pointer is, as `events.rs` makes it.
 pub(super) fn press(app: &mut CrewApp, mods: ModifiersState) {
     app.mods = mods.into();
+    // Shift goes down first, and the pane with the keys hears it.
+    let grid = app.panes[0].grid;
+    let shift = winit::keyboard::Key::Named(winit::keyboard::NamedKey::Shift);
+    match &mut app.panes[0].content {
+        PaneContent::Chat(c) if mods == SHIFT => {
+            c.on_typed(
+                crate::chatkeys::chat_key(&shift, true, true, false),
+                ".".as_ref(),
+            );
+        }
+        PaneContent::Inbox(p) if mods == SHIFT => drop(p.press(&shift, grid.cols, grid.rows)),
+        _ => {}
+    }
     if app.inbox_click_at_cursor() {
         return;
     }

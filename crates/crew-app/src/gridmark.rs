@@ -158,3 +158,7 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "gridmarkstale_tests.rs"]
 mod stale_tests;
+
+#[cfg(all(test, unix))]
+#[path = "gridmarkinbox_tests.rs"]
+mod inbox_tests;
