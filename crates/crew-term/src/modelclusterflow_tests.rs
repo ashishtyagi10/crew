@@ -72,6 +72,7 @@ fn the_end_of_a_row_survives_a_snapshot() {
     for s in [
         "ab漢",
         "ab⚠\u{fe0f}",
+        "\x1b[4hab⚠\u{fe0f}",
         "ab👍🏽",
         "\x1b[?7labc⚠\u{fe0f}",
         "\x1b[?7labc☝🏽",
