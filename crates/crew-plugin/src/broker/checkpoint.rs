@@ -71,6 +71,11 @@ pub(super) fn worktree_tree(dir: &Path) -> Result<String, String> {
 /// cleanup rather than quietly filling a user's repo with refs.
 const KEEP: usize = 25;
 
+/// Who a snapshot is by: crew, not the user. git refuses to write a commit when it cannot tell who
+/// is asking, as on a CI runner that never set `user.email`, and there a task then had no undo, no
+/// receipt and no check.
+const BY_CREW: [&str; 4] = ["-c", "user.name=crew", "-c", "user.email=crew@localhost"];
+
 /// Snapshot `dir`'s working tree and pin it under `refs/crew/`. Returns the
 /// short commit id.
 pub(crate) fn snapshot(dir: &Path, label: &str) -> Result<String, String> {
@@ -78,14 +83,12 @@ pub(crate) fn snapshot(dir: &Path, label: &str) -> Result<String, String> {
     let result = (|| {
         let subject = format!("{SUBJECT_PREFIX}{label}");
         // HEAD is the parent when it exists (unborn branches snapshot fine).
-        let sha = match git(dir, &["rev-parse", "--verify", "HEAD"], None) {
-            Ok(head) => git(
-                dir,
-                &["commit-tree", &tree, "-p", &head, "-m", &subject],
-                None,
-            )?,
-            Err(_) => git(dir, &["commit-tree", &tree, "-m", &subject], None)?,
-        };
+        let mut args = [&BY_CREW[..], &["commit-tree", &tree, "-m", &subject]].concat();
+        let head = git(dir, &["rev-parse", "--verify", "HEAD"], None);
+        if let Ok(head) = &head {
+            args.extend(["-p", head]);
+        }
+        let sha = git(dir, &args, None)?;
         let short = &sha[..sha.len().min(12)];
         // The ref NAME carries the order. Git commit timestamps have only
         // second resolution, and checkpoints are automatic now, so two can

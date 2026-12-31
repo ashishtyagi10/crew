@@ -54,6 +54,16 @@ fn snapshot_lists_with_label_and_restores_edits() {
 }
 
 #[test]
+fn a_snapshot_is_crews_own_commit_on_top_of_head() {
+    let dir = temp_repo("by-crew");
+    let sha = snapshot(&dir, "x").unwrap();
+    let head = git(&dir, &["rev-parse", "HEAD"], None).unwrap();
+    let said = git(&dir, &["log", "-1", "--format=%P %an %cn", &sha], None);
+    assert_eq!(said.unwrap(), format!("{head} crew crew"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn snapshot_captures_untracked_files_and_restore_brings_them_back() {
     let dir = temp_repo("untracked");
     std::fs::write(dir.join("b.txt"), "new file").unwrap();

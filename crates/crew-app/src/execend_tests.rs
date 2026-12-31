@@ -1,0 +1,51 @@
+//! What smith says when the task ends, as `crew exec` hears it.
+use super::tests::{msg, task};
+use super::*;
+
+#[test]
+fn a_failed_or_stopped_task_fails_the_run_even_with_an_answer() {
+    for end in [
+        "\u{2717} task #1: provider timed out",
+        "\u{2717} task #1 stopped \u{2014} no file changed",
+        "task #1 failed \u{b7} edited 2 files (+3 \u{2212}1): a.rs, b.rs",
+        "task #12 stopped \u{b7} edited 1 file: a.rs",
+    ] {
+        let mut run = Run::new(false);
+        run.absorb(task(1, true));
+        run.absorb(msg("leaf-0", "half an answer", "task:1"));
+        // No tag, as the broker sends these (`exec_e2e` holds it to that).
+        run.absorb(msg("agent smith", end, ""));
+        run.absorb(task(1, false));
+        assert_eq!(run.exit_code(), EXIT_FAILED, "{end}");
+    }
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    run.absorb(msg("agent smith", "task #1: edited 1 file: a.rs", ""));
+    run.absorb(msg("merge", "done", "task:1"));
+    assert_eq!(run.exit_code(), EXIT_OK, "a clean receipt is not a failure");
+}
+
+/// Smith's bare notes count while the task runs, whoever else speaks untagged does not: the
+/// repair pass's reply comes that way, after the answer.
+#[test]
+fn how_the_task_ended_is_logged_and_the_repair_pass_is_not_the_answer() {
+    let mut run = Run::new(false);
+    let early = run.absorb(msg("agent smith", "\u{2717} from no task", ""));
+    assert!(early.log.is_empty(), "before the start: {early:?}");
+    run.absorb(task(1, true));
+    run.absorb(msg("smith \u{2192} user", "wrote a.rs", "task:1"));
+    let receipt = "task #1: 1 file changed (+1 \u{2212}0): + a.rs\n```diff\n+a\n```";
+    let r = run.absorb(msg("agent smith", receipt, ""));
+    assert_eq!(
+        r.log,
+        ["task #1: 1 file changed (+1 \u{2212}0): + a.rs"],
+        "the files, without the patch"
+    );
+    let r = run.absorb(msg("agent smith", "check: make \u{2014} FAILED\nboom", ""));
+    assert_eq!(r.log, ["check: make \u{2014} FAILED\nboom"]);
+    let r = run.absorb(msg("fixer \u{2192} user", "\u{2717} could not", ""));
+    assert!(r.log.is_empty(), "not smith's: {r:?}");
+    run.absorb(task(1, false));
+    assert_eq!(run.answer.as_deref(), Some("wrote a.rs"));
+    assert_eq!(run.exit_code(), EXIT_OK);
+}

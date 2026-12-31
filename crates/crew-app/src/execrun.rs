@@ -6,7 +6,7 @@ use crew_hive::childproc::no_console_window;
 use crew_plugin::{PluginCommand, PluginEvent};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 /// Run `opts`; the exit code. stdout gets the answer only.
@@ -63,11 +63,8 @@ pub(crate) fn run(opts: &Opts) -> i32 {
     let deadline = opts.timeout.map(|t| Instant::now() + t);
     // A closed channel means the broker's output ended before the task did.
     while !state.done {
-        let left = deadline.map(|d| d.saturating_duration_since(Instant::now()));
-        let ev = match left {
-            Some(l) => rx
-                .recv_timeout(l)
-                .map_err(|e| e == mpsc::RecvTimeoutError::Timeout),
+        let ev = match deadline {
+            Some(d) => next(&rx, d).map_err(|e| e == RecvTimeoutError::Timeout),
             None => rx.recv().map_err(|_| false),
         };
         let ev = match ev {
@@ -85,7 +82,13 @@ pub(crate) fn run(opts: &Opts) -> i32 {
                     let _ = send(&stop);
                 }
                 drop(stdin);
-                reap(&mut child);
+                let grace = Instant::now() + GRACE;
+                // What the stopped task leaves changed is said on its way out.
+                while let (true, false, Ok(ev)) = (timed_out, state.done, next(&rx, grace)) {
+                    let r = state.absorb(ev);
+                    r.log.iter().for_each(|l| eprintln!("{l}"));
+                }
+                reap(&mut child, grace);
                 return fail(match timed_out {
                     true => "timed out (--timeout)".into(),
                     false => "the broker exited before the task finished".into(),
@@ -99,7 +102,7 @@ pub(crate) fn run(opts: &Opts) -> i32 {
         }
     }
     drop(stdin); // EOF: the broker finishes up and exits
-    reap(&mut child);
+    reap(&mut child, Instant::now() + GRACE);
     if let Some(a) = &state.answer {
         let _ = writeln!(std::io::stdout(), "{a}");
     }
@@ -109,10 +112,17 @@ pub(crate) fn run(opts: &Opts) -> i32 {
     state.exit_code()
 }
 
-/// Wait for the broker to exit; after a grace period kill it, so a script never hangs on it.
-fn reap(child: &mut Child) {
-    let t = Instant::now();
-    while t.elapsed() < Duration::from_secs(10) {
+/// How long a broker told to end may take before it is killed.
+const GRACE: Duration = Duration::from_secs(10);
+
+/// The next event before `until`.
+fn next(rx: &mpsc::Receiver<PluginEvent>, until: Instant) -> Result<PluginEvent, RecvTimeoutError> {
+    rx.recv_timeout(until.saturating_duration_since(Instant::now()))
+}
+
+/// Wait for the broker to exit; at `until` kill it, so a script never hangs on it.
+fn reap(child: &mut Child, until: Instant) {
+    while Instant::now() < until {
         if matches!(child.try_wait(), Ok(Some(_))) {
             return;
         }

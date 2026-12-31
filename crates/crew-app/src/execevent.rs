@@ -62,12 +62,6 @@ impl Run {
                 sender, text, meta, ..
             } if meta.starts_with("task:") => {
                 if sender == "agent smith" {
-                    // The broker says a task failed or was stopped ONLY in smith's words — a
-                    // `✗` line, or the changed-files card headed "task #N failed|stopped ·" —
-                    // never as an `Error` event; missing it exits 0 on a partial answer.
-                    if ended_badly(&text) {
-                        self.errors.push(first_line(&text).to_string());
-                    }
                     r.log.push(text); // routing / plan notes: progress, not the answer
                 } else if crew_plugin::metatag::has(&meta, crew_plugin::metatag::SUB) {
                     // One sub-agent's card, "not the answer to the user" (metatag::SUB).
@@ -85,6 +79,20 @@ impl Run {
                         self.answer = Some(text);
                     }
                 }
+            }
+            // How the task ended: the broker says it in smith's bare words, with no task tag — the
+            // changed-files receipt, the check's verdict, a `✗` line, a hook's refusal. This broker
+            // runs one task, so what smith says between its start and its end is about it. The banner
+            // comes before the start, and the repair pass's own reply is not smith's: neither is ours.
+            PluginEvent::Message {
+                sender, text, meta, ..
+            } if meta.is_empty() && sender == "agent smith" && self.task.is_some() => {
+                // A failure or a stop is said ONLY here, never as an `Error` event; missing it
+                // exits 0 on a partial answer.
+                if ended_badly(&text) {
+                    self.errors.push(first_line(&text).to_string());
+                }
+                r.log.extend(crew_plugin::log_note(&text));
             }
             PluginEvent::Hive {
                 event: crew_hive::HiveEvent::ToolCall { label, args, .. },
@@ -158,3 +166,7 @@ fn clip(s: &str, max: usize) -> String {
 #[cfg(test)]
 #[path = "execevent_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "execend_tests.rs"]
+mod end_tests;
