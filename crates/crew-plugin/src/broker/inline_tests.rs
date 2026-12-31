@@ -2,8 +2,11 @@ use std::sync::{Arc, Mutex};
 
 use super::*;
 
-/// What `line` is answered with at once, sent as `seq`; `None` when it is a task's.
+/// What `line` is answered with at once, sent as `seq`; `None` when it is a task's. With the
+/// tests' own environment, and in turn with those of `steer`: `/stop` empties its one inbox.
 fn sent(line: &str, seq: u64) -> Option<Vec<PluginEvent>> {
+    let _env = crate::broker::testenv::mock("unused");
+    let _turn = crate::broker::steer::tests::turn();
     let got: Arc<Mutex<Vec<PluginEvent>>> = Arc::default();
     let sink = Arc::clone(&got);
     let emit: Emit = Arc::new(move |ev| {

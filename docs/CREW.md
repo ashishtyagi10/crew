@@ -234,7 +234,7 @@ seconds (exit 1), so a cron job never hangs on a stuck provider; there is no lim
 The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 
 A prompt that needs no agent is answered at once: a command (`crew exec /diff`, `/doctor`,
-`/help`) prints its words on stdout, and `#always use pnpm` keeps the note. A command crew does
+`/help`) prints its words on stdout (not `/model <name>`, which may sign in: use the pane), and `#always use pnpm` keeps the note. A command crew does
 not have, or one that did nothing (`/diff` outside a git repository), exits 1 with the reason on
 stderr. A prompt that starts with `!` is a shell command, which asks nobody, so without `--yes` it is refused
 (exit 3): the prompt may come from a file. A markdown prompt that starts with `# Title` is a task; only a single `#` line is a note.

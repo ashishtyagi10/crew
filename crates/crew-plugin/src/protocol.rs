@@ -312,7 +312,8 @@ pub enum PluginEvent {
     },
     /// The [`PluginCommand::Send`] numbered `seq` is over and started no task: a command, a
     /// `#note`, `!cmd`. No [`PluginEvent::Task`] would ever say so, and `crew exec` waited for
-    /// one. `text` is all that was said, which the messages before this carried for the pane;
+    /// one. `text` is all that was said, which the messages before this carried for the pane (for
+    /// `!cmd` the output alone, not its card);
     /// `ok` false when nothing was done (no such command) or what ran failed.
     Answered {
         seq: u64,

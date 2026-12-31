@@ -1,5 +1,5 @@
 //! `/diff` — codex-style working-tree diff. Read-only and bounded, so it runs
-//! inline as a quick construct (see `commands::handle`).
+//! inline as a quick construct (see `inline`).
 //!
 //! It asks the same question the end-of-task note answers ("what is different
 //! now?") and must therefore answer it the same way, or the note points at a
