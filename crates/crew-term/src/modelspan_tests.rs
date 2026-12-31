@@ -141,16 +141,18 @@ fn a_full_screen_program_is_never_given_the_rows_above_it() {
     assert_eq!(t.core.output_start(true), 1);
 }
 
-/// The width changed while it ran: the text was rewrapped and the mark's line
-/// is another line now. The cursor is asked instead.
+/// The width changed while it ran: the text was rewrapped, and the mark went
+/// with its line.
 #[test]
-fn a_mark_from_another_width_is_not_used() {
+fn a_mark_from_another_width_is_where_its_line_went() {
     let mut t = term(40, 10);
     t.feed("x".repeat(60).as_bytes());
     t.feed(b"\r\n");
     entered(&mut t, "make");
+    let was = t.core.output_start(true);
+    t.feed(b"building\r\n");
     t.resize(GridSize { cols: 80, rows: 10 });
-    assert_eq!(t.core.output_start(true), 2);
+    assert_eq!((was, t.core.output_start(true)), (3, 2));
 }
 
 /// A synchronized update held the cursor back when the mark came.

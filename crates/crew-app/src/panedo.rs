@@ -150,7 +150,7 @@ fn no_output(e: &OutputErr) -> String {
     match e {
         OutputErr::NoMarks => "no finished command: the shell has no crew integration".into(),
         OutputErr::AltScreen => "a full-screen program is up, so the buffer is not a log".into(),
-        OutputErr::Resized => "the pane was resized since, and its lines were rewrapped".into(),
+        OutputErr::Resized => "the pane got smaller since, and its lines were cut off".into(),
         OutputErr::Unsure => "a screen update hid where the output ended".into(),
         OutputErr::Gone(c) => format!("`{c}`'s output is gone from the scrollback"),
         OutputErr::Nothing(c) => format!("`{c}` printed nothing"),

@@ -107,6 +107,8 @@ pub(crate) struct TermCore {
     history_cap: usize,
     /// Where each OSC 133 mark landed (`markpos`).
     marks: crate::markpos::Marks,
+    /// Where lines went in the last change of width, until the app takes it.
+    rewrap: Option<crate::rewrap::Rewrap>,
     /// Whether a focused pane draws its cursor this frame: false only in the
     /// dark half of a blink, which the app times (see `cursorblink`).
     cursor_lit: bool,
@@ -146,6 +148,7 @@ impl TermCore {
             history_cap,
             cursor_lit: true,
             marks: Default::default(),
+            rewrap: None,
         };
         core.publish_size();
         core
@@ -311,6 +314,8 @@ mod modellast;
 mod modelmodes;
 #[path = "modelprompt.rs"]
 mod modelprompt;
+#[path = "modelrewrap.rs"]
+mod modelrewrap;
 #[path = "modelrows.rs"]
 mod modelrows;
 #[path = "modeltext.rs"]

@@ -58,7 +58,7 @@ fn refusal(why: OutputErr) -> String {
             "copy: a full-screen program is up or ran there {dash} its screen is not output"
         ),
         OutputErr::Resized => format!(
-            "copy: the pane was resized since {dash} its lines were rewrapped, nothing copied"
+            "copy: the pane got smaller since {dash} its lines were cut off, nothing copied"
         ),
         OutputErr::Unsure => {
             format!("copy: a screen update held back where it ended {dash} nothing copied")

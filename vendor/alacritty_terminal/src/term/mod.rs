@@ -3351,6 +3351,11 @@ impl<T> Term<T> {
         &self.inactive_grid
     }
 
+    /// The same, to change: a resize may need more history room there than the config gives it.
+    pub fn inactive_grid_mut(&mut self) -> &mut Grid<Cell> {
+        &mut self.inactive_grid
+    }
+
     /// The scroll region (DECSTBM), top inclusive, bottom exclusive.
     pub fn scroll_region(&self) -> &Range<Line> {
         &self.scroll_region

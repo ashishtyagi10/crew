@@ -28,7 +28,13 @@ pub fn relayout_one(pane: &mut Pane, rect: Rect, cell_w: f32, cell_h: f32) {
             // A new size is not news: rows gained or rewrapped are no output, neither
             // unread nor a sign that the program is at work.
             let (shell, seen) = (t.pty.shell_lines(), t.pty.lines_seen());
+            // What the program dropped so far is said in the old line numbers.
+            t.images.sync(t.pty.take_image_wipes(), t.pty.take_images());
             t.pty.resize(new_grid);
+            if let Some(map) = t.pty.take_rewrap() {
+                t.spans.rewrapped(&map);
+                t.images.rewrapped(&map);
+            }
             t.read_at = crate::unread::resized(t.read_at, shell, t.pty.shell_lines());
             t.tail.gist.resized(seen, t.pty.lines_seen());
             // The grid reflowed: an open find bar's coordinates went with it.
@@ -122,3 +128,7 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "panefittall_tests.rs"]
 mod tall_tests;
+
+#[cfg(all(test, unix))]
+#[path = "panefitwide_tests.rs"]
+mod wide_tests;
