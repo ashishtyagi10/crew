@@ -113,8 +113,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 1. ~~Hide the mouse pointer while typing~~ round 3 (Ghostty, kitty, iTerm2, Terminal.app). S.
    Off switch not built (config-only knob, if anyone asks).
 2. ~~Drag after a double/triple click extends by word/line~~ terminals round 4, every other pane
-   round 7. Left: a triple click in an inbox anchors at the row's first glyph, which can pick the
-   wrong card for `keeps()` if two cards share a row (pre-existing; unchecked). S.
+   round 7. The inbox triple click that took the wrong card: round 32.
 3. ~~Secure-input badge on the pane (Ghostty)~~ round 11 (a word, `secure`). Off switch not built (if anyone asks). S.
 4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
 5. ~~Per-pane font zoom~~ already shipped for terminals (`/font pane <n>`, `panefont.rs`; found round 20). Left: other pane kinds, and it is not kept across a restart. M.
@@ -123,10 +122,11 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
-7. ~~Shift+click extends the selection~~ terminals round 28. **Left, take it next:** every other pane. Theirs is
-   made of screen cells (`gridsel::CellSel`), so resume the last drag (its word or line kind too: extending
-   back from a word's first letter loses the word), drop it on a scroll, a fold or new rows, keep an inbox
-   to its card, and don't toggle the fold the click lands on. S–M.
+7. ~~Shift+click extends the selection~~ terminals round 28, every pane made of screen cells round 32.
+   Left (round 32): a document being edited places its caret and drops the selection on a Shift+click (`viewedit.rs`,
+   `docwin/event.rs`: keep the anchor, move the caret); a finished selection stays lit on its CELLS when a reply, a fold or
+   a keyboard scroll moves the text (older; `gridmark::Witness` can tell, and what is lit is still what is copied);
+   identical rows one after another can fool the witness. S each.
    Also left (round 28): a plain click a mouse program took leaves crew's older mark, so a Shift+click
    there runs from the last SHIFT+click; Option+drag up and to the right copies a block one column short at each
    end (`sel_update` picks sides by reading order, a block needs them by column; pre-existing, seen in a
@@ -185,6 +185,13 @@ make, on built frames. Rows on screen: none.
 
 (Rounds since v0.30.50. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- Shift+click now extends the selection in every pane, not only in a terminal: an agent's transcript, Far, the
+  inbox, the viewer. It used to clear what you had selected there. It runs from your last click, or carries on a
+  drag, and after a double click it grows by whole words, either way. The click that extends does not open the
+  fold it lands on, and a plan's buttons still answer. If a new reply, a fold or a scroll has moved the text you started
+  from, it counts as a plain click and never selects from the wrong place. Also fixed: a triple click in an open mail
+  copied the row of the list beside it; it takes the mail's line. Costs nothing.
 
 ## Archive
 

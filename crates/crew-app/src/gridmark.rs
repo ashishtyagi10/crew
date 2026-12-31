@@ -116,9 +116,8 @@ impl CrewApp {
     }
 
     /// Carry the selection from the mark to `at` of pane `i`. The text may
-    /// have moved since the press asked, so it is asked again. False when
-    /// that selects nothing.
-    pub(crate) fn grid_extend(&mut self, i: usize, at: (u16, u16)) -> bool {
+    /// have moved since the press asked, so it is asked again.
+    pub(crate) fn grid_extend(&mut self, i: usize, at: (u16, u16)) {
         self.cell_sel = match (&self.grid_mark, self.panes.get(i)) {
             (Some(m), Some(p)) if self.grid_mark_holds(i, at) => {
                 let cells = crate::gridsel::own_cells(p, m.origin);
@@ -126,7 +125,6 @@ impl CrewApp {
             }
             _ => None,
         };
-        self.pane_selection_text(i).is_some()
     }
 
     /// A drag's selection, carried to `at`. False when there is none to

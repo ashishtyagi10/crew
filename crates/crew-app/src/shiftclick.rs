@@ -5,7 +5,6 @@
 //! selection, `PtyTerm::sel_start`), so output moves it with the text it is on
 //! and a cleared line takes it along; every other pane is made of screen
 //! cells, and its mark ([`crate::gridmark`]) lapses when their text moves.
-//! Either way a Shift+click never starts from a cell whose text has gone.
 //!
 //! Answered on RELEASE. Where a program has the mouse, Shift+drag is the only
 //! way to start a selection, so a Shift press that moves still starts one;
@@ -23,7 +22,7 @@ impl CrewApp {
     pub(crate) fn mark_press(&mut self, i: usize, (col, row): (u16, u16), block: bool) -> bool {
         let shift = self.mods.state().shift_key();
         let Some(PaneContent::Terminal(t)) = self.panes.get_mut(i).map(|p| &mut p.content) else {
-            if shift && self.grid_mark_holds(i, (col, row)) {
+            if shift && !self.plan_armed(i) && self.grid_mark_holds(i, (col, row)) {
                 return true;
             }
             self.grid_mark_at(i, (col, row), Grain::Cell);
@@ -46,11 +45,8 @@ impl CrewApp {
                     return false;
                 }
             }
-            Some(_) => {
-                if !self.grid_extend(drag.pane, (col, row)) {
-                    return false;
-                }
-            }
+            // Extending to nothing (its text just moved) is still no plain click.
+            Some(_) => self.grid_extend(drag.pane, (col, row)),
             None => return false,
         }
         if let Some(text) = self.pane_selection_text(drag.pane) {

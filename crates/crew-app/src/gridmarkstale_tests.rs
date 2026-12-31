@@ -39,7 +39,7 @@ fn a_mark_is_good_while_its_row_and_one_neighbour_are() {
         &["", "one", "", "", "two"],
         2
     ));
-    let blank: Row = Witness::of(&cells(&then), 1).here;
+    let blank: Row = Witness::of(&cells(&["one", "  ", "two"]), 1).here;
     assert!(blank.is_empty(), "spaces are not text");
 }
 
@@ -96,6 +96,17 @@ fn a_mark_in_one_pane_is_not_extended_from_another() {
     assert_eq!(copied(), "untouched");
     click(&mut app, "north", 0, SHIFT);
     assert_eq!(copied(), "north south");
+    // Nor from one that shows the very same text in the same place.
+    let same = app.panes[1].grid;
+    app.panes[0].grid = same;
+    if let PaneContent::Chat(c) = &mut app.panes[0].content {
+        c.messages.clear();
+        c.push_capped(msg("coder", "north south"));
+    }
+    let origin = (4, 4);
+    app.grid_mark_at(1, origin, super::Grain::Cell);
+    assert!(app.grid_mark_holds(1, origin));
+    assert!(!app.grid_mark_holds(0, origin), "another pane's mark");
     // A terminal keeps its own mark, and clears what was lit elsewhere.
     click(&mut app, "shellword", 2, SHIFT);
     assert!(app.cell_sel.is_none());
@@ -124,4 +135,64 @@ fn an_inbox_keeps_to_the_card_the_first_click_was_in() {
     click(&mut app, "Second", 2, SHIFT);
     assert!(copied().ends_with("Second line."), "{:?}", copied());
     assert!(!copied().contains('\u{2502}'), "{:?}", copied());
+    // Held down after the third click, the drag keeps to the card as well.
+    app.last_click = None;
+    crate::sysclip::put("untouched".into());
+    for n in 0..3 {
+        point(&mut app, "First", 2);
+        press(&mut app, PLAIN);
+        if n < 2 {
+            release(&mut app);
+        }
+    }
+    point(&mut app, "Second", 2);
+    app.selection_drag();
+    release(&mut app);
+    assert_eq!(copied().trim(), "First line.\n\n Second line.");
+    // A press in the card beside it is not one to extend to.
+    click(&mut app, "First", 0, PLAIN);
+    let PaneContent::Inbox(p) = &app.panes[0].content else {
+        unreachable!()
+    };
+    let grid = app.panes[0].grid;
+    let cards = p.cards(grid.cols, grid.rows);
+    let (list, mail) = (cards.list.unwrap(), cards.mail.unwrap());
+    let at = |b: crate::inbox::cards::Rect| (b.col + 3, b.row + 2);
+    assert!(app.grid_mark_holds(0, at(mail)));
+    assert!(!app.grid_mark_holds(0, at(list)));
+}
+
+#[test]
+fn what_is_lit_stays_lit_until_the_shift_click_is_let_go() {
+    let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
+    let mut app = chat();
+    drag(&mut app, ("beta", 0), ("beta", 3), PLAIN);
+    point(&mut app, "folded1", 6);
+    press(&mut app, SHIFT);
+    assert_eq!(washed(&mut app), "beta");
+    // Its text moves before the button comes up: nothing left to extend, and
+    // still not a click on the fold.
+    let long = vec!["a new reply"; 60].join("\n\n");
+    say(&mut app, &long);
+    release(&mut app);
+    assert_eq!((selected(&app), copied()), (None, "beta".into()));
+    assert!(!expanded(&app));
+}
+
+#[test]
+fn shift_on_a_plan_button_still_presses_it() {
+    let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
+    let mut app = chat();
+    if let PaneContent::Chat(c) = &mut app.panes[0].content {
+        c.plan_pending = true;
+    }
+    click(&mut app, "beta", 0, PLAIN);
+    click(&mut app, "run", 0, SHIFT);
+    let PaneContent::Chat(c) = &app.panes[0].content else {
+        unreachable!()
+    };
+    assert!(!c.plan_pending, "the plan was answered");
+    assert_eq!(copied(), "untouched");
 }
