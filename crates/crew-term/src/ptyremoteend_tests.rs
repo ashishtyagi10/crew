@@ -62,6 +62,26 @@ fn a_run_ends_without_a_code() {
     assert_eq!(v.pty.run_state(), Some(crate::RunState::Ended(None)));
 }
 
+/// A word the pane already shows is not one it printed just now: no alert for
+/// it on attach, and no answer in it for whoever is waiting for one.
+#[test]
+fn what_a_pane_already_shows_is_not_news() {
+    let p = host("echo old.; read a; echo new.; read b", 1 << 20);
+    wait_for("the program", || {
+        p.look(|p| text(p.pty()).contains("old.")).unwrap()
+    });
+    let mut v = view(&p);
+    v.pty.set_watch_patterns(&["old.".into(), "new.".into()]);
+    v.pty.start_capture();
+    v.read_to(&p, "old.");
+    assert_eq!(v.pty.take_matches(), Vec::<String>::new());
+    assert_eq!(v.pty.take_capture(), "");
+    v.keys("\n");
+    v.read_to(&p, "new.");
+    assert_eq!(v.pty.take_matches(), ["new."]);
+    p.close();
+}
+
 /// However large the server's batch, the queue here is counted in pieces.
 #[test]
 fn a_large_batch_is_queued_in_pieces_and_whole() {
