@@ -25,10 +25,16 @@ pub(super) fn paras(tag: &str, n: usize) -> String {
 }
 
 pub(super) fn setup() -> CrewApp {
+    setup_beside(Vec::new())
+}
+
+/// [`setup`], with `more` panes beside the chat.
+pub(super) fn setup_beside(more: Vec<crate::pane::Pane>) -> CrewApp {
     let mut chat = crate::chat::tests::pane();
     chat.push_capped(msg("user", "tell me"));
     chat.push_capped(msg("coder", &paras("para", 60)));
-    let mut app = app_with(vec![with(PaneContent::Chat(chat))], true, 0);
+    let panes = std::iter::once(with(PaneContent::Chat(chat))).chain(more);
+    let mut app = app_with(panes.collect(), true, 0);
     crate::sysclip::put("untouched".into());
     app.build_frame();
     app
@@ -129,4 +135,34 @@ fn inside_the_transcript_a_held_drag_scrolls_nothing() {
     app.selection_drag();
     assert_eq!(ticks(&mut app, 1_000, 60), 0);
     assert_eq!(chat(&mut app).scroll, back);
+}
+
+#[test]
+fn a_short_transcript_sits_on_the_composer_and_a_popup_keeps_its_rows() {
+    let _g = guards();
+    let mut app = setup();
+    let c = chat(&mut app);
+    c.messages.clear();
+    c.push_capped(msg("coder", "alpha beta"));
+    let g = app.panes[0].grid;
+    // From the blank rows over it: the text from its first cell.
+    at_row(&mut app, 2.0);
+    press(&mut app, PLAIN);
+    point(&mut app, "beta", 3);
+    app.selection_drag();
+    release(&mut app);
+    let text = copied();
+    assert!(
+        text.contains("coder") && text.ends_with("alpha beta"),
+        "{text:?}"
+    );
+    let c = chat(&mut app);
+    let (top, _) = c.sel_rows(g).expect("a transcript");
+    c.find = Some(crate::chatfind::ChatFind {
+        query: "beta".into(),
+        ..Default::default()
+    });
+    assert!(!c.sel_press((0, top), g), "by cells under a popup");
+    c.find = None;
+    assert!(c.sel_press((0, top), g));
 }

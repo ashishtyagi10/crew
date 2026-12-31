@@ -1,10 +1,11 @@
 //! What becomes of a selection in a transcript after it is made, and what a
 //! click run and the composer do; `chatseledge_tests` pulls it past the edge.
-use super::edge_tests::{at_row, chat, guards, setup, ticks};
+use super::edge_tests::{at_row, chat, guards, setup, setup_beside, ticks};
 use crate::app::CrewApp;
 use crate::chatmsgs::tests::msg;
-use crate::gridmark::tests::{click, copied, drag, point, press, release, washed};
+use crate::gridmark::tests::{click, copied, drag, point, press, release, washed, with};
 use crate::gridmark::tests::{PLAIN, SHIFT};
+use crate::pane::PaneContent;
 
 #[test]
 fn a_selection_stays_on_its_text_through_the_wheel_and_a_new_reply() {
@@ -117,5 +118,52 @@ fn the_composer_selects_by_cells_and_one_selection_is_lit_at_a_time() {
     app.drop_chat_sels(Some(0));
     assert!(chat(&mut app).sel.is_some());
     app.drop_chat_sels(Some(1));
+    assert!(chat(&mut app).sel.is_none());
+}
+
+#[test]
+fn a_click_alone_selects_nothing_and_shift_in_the_composer_extends_nothing() {
+    let _g = guards();
+    let mut app = setup();
+    chat(&mut app).input = "draft words".into();
+    click(&mut app, "para 59", 0, PLAIN);
+    assert!(chat(&mut app).sel.is_some(), "a mark");
+    assert_eq!(app.pane_selection_text(0), None);
+    assert_eq!(washed(&mut app), "");
+    click(&mut app, "words", 1, SHIFT);
+    assert_eq!(copied(), "untouched");
+    assert!(
+        chat(&mut app).sel.is_none(),
+        "the mark is in the composer now"
+    );
+    click(&mut app, "words", 4, SHIFT);
+    assert_eq!(copied(), "ords");
+}
+
+#[test]
+fn the_wheel_under_a_held_double_click_carries_it_on() {
+    let _g = guards();
+    let mut app = setup();
+    click(&mut app, "para 59 end", 0, PLAIN);
+    press(&mut app, PLAIN);
+    point(&mut app, "para 58 end", 6);
+    app.selection_drag();
+    app.scroll_at_cursor(4, true);
+    assert!(app.drag.is_some(), "still held");
+    assert_eq!(ticks(&mut app, 1_000, 3), 1, "once per scroll");
+    release(&mut app);
+    let text = copied();
+    let two_up = text.starts_with(" para 56") || text.starts_with("56 ");
+    assert!(two_up && text.ends_with(" para"), "{text:?}");
+}
+
+#[test]
+fn a_press_in_an_edited_document_puts_out_what_a_chat_had_lit() {
+    let _g = guards();
+    let doc = crate::viewpane::mousesel::tests::doc("alpha beta\n");
+    let mut app = setup_beside(vec![with(PaneContent::View(doc))]);
+    drag(&mut app, ("para 59", 0), ("para 59 end", 10), PLAIN);
+    point(&mut app, "alpha", 0);
+    assert!(app.view_edit_click());
     assert!(chat(&mut app).sel.is_none());
 }
