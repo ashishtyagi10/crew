@@ -21,6 +21,9 @@
 //! refused last word is a failed turn (`end`).
 
 #[cfg(test)]
+#[path = "cutunsaid_tests.rs"]
+mod cut_tests;
+#[cfg(test)]
 #[path = "lastwordkit_tests.rs"]
 mod kit;
 #[cfg(test)]
@@ -35,7 +38,7 @@ use std::sync::Arc;
 use super::chunks::ChunkSink;
 use super::{Ended, TurnContext};
 use crate::graph::ModelTier;
-use crate::provider::{CompletionRequest, Provider, ToolInvocation, Turn};
+use crate::provider::{cutoff, CompletionRequest, Provider, ToolInvocation, Turn};
 use crate::tools::{exchanges::Exchange, Tools};
 
 /// What the last word's prompt ends on.
@@ -175,6 +178,9 @@ async fn ask(
     };
     sink.settle(&completion);
     super::cost::publish(ctx, &model, tier, &completion);
+    if completion.truncated && cutoff::unsaid(&completion.text) {
+        return Err(unsaid(cutoff::UNSAID));
+    }
     let none_said = completion.text.trim().is_empty();
     match crate::tools::split_tool_calls(&completion.text) {
         // Offered none, a model can still send a structured call.

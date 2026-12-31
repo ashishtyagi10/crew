@@ -10,7 +10,7 @@
 //! earns the task a second run (`sched::again`).
 use super::{Ended, TurnContext};
 use crate::bus::HiveEvent;
-use crate::provider::ProviderError;
+use crate::provider::{cutoff, Completion, ProviderError};
 
 /// Longest reason a failed task hands back. A provider's sentence and its
 /// hint fit in well under this; what does not is a body nobody boiled down,
@@ -32,6 +32,15 @@ pub(super) fn ended(ctx: &TurnContext, why: String, transient: bool) -> Ended {
         error: why.clone(),
     });
     Ended::Failed { why, transient }
+}
+
+/// How a turn ends on a reply the token ceiling cut before a word or a call, on every model there
+/// was: as any failed call does, once `c` is billed. The mark it left was taken for the answer, so
+/// a run that produced nothing read as finished. Asked again it is cut at the same place, so it
+/// does not pass.
+pub(super) fn cut_unsaid(ctx: &TurnContext, c: &Completion) -> Option<Ended> {
+    let none = c.truncated && c.calls.is_empty() && cutoff::unsaid(&c.text);
+    none.then(|| ended(ctx, cutoff::UNSAID.into(), false))
 }
 
 /// `err` said in at most [`REASON_CAP`] characters. A longer one keeps its

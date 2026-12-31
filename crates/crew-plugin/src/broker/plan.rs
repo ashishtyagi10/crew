@@ -74,6 +74,7 @@ pub(crate) fn plan_cmd(
     })?;
     let plan = match reply {
         Some(Ok(r)) => strip_control(&r),
+        Some(Err(e)) if e == crew_hive::provider::cutoff::UNSAID => e,
         Some(Err(e)) => return emit(msg("agent smith", format!("plan draft failed: {e}"))),
         None => {
             return emit(msg(
@@ -88,9 +89,9 @@ pub(crate) fn plan_cmd(
             "plan draft came back empty \u{2014} try again",
         ));
     }
-    // A draft that spent its whole ceiling thinking comes back as the
-    // cut-off marker alone; held, approval would run the marker as a swarm.
-    if plan.trim() == crew_hive::provider::cutoff::CUT_OFF {
+    // A draft that spent its whole ceiling thinking is no plan (`apicall::said`),
+    // and takes an older one with it: approval would run what was not asked last.
+    if plan == crew_hive::provider::cutoff::UNSAID {
         *lock(&session.plan) = None;
         emit(PluginEvent::Plan { pending: false })?;
         return emit(msg(

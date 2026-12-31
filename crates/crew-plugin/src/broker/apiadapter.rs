@@ -131,11 +131,11 @@ impl Adapter for ApiAdapter {
     }
 
     fn call(&self, body: &str, timeout: Duration) -> Result<String, String> {
-        self.call_with_usage(body, timeout).map(|(t, _)| t)
+        self.call_with_usage(body, timeout)
+            .and_then(|(t, _)| call::said(t))
     }
 
-    /// API replies carry real usage: the provider's reported prompt/completion
-    /// tokens (the prompt size is the agent's live context fill).
+    /// The provider's reported usage (the prompt size is the agent's live context fill).
     fn call_with_usage(&self, body: &str, timeout: Duration) -> Result<(String, Usage), String> {
         let c = self.ask(body, timeout, None)?;
         Ok((c.text.trim().to_string(), Usage::of(&self.model, &c)))

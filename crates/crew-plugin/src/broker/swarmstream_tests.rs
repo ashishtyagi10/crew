@@ -149,6 +149,15 @@ fn a_cut_answer_says_so_once_in_the_message_and_never_in_the_stream() {
 }
 
 #[test]
+fn an_answer_cut_before_a_word_is_none() {
+    let evs = closing(&*answer(Vec::new(), true, Some(APART)));
+    let said =
+        "message agent smith: could not combine the workers' answers: the model returned nothing";
+    assert!(evs.iter().any(|e| e == said), "{evs:?}");
+    assert!(!evs.iter().any(|e| e.contains(CUT_OFF)), "{evs:?}");
+}
+
+#[test]
 fn reasoning_is_the_leads_thought_before_the_answer_never_answer_text() {
     // All at once: the gate holds the second thought, and the answer's first
     // word pushes it out ahead of itself.

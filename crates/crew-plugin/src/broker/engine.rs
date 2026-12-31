@@ -179,6 +179,9 @@ mod tests;
 #[cfg(test)]
 #[path = "engine_budget_tests.rs"]
 mod budget_tests;
+#[cfg(test)]
+#[path = "enginecut_tests.rs"]
+mod cut_tests;
 
 #[cfg(test)]
 #[path = "toolreach_tests.rs"]

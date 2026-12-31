@@ -64,6 +64,15 @@ impl ApiAdapter {
     }
 }
 
+/// `text` for a caller that takes a reply at its word (a commit message, a pull request, a
+/// stand-up, a goal's verdict): the ceiling's mark alone is none, and "apply" would have committed it.
+pub(super) fn said(text: String) -> Result<String, String> {
+    match crew_hive::provider::cutoff::unsaid(&text) {
+        true => Err(crew_hive::provider::cutoff::UNSAID.into()),
+        false => Ok(text),
+    }
+}
+
 /// What a streaming reply feeds `stream`: each raw text fragment and a
 /// running chars/4 OUTPUT-token estimate, each fragment of reasoning; and
 /// whether any reasoning came that way, set once it has.

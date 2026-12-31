@@ -48,6 +48,15 @@ pub fn marked(text: &str, truncated: bool) -> String {
     }
 }
 
+/// Why a reply that is [`CUT_OFF`] and nothing else is none.
+pub const UNSAID: &str = "cut off at the token limit before a word";
+
+/// Whether `text` is [`CUT_OFF`] alone: the ceiling came before a word, on every model of the
+/// chain (`cutrung`). Not an answer, where words above the mark are one, in part.
+pub fn unsaid(text: &str) -> bool {
+    text.trim() == CUT_OFF
+}
+
 /// The same request again, with the partial as the model's own turn and
 /// `ask` ([`CONTINUE`], or `resume`'s line) as the user's. The partial goes
 /// back verbatim, trailing space and all: the rest has to fit onto exactly

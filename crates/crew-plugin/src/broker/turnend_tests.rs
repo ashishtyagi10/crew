@@ -1,6 +1,7 @@
 use super::{unanswered, LastReply};
 use crate::metatag::{tagged, SUB};
 use crate::PluginEvent;
+use crew_hive::provider::cutoff::CUT_OFF;
 
 const CUT: &str =
     "Now let me run the tests:\n\nstopped \u{2014} the model's next reply failed: 429";
@@ -26,12 +27,15 @@ fn an_error_a_limit_and_a_cut_reply_are_no_answers() {
         "[error] HTTP 400",
         "\u{2717} failed: api error: 429",
         "[stopped] thread terminated: hop limit 8 reached",
+        CUT_OFF,
     ] {
         assert!(unanswered(text), "{text}");
         let head = heard(&[("smith \u{2192} user", text, "task:1")]);
         assert_eq!(head.heads(None), Some("failed"), "{text}");
     }
-    for text in ["", "Fixed.", "It logged [error] twice.\nFixed."] {
+    // Words with the mark under them are an answer, in part.
+    let part = format!("Fixed the first half.\n\n{CUT_OFF}");
+    for text in ["", "Fixed.", "It logged [error] twice.\nFixed.", &part] {
         assert!(!unanswered(text), "{text}");
     }
 }

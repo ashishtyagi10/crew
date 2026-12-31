@@ -63,10 +63,9 @@ pub(super) fn over(
         let c = streamed(&provider, req, sink)?;
         let spent = Spent::billed(&model, ModelTier::Standard, &c);
         gate.after(spent.micros_usd);
-        Ok((
-            crew_hive::provider::cutoff::marked(&c.text, c.truncated),
-            spent,
-        ))
+        // Cut before a word it is an empty answer, not the mark: `combine` says there is none.
+        let cut = c.truncated && !c.text.trim().is_empty();
+        Ok((crew_hive::provider::cutoff::marked(&c.text, cut), spent))
     })
 }
 

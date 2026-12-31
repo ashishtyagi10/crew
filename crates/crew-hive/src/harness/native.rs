@@ -128,6 +128,9 @@ pub(super) async fn run(
         cut.answered();
         sink.settle(&completion);
         super::cost::publish(&ctx, &model_id, tier, &completion);
+        if let Some(none) = super::failure::cut_unsaid(&ctx, &completion) {
+            return none;
+        }
 
         if completion.calls.is_empty() {
             let Some(note) = hold.check(&ctx, Some(&tools), &completion.text).await else {

@@ -6,9 +6,8 @@ use std::sync::Arc;
 use crate::agent::{Agent, AgentContext, Attempt};
 use crate::bus::{AgentId, EventBus, HiveEvent};
 use crate::graph::{AgentKind, ModelTier, TaskId, TaskSpec};
-use crate::provider::{Completion, ProviderError};
-use crate::provider::{CompletionRequest, Provider, ToolInvocation};
-use crate::tools::{budget::ToolBudget, ToolSpec, Tools, MAX_TOOL_ROUNDS};
+use crate::provider::{Completion, CompletionRequest, Provider, ProviderError, ToolInvocation};
+use crate::tools::{budget::ToolBudget, StopCheck, ToolSpec, Tools, MAX_TOOL_ROUNDS};
 use std::sync::Mutex;
 
 pub(super) const HINT: &str = "TOOLS: @tool weather:current";
@@ -31,6 +30,9 @@ pub(super) const CALL: &str = "/call";
 /// A last word the user stops while it is on its way; the call then fails.
 pub(super) const STOP: &str = "/stop";
 
+/// Every reply that asks for no tool is cut before a word. A stop check would hold it (`Weather`).
+pub(super) const CUT: &str = "/cut";
+
 type Reply =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<Completion, ProviderError>> + Send>>;
 
@@ -51,6 +53,10 @@ impl Provider for Rule {
             })
         };
         let reply = match (offered, *asks > 0) {
+            (_, false) if self.last == Some(CUT) => said("").map(|mut c| {
+                c.truncated = true;
+                c
+            }),
             (true, true) if self.native => {
                 *asks -= 1;
                 let call = ToolInvocation {
@@ -99,13 +105,18 @@ impl Tools for Weather {
     fn call(&self, _: &str, _: &str, _: &str) -> Result<String, String> {
         Ok("Oslo 4C".into())
     }
+    fn stop(&self, answer: &str, _: bool) -> StopCheck {
+        match crate::provider::cutoff::unsaid(answer) {
+            true => StopCheck::Hold("go on".into()),
+            false => StopCheck::End,
+        }
+    }
     fn specs(&self) -> Vec<ToolSpec> {
-        let schema = serde_json::json!({ "type": "object" });
         vec![ToolSpec {
             server: "weather".into(),
             tool: "current".into(),
             description: "now".into(),
-            input_schema: schema,
+            input_schema: serde_json::json!({ "type": "object" }),
         }]
     }
 }

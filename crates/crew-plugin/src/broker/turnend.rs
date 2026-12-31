@@ -13,13 +13,15 @@ pub(super) const WORKER_FAILED: &str = "\u{2717} failed: ";
 
 /// Whether `text` stands where an answer should and is none: an agent's call that failed
 /// (`[error] …`) or a thread cut at a limit (`[stopped] …`), both the relay's words
-/// (`relay::hop_text`), a swarm worker that failed, or what an agent had written when its turn was
-/// cut (`cut_short`).
+/// (`relay::hop_text`), a swarm worker that failed, what an agent had written when its turn was cut
+/// (`cut_short`), or a reply the token ceiling cut before a word, from a call no harness ran (a
+/// swarm's closing answer).
 pub fn unanswered(text: &str) -> bool {
     text.starts_with("[error] ")
         || text.starts_with("[stopped] ")
         || text.starts_with(WORKER_FAILED)
         || super::toolround::cut_short(text)
+        || crew_hive::provider::cutoff::unsaid(text)
 }
 
 /// How the last reply of a running task stands. The last one decides: a revision or a peer that

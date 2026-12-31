@@ -83,7 +83,10 @@ impl Broker {
             Ok((r, u)) if !r.trim().is_empty() => {
                 stats.add((nudge.len() + r.len()) / 4, &u);
                 usage.latest(u); // the repair call's context is the latest
-                r
+                match crew_hive::provider::cutoff::unsaid(&r) {
+                    true => reply, // cut before a word: billed, and no better than what it had
+                    false => r,
+                }
             }
             _ => reply,
         }

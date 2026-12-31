@@ -11,6 +11,8 @@ use crate::board::Blackboard;
 use crate::bus::EventBus;
 use crate::graph::{AgentKind, ModelTier, TaskGraph, TaskId, TaskSpec};
 use crate::planner::{PlanError, Planned, Planner};
+use crate::provider::cutoff::UNSAID;
+use crate::sched::replan::worth_it;
 use crate::sched::{RunOutcome, Scheduler};
 use crate::spent::Spent;
 
@@ -93,4 +95,16 @@ async fn a_re_plan_that_failed_was_still_paid_for() {
 #[tokio::test]
 async fn a_run_with_no_failure_re_planned_nothing() {
     assert!(run(&[], false).await.replan_spent.is_zero());
+}
+
+/// Cut before a word on every model, a task would be cut again in a replacement: only work still
+/// waiting on it earns the re-plan, however many rounds the pool has left.
+#[test]
+fn a_task_cut_before_a_word_is_re_planned_only_for_waiting_work() {
+    let g = TaskGraph::new(vec![spec(0, &[]), spec(1, &[0])]).unwrap();
+    let all = HashSet::from([TaskId(0), TaskId(1)]);
+    let first = HashSet::from([TaskId(0)]);
+    assert!(!worth_it(&g, 5, &all, UNSAID));
+    assert!(worth_it(&g, 5, &first, UNSAID));
+    assert!(worth_it(&g, 5, &all, "http error: reset"));
 }
