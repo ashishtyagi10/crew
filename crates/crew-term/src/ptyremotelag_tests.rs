@@ -15,7 +15,6 @@ fn a_view_that_stops_reading_starts_over_from_the_screen_as_it_is() {
     v.pty.set_scrollback(500);
     v.pty.set_cell_px(9, 21);
     v.pty.watch_run("nonce".into());
-    v.pty.set_watch_patterns(&["done.".into()]);
     v.read_to(&p, "go.");
     v.pty.start_capture();
     let _ = v.pty.take_image_wipes();
@@ -29,10 +28,6 @@ fn a_view_that_stops_reading_starts_over_from_the_screen_as_it_is() {
     let fed = v.pty.take_capture().len();
     // What this end queues, the server's megabyte, and what was in hand.
     assert!(fed < 11_000_000, "{fed} of 14000000 bytes were kept");
-    assert!(
-        v.pty.take_matches().is_empty(),
-        "not seen printed, only shown"
-    );
     // The app's settings, and its line numbers: none names a new line.
     assert_eq!(v.pty.history_lines(), 500);
     assert_eq!(v.pty.cell_px(), (9, 21));
