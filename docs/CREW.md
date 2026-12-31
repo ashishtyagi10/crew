@@ -794,8 +794,8 @@ is nothing behind it to reach.
 
 **Reading back.** A scrolled-back pane stands still while more arrives below, a
 chat as a shell does: the line at the top of the window stays there through a
-reply that streams and settles, a block opened above it, `Ctrl+O` and a find
-jump. `↓ N new` counts what landed; scrolling to the bottom, or sending, follows
+reply that streams and settles, or a block opened above it, and a find jump
+stays on its match. `↓ N new` counts what landed; scrolling to the bottom, or sending, follows
 the live end again.
 
 **Cmd+wheel** (Ctrl+wheel off macOS) resizes the font, the same step
