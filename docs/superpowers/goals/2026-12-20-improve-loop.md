@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 43:** the same.
+**2026-12-30 and 31, rounds 28 to 44:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -167,6 +167,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    A command typed ahead, started before the poll saw the one before it end, starts at the cursor (`cmd` is still set). An unread
    count and the gist use `lines_seen` and stand still until a pane scrolls (read, not driven).
    `/dump` and the whole-scrollback copy still page the terminal cell by cell on the window's thread: 9.3 s for 10 000 lines in a DEBUG build; `output_text` reads rows in place.
+11. **A transcript you scrolled back in slides away while smith writes** (found round 44, read then driven; taken before row 10: it is on every long answer, row 10 needs a clipboard that refuses).
 10. Ctrl+C on a selection clears it even when the clipboard refused the copy; copy mode's `y` keeps it. S.
 
 ### crew (terminal)
@@ -209,6 +210,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 44 (ui 11): a transcript you scrolled back in stays where you are reading.** `ChatPane::scroll` counts lines up from the live bottom and nothing corrects it when the bottom
+moves: each new line pushes the text you are reading up a row, and a stream's two-row tail takes two more. Now a scrolled-back pane remembers the message and line at the top of its window
+(`chathold.rs`) and the window starts there, whatever grew, settled or was typed below; `scroll > 0` still means "scrolled back". Anchored on the message, not on the growth of the total: a settling
+reply takes its tool block from under it to above it, and parallel cards change places. User sees: the text stands still, the thumb and the `↓ N new` pill move. Measured: rows the top line moves
+while a reply streams and settles, before → after. Rows on screen: none. At the live bottom nothing runs. Not in it: selecting by content line (row 6), which this makes possible.
 
 **Round 43 (smith 7, left by round 39): `crew exec` ends when what it was given starts no task.** `/help`, any other command, a `#note` and `!cmd` are answered on the
 broker's own loop, with no `Task` event, so exec waited for good. The broker now says the send is over and what was said (`PluginEvent::Answered`, by `seq`), in one event: the

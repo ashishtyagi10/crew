@@ -90,14 +90,15 @@ pub(crate) fn hit_line(
     let top = pane.status_rows(cols, rows); // 0 = the plain fallback layout
     let popup = pane.histsearch.is_some() || pane.find.is_some();
     let popup = popup || pane.palette.is_some() || pane.mention.is_some();
-    let view = pane.view();
-    if cols == 0 || rows == 0 || visible.is_empty() || top == 0 || popup || view.compact {
+    if cols == 0 || rows == 0 || visible.is_empty() || top == 0 || popup || pane.compact_view {
         return None;
     }
     let budget = crate::chatplace::msg_rows_budget(pane, cols, rows);
-    let (lines, spans) = crate::chatmsgs::card_lines_spanned(&visible, cols as usize, 0, view);
-    let idx = line_index_at(lines.len(), budget, top, pane.scroll, row)?;
-    Some((spans, idx))
+    pane.laid(cols, 0, |l| {
+        let back = l.back(budget.into(), pane.scroll);
+        let idx = line_index_at(l.total, budget, top, back, row)?;
+        Some((l.spans.to_vec(), idx))
+    })
 }
 
 /// The visible-message index of the fold toggle a click at absolute `row`

@@ -25,22 +25,18 @@ pub(crate) fn find_wash(pane: &ChatPane, cols: u16, rows: u16, cells: &mut [Cell
         return;
     }
     let budget = crate::chatplace::msg_rows_budget(pane, cols, rows) as usize;
-    let visible = pane.visible_messages();
-    let view = pane.view();
-    let (lines, spans) = crate::chatmsgs::card_lines_spanned(&visible, cols as usize, 0, view);
-    let Some(span) = spans.get(mi) else { return };
-    // The drawn window, exactly as `chatplace::window` slices AND places it —
-    // a short transcript sits on the bottom of its rows, so its first line is
-    // `top_pad` below the header, not on it.
-    let start = lines
-        .len()
-        .saturating_sub(budget)
-        .saturating_sub(pane.scroll);
-    let end = (start + budget).min(lines.len());
-    let first = top + crate::chatplace::top_pad(lines.len(), budget as u16);
-    for idx in span.start.max(start)..span.end.min(end) {
-        wash_row(cells, first + (idx - start) as u16, &f.query, cols);
-    }
+    pane.laid(cols, 0, |l| {
+        let Some(span) = l.spans.get(mi) else { return };
+        // The drawn window, exactly as `chatplace::window` slices AND places
+        // it — a short transcript sits on the bottom of its rows, so its
+        // first line is `top_pad` below the header, not on it.
+        let start = l.total.saturating_sub(budget) - l.back(budget, pane.scroll);
+        let end = (start + budget).min(l.total);
+        let first = top + crate::chatplace::top_pad(l.total, budget as u16);
+        for idx in span.start.max(start)..span.end.min(end) {
+            wash_row(cells, first + (idx - start) as u16, &f.query, cols);
+        }
+    });
 }
 
 /// Wash `query` occurrences on one absolute pane row — `findhl::highlight`'s

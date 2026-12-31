@@ -49,6 +49,8 @@ pub(crate) struct View<'a> {
     pub(crate) tools: &'a [crate::chattool::ToolBlock],
     /// The agents' thoughts (see `chatthought`), seated by `chatthoughtseat`.
     pub(crate) thoughts: &'a crate::chatthought::Thoughts,
+    /// The line a scrolled-back window starts at (see `chathold`).
+    pub(crate) hold: Option<&'a crate::chathold::Hold>,
     /// The pane's working directory — where a picture's relative source
     /// resolves (`chatimage::fate`); `None` leaves every such picture named.
     pub(crate) cwd: Option<&'a std::path::Path>,
@@ -64,6 +66,7 @@ impl Default for View<'_> {
             reveals: &[],
             tools: &[],
             thoughts: &crate::chatthought::EMPTY,
+            hold: None,
             cwd: None,
         }
     }
@@ -106,13 +109,8 @@ fn body_at(m: &Message, cols: usize, view: View<'_>, reveal: Reveal) -> Vec<Card
     body
 }
 
-/// All messages as card lines: header, body, spacer between cards. Visible
-/// to `chatplace` so `placed_lines` can build the same lines `message_cells`
-/// draws. `view.source` shows plain text instead of markdown; `view.compact`
-/// clamps each message's body to its first line, appending a muted ` … +N`
-/// suffix when lines were hidden (single-line bodies render unchanged); in
-/// normal view long system-voice cards get the same clamp until clicked open
-/// (`chatfold::folded`).
+/// The lines of [`card_lines_spanned`] alone.
+#[cfg(test)]
 pub(crate) fn card_lines(
     messages: &[&Message],
     cols: usize,
@@ -122,10 +120,16 @@ pub(crate) fn card_lines(
     card_lines_spanned(messages, cols, now_ms, view).0
 }
 
-/// [`card_lines`] plus each message's `[start, end)` line span in the result
-/// (spacers belong to no message). The spans are recorded while the lines are
-/// built — never re-derived — so `chatfold`'s click hit-test attributes rows
-/// to messages with the exact layout the frame drew.
+/// All messages as card lines: header, body, spacer between cards. `view.source` shows plain text instead of markdown; `view.compact`
+/// clamps each message's body to its first line, appending a muted ` … +N`
+/// suffix when lines were hidden (single-line bodies render unchanged); in
+/// normal view long system-voice cards get the same clamp until clicked open
+/// (`chatfold::folded`).
+///
+/// With them, each message's `[start, end)` line span in the result (spacers
+/// belong to no message). The spans are recorded while the lines are built —
+/// never re-derived — so `chatfold`'s click hit-test attributes rows to
+/// messages with the exact layout the frame drew.
 pub(crate) fn card_lines_spanned(
     messages: &[&Message],
     cols: usize,
@@ -163,8 +167,9 @@ pub(crate) fn card_lines_spanned(
         // The agent's thought, then its tool block, above a settled reply (the
         // working, what it did, what it said); a live thought above a
         // streaming card, the live tool block under it.
-        crate::chatthoughtseat::push_above(view, m, streaming, now_ms, cols, &mut out);
-        out.extend(crate::chattoolview::above(view, m, streaming, now_ms, cols));
+        out.extend(crate::chatthoughtseat::lead(
+            view, m, streaming, now_ms, cols,
+        ));
         let splash = is_splash(m);
         if !splash {
             out.push(header_line(m, now_ms, connector));
@@ -221,14 +226,7 @@ pub(crate) fn card_lines_spanned(
             _ if crate::motion::level() == crate::motion::MotionLevel::Off => 1.0,
             _ => fade_t(&m.ts, now_ms),
         };
-        if t < 1.0 {
-            let page = crew_theme::theme().page_bg;
-            for line in &mut out[first..] {
-                for cell in line.iter_mut() {
-                    cell.fg = crate::anim::lerp_rgb(page, cell.fg, t);
-                }
-            }
-        }
+        crate::chatcard::fade_in(&mut out[first..], t);
         spans.push(first..out.len());
     }
     // Blocks with no card of their agent's on screen stand as thin cards.
@@ -237,7 +235,8 @@ pub(crate) fn card_lines_spanned(
     (out, spans)
 }
 
-/// Total card lines for the given width — the scroll clamp for the card view.
+/// Total card lines for the given width.
+#[cfg(test)]
 pub(crate) fn card_line_count(messages: &[&Message], cols: u16, view: View<'_>) -> usize {
     if cols == 0 {
         return 0;

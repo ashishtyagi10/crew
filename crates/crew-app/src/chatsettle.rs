@@ -46,6 +46,7 @@ impl crate::chat::ChatPane {
         // it goes before `settle_stream` drops the card.
         let now = crate::chattime::unix_now_ms();
         self.note_settle(&sender, &ts, text.chars().count(), now);
+        self.hold_settled(&sender, &ts);
         let expanded = self.settle_stream(&sender);
         // The agent's tool block anchors above the reply it led to — not
         // above the broker's `[tool]` echo of one of its own calls.

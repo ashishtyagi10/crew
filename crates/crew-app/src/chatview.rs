@@ -27,8 +27,10 @@ impl ChatPane {
     /// thumb — the same shape a terminal reports, so one gutter serves every
     /// pane kind. See [`crate::viewpane`], which converts the same way.
     pub(crate) fn position(&self, cols: u16, rows: u16) -> (usize, usize) {
-        let (total, msg_rows) = self.transcript_extent(cols, rows);
-        (self.scroll.min(total), total.max(msg_rows))
+        let msg_rows = usize::from(crate::chatplace::msg_rows_budget(self, cols, rows));
+        self.laid(cols, 0, |l| {
+            (l.back(msg_rows, self.scroll), l.total.max(msg_rows))
+        })
     }
 
     /// The rendered row each of your OWN messages starts on — where the turns
@@ -46,15 +48,6 @@ impl ChatPane {
             .filter(|(m, _)| m.sender == "user")
             .map(|(_, span)| span.start)
             .collect()
-    }
-
-    /// `(total rendered lines, rows the message area shows)`.
-    fn transcript_extent(&self, cols: u16, rows: u16) -> (usize, usize) {
-        let view = self.view();
-        let visible = self.visible_messages();
-        let total = crate::chatmsgs::card_line_count(&visible, cols, view);
-        let msg_rows = usize::from(crate::chatplace::msg_rows_budget(self, cols, rows));
-        (total, msg_rows)
     }
 
     pub(crate) fn top_rows(&self, rows: u16) -> u16 {

@@ -43,6 +43,16 @@ pub(crate) fn fade_t(ts: &str, now_ms: u64) -> f32 {
     (age as f32 / FADE_MS as f32).min(1.0)
 }
 
+/// Draw `lines` at fade `t` ([`fade_t`]): mixed up from the page colour.
+pub(crate) fn fade_in(lines: &mut [CardLine], t: f32) {
+    if t < 1.0 {
+        let page = crew_theme::theme().page_bg;
+        for cell in lines.iter_mut().flatten() {
+            cell.fg = crate::anim::lerp_rgb(page, cell.fg, t);
+        }
+    }
+}
+
 /// Whether `sender` is the broker/system voice — the telemetry senders that
 /// share the dotted gutter, the muted ink and (see `chatfold`) the auto-fold.
 /// ONE predicate so the four surfaces can never drift on the sender set.

@@ -13,25 +13,17 @@ impl crate::chat::ChatPane {
         // of the message area too. `msg_rows_budget` is the single source
         // for all three, shared with the actual drawn window, so the clamp
         // can never drift from what's on screen (the tiny-pane plain
-        // fallback never draws a block, so it keeps its own row math).
-        let top = self.top_rows(rows);
-        let msg_rows = if top == 0 {
-            rows.saturating_sub(1) as usize
+        // fallback never draws a block, so it keeps its own row math, on its
+        // own wrapped line count).
+        if self.top_rows(rows) == 0 {
+            let total = crate::chatlayout::wrapped_line_count(&self.messages, cols);
+            let max = total.saturating_sub(rows.saturating_sub(1) as usize);
+            let next = self.scroll as i64 + delta as i64;
+            (self.scroll, self.hold) = (next.clamp(0, max as i64) as usize, None);
         } else {
-            crate::chatplace::msg_rows_budget(self, cols, rows) as usize
-        };
-        // The card view (normal panes) and the plain fallback (tiny panes)
-        // wrap to different line counts; clamp against whichever is shown.
-        let total = if top == 0 {
-            crate::chatlayout::wrapped_line_count(&self.messages, cols)
-        } else {
-            let view = self.view();
-            let visible = self.visible_messages();
-            crate::chatmsgs::card_line_count(&visible, cols, view)
-        };
-        let max = total.saturating_sub(msg_rows);
-        let next = self.scroll as i64 + delta as i64;
-        self.scroll = next.clamp(0, max as i64) as usize;
+            let msg_rows = crate::chatplace::msg_rows_budget(self, cols, rows);
+            self.scroll_held(delta, cols, msg_rows.into());
+        }
         if self.scroll == 0 {
             self.unread = 0; // back at the live bottom — nothing is "new"
             self.pill_pop.reset();
