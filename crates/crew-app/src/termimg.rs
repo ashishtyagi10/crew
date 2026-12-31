@@ -88,6 +88,13 @@ impl TermImages {
         self.shown.drain(..over);
     }
 
+    /// The pane's width changed: each picture goes where its text went, and
+    /// one whose text is gone goes with it.
+    pub(crate) fn rewrapped(&mut self, map: &crew_term::Rewrap) {
+        self.shown
+            .retain_mut(|s| map.carry(s.alt, &mut s.line, &mut s.col));
+    }
+
     /// Land any picture whose worker has finished. Returns whether one did —
     /// which is a frame owed, since nothing else changed to ask for it.
     pub(crate) fn poll(&mut self) -> bool {

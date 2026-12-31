@@ -27,7 +27,7 @@ impl TermCore {
             col,
             alt: self.term.mode().contains(TermMode::ALT_SCREEN),
             exact: self.parser.sync_bytes_count() == 0,
-            epoch: self.marks.epoch(),
+            gone: false,
             from: line.saturating_sub(1),
             text: String::new(),
         };
@@ -65,7 +65,7 @@ impl TermCore {
 
     /// The text the last finished command (or, scrolled back, the one on
     /// view) printed. Refuses rather than guesses when its lines cannot be
-    /// trusted: alternate screen, a width change since, a held-back cursor.
+    /// trusted: alternate screen, cut off by a resize, a held-back cursor.
     pub(crate) fn command_output(&self) -> Result<CommandOutput, OutputErr> {
         if self.term.mode().contains(TermMode::ALT_SCREEN) {
             return Err(OutputErr::AltScreen);
@@ -77,7 +77,7 @@ impl TermCore {
         if out.alt || end.alt {
             return Err(OutputErr::AltScreen);
         }
-        if out.epoch != self.marks.epoch() || end.epoch != self.marks.epoch() {
+        if out.gone || end.gone {
             return Err(OutputErr::Resized);
         }
         if !out.exact || !end.exact {

@@ -41,7 +41,7 @@ fn a_full_screen_program_refuses_and_leaves_no_garbage_after() {
 }
 
 #[test]
-fn a_width_change_refuses_but_a_height_change_does_not() {
+fn a_change_of_size_does_not_lose_the_output() {
     let mut t = term(40, 10);
     t.feed(format!("{A}$ {B}").as_bytes());
     t.feed(run("ls", &lines(30, "r ")).as_bytes());
@@ -50,10 +50,10 @@ fn a_width_change_refuses_but_a_height_change_does_not() {
     assert_eq!(ok(&t).text, before);
     t.resize(crate::GridSize { cols: 40, rows: 14 });
     assert_eq!(ok(&t).text, before);
-    t.resize(crate::GridSize { cols: 30, rows: 14 });
-    assert_eq!(t.command_output(), Err(OutputErr::Resized));
+    t.resize(crate::GridSize { cols: 3, rows: 14 });
+    assert_eq!(ok(&t).text, before);
     t.resize(crate::GridSize { cols: 40, rows: 14 });
-    assert_eq!(t.command_output(), Err(OutputErr::Resized));
+    assert_eq!(ok(&t).text, before);
     t.feed(run("pwd", "/tmp\r\n").as_bytes());
     assert_eq!(ok(&t).text, "/tmp");
 }

@@ -80,6 +80,14 @@ impl Spans {
         }
     }
 
+    /// The pane's width changed: every span goes where its lines went.
+    pub(crate) fn rewrapped(&mut self, map: &crew_term::Rewrap) {
+        for s in &mut self.0 {
+            s.from = map.line(s.from as u64) as usize;
+            s.to = s.to.map(|to| map.end(to as u64) as usize);
+        }
+    }
+
     /// How long a span ran, or has been running.
     pub(crate) fn elapsed_ms(s: &Span, now: u64) -> u64 {
         s.done_ms.unwrap_or(now).saturating_sub(s.at_ms)

@@ -6,7 +6,8 @@
 //! trick pictures use (`modelimage`), and exact for the same reason, since
 //! nothing past the mark has been parsed yet. The numbers are ABSOLUTE lines
 //! (`TermCore::screen_line` plus the cursor row), so they survive scrolling
-//! and a full scrollback's eviction.
+//! and a full scrollback's eviction; a change of width moves them with their
+//! text (`rewrap`).
 //!
 //! What a command's output is: every shell integration (zsh, bash PS0, fish,
 //! kitty's, iTerm2's, VS Code's) prints `C` from its preexec hook after the
@@ -37,8 +38,8 @@ pub(crate) struct Placed {
     /// False when a synchronized update was holding bytes back, so the
     /// cursor read there is older than the mark.
     pub exact: bool,
-    /// [`Marks::epoch`] when it arrived.
-    pub epoch: u32,
+    /// Its line was cut off the screen by a resize: it names nothing now.
+    pub gone: bool,
     /// `C` only: the line the command was typed on.
     pub from: u64,
     /// `C` only: the command as typed, read at the mark (`B` to `C`) because
@@ -49,9 +50,6 @@ pub(crate) struct Placed {
 #[derive(Default)]
 pub(crate) struct Marks {
     list: VecDeque<Placed>,
-    /// Bumped when the width changes: the text was rewrapped, so every line
-    /// number recorded before is stale (80→60→80 does not undo it).
-    epoch: u32,
     /// Where the command line began (`B`), until its `C` or the next `A`.
     pub begin: Option<(u64, u16)>,
 }
@@ -88,17 +86,21 @@ impl Marks {
         self.list.iter().map(|m| (m.cut, m.line, m.col)).collect()
     }
 
-    pub fn epoch(&self) -> u32 {
-        self.epoch
-    }
-
-    pub fn reflowed(&mut self) {
-        self.epoch += 1;
+    /// The pane was resized: every mark goes where its text went.
+    pub fn rewrapped(&mut self, map: &crate::Rewrap) {
+        for m in self.list.iter_mut().filter(|m| !m.alt) {
+            match map.at(m.line, m.col) {
+                Some(at) => (m.line, m.col) = at,
+                None => m.gone = true,
+            }
+            m.from = map.line(m.from);
+        }
+        self.begin = self.begin.and_then(|(l, c)| map.at(l, c));
     }
 
     /// Whether `m`'s line still names a line of the primary buffer.
     fn holds(&self, m: &Placed) -> bool {
-        !m.alt && m.exact && m.epoch == self.epoch
+        !m.alt && m.exact && !m.gone
     }
 
     /// The `C` of the command running now: the newest mark, with nothing to
@@ -163,7 +165,7 @@ pub enum OutputErr {
     NoMarks,
     /// A full-screen program is up, or ran: the buffer is not the log.
     AltScreen,
-    /// The width changed since: the lines were rewrapped.
+    /// A shorter pane cut the lines off since.
     Resized,
     /// A synchronized update held the cursor back at a mark.
     Unsure,

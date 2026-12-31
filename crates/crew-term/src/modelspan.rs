@@ -56,8 +56,10 @@ impl TermCore {
         if to <= self.evicted {
             return None;
         }
-        let end = self.marks.closing(from).filter(|m| past(m) == to);
-        let tail = end.map_or(0, |m| usize::from(m.col));
+        // It can say the output ends above `to`: a rewrap that breaks the row
+        // the prompt shares with the output leaves the prompt's rest below.
+        let end = self.marks.closing(from).filter(|m| past(m) <= to);
+        let (to, tail) = end.map_or((to, 0), |m| (past(m), usize::from(m.col)));
         Some(self.lines_text(from.max(self.evicted), to, tail))
     }
 }

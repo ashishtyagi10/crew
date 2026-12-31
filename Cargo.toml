@@ -107,8 +107,10 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 # 1) one block at the end of src/term/mod.rs adds read-only getters on Term:
 #    inactive_grid, scroll_region, tab_stops, active_charset, title_stack,
 #    keyboard_mode_stacks. A snapshot needs them to write the terminal back
-#    out as VT bytes (docs/plan/pane-server.md). No behaviour change; guarded
-#    by vendored_alacritty_getters_are_applied in crew-term.
+#    out as VT bytes (docs/plan/pane-server.md). inactive_grid_mut lets a
+#    resize give the shell's history room under a full-screen program
+#    (modelrewrap.rs). No behaviour change; guarded by
+#    vendored_alacritty_getters_are_applied in crew-term.
 # 2) src/grid/room.rs (new) and its calls in src/grid/resize.rs: a change of
 #    width reflows into the blank rows under the cursor before it pushes text
 #    into the history. In grow_columns two upstream pieces are gone with it:

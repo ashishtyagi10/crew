@@ -33,9 +33,14 @@ impl TermCore {
                 self.parser.advance(&mut self.term, rest);
                 return;
             }
-            // Back on the primary: a cap set while it was away lands now.
-            self.fit_history();
             bytes = rest;
+        }
+        // Back on the primary: a cap set, or a resize done, while it was away
+        // lands now. Asked of the size and not of the switch, which can happen
+        // out of sight: a synchronized update holds it back and lets it go in
+        // the middle of `rest`, or when its time is up (`modelsync`).
+        if self.term.grid().history_size() > self.history_cap {
+            self.fit_history();
         }
         // One byte scrolls at most a screenful (`CSI n S` is clamped to the
         // scroll region; a line feed or a wrap is one line). Bytes that
@@ -97,29 +102,6 @@ impl TermCore {
         self.evicted + shell.total_lines() as u64
     }
 
-    /// Resize the grid without losing count of the lines it throws away.
-    /// A shorter screen pushes lines into the history, and a full history
-    /// evicts them where `parse` cannot see (it is the only place with the
-    /// spare room), which would slide every absolute line (`markpos`) by the
-    /// difference. Run with the spare room, then trim and count. A change of
-    /// width rewraps the text, so the lines recorded before it mean nothing.
-    pub(super) fn resize_marking(&mut self, dims: super::Dims) {
-        let cols = self.term.grid().columns();
-        let live = !self.alt();
-        if live {
-            self.term
-                .grid_mut()
-                .update_history(self.history_cap + SPARE);
-        }
-        self.term.resize(dims);
-        if live {
-            self.fit_history();
-        }
-        if cols != self.term.grid().columns() {
-            self.marks.reflowed();
-        }
-    }
-
     /// `ESC[3J` / RIS empty the history: those lines are gone, not
     /// un-numbered, so every line still on screen keeps its number.
     pub(super) fn forget_history(&mut self) {
@@ -129,19 +111,20 @@ impl TermCore {
     }
 
     /// Set how many lines of scrollback the pane keeps (the `scrollback`
-    /// setting, live). On the alternate screen the primary is out of reach:
-    /// alacritty keeps it as a private `inactive_grid`, and `grid_mut` would
-    /// hand the ALT screen a history of its own. So there only the cap moves,
-    /// and the primary is cut to it on the byte that brings it back (`parse`).
+    /// setting, live). On the alternate screen `grid_mut` would hand the ALT
+    /// screen a history of its own, and lines counted out then would renumber
+    /// the program's. So there the cap moves and the primary gets
+    /// room, to be cut to the cap when it is back (`parse`).
     pub(crate) fn set_scrollback(&mut self, lines: usize) {
         self.history_cap = lines;
-        if !self.alt() {
-            self.fit_history();
+        match self.alt() {
+            true => self.shell_room(),
+            false => self.fit_history(),
         }
     }
 
     /// Cut the primary's history to the cap, counting what goes as evicted.
-    fn fit_history(&mut self) {
+    pub(super) fn fit_history(&mut self) {
         let over = self
             .term
             .grid()

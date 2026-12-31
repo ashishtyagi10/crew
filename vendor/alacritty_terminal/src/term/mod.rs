@@ -3343,12 +3343,18 @@ mod tests {
     }
 }
 
-// ---- crew patch (pane-server spike): read-only views of private state, so a
-// snapshot can write the terminal back out as VT bytes. Nothing else changes.
+// ---- crew patch (pane-server spike): views of private state, so a snapshot
+// can write the terminal back out as VT bytes, and one way to change it
+// (`inactive_grid_mut`). What the terminal does by itself is as it was.
 impl<T> Term<T> {
     /// The screen not shown: the primary while the alt screen is up.
     pub fn inactive_grid(&self) -> &Grid<Cell> {
         &self.inactive_grid
+    }
+
+    /// The same, to change: a resize may need more history room there than the config gives it.
+    pub fn inactive_grid_mut(&mut self) -> &mut Grid<Cell> {
+        &mut self.inactive_grid
     }
 
     /// The scroll region (DECSTBM), top inclusive, bottom exclusive.

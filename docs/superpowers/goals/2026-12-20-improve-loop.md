@@ -234,6 +234,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 49 (crew 5, "a picture does not move with its text", and the same fault in everything else crew ties to a line): what crew remembers about a pane's lines survives a change of width.** Crew tiles by itself, so every pane that opens or closes
+rewraps its neighbours. Each line number kept from before then names some other line: the command ticks and failed marks on the border, Cmd+Opt+Up/Down, `/out`, a picture; and copy-the-last-output refuses ("the pane was resized since"). kitty, iTerm2 and Ghostty keep theirs.
+Now the resize hands out a map from old lines to new ones (`rewrap.rs`): a rewrap neither makes nor loses a LOGICAL line, and counted from the oldest line kept none is lost either once the history may grow for the length of the resize; it is cut, and counted, after. Marks, pictures and the app's command spans go through it, on the alternate screen too
+(vim up while a pane opens). A line that is gone (cut off the bottom) says so as before; its picture goes. Not in it: the selection and copy mode.
+Measured: of N commands, how many ticks name their own line after a pane opens, before → after; the rows a picture is off; the cost of a resize with a full history; the real app with two builds. Rows on screen: none. Cut line: three red gates, then crew row 3 (the test that reads stdin).
+
 **Round 48 (ui 6, what round 20 left, with round 44's `Hold` as the content line it asked for): a drag in smith's chat selects past the edge of the pane.** A terminal and an edited document scroll under a held drag; a chat stops at the last
 row, so a reply taller than its pane cannot be selected with the mouse at all, only copied whole. And what was selected was made of screen cells: the wheel drops it, a reply landing slides other text under it. Now a chat keeps its own
 selection (`chatsel.rs`), each end a line of a card and a column: it is lit wherever that text is, copied from the laid lines whether or not they are on screen, and Shift+click carries it on after a scroll. Past the transcript's first or last row (the header,

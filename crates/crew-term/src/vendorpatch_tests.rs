@@ -30,6 +30,7 @@ fn vendored_alacritty_getters_are_applied() {
         term.inactive_grid()[Line(0)][alacritty_terminal::index::Column(0)].c,
         'k'
     );
+    term.inactive_grid_mut().update_history(7);
     assert_eq!(*term.scroll_region(), Line(1)..Line(5));
     assert!(term.tab_stops()[2], "HTS at column 3 is not reported");
     assert_eq!(term.active_charset(), CharsetIndex::G1);
