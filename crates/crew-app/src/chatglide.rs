@@ -54,6 +54,16 @@ fn last_card_offset(messages: &[&Message], view: View<'_>, scroll: usize, now_ms
     offset_rows(&m.ts, now_ms, crate::motion::level())
 }
 
+/// Rows line `at` of `l`, as the window draws it, is off by while the last
+/// card slides in: a press then is on the line drawn there, not under it.
+pub(crate) fn slid(l: &crate::chathold::Laid<'_>, scroll: usize, at: usize) -> usize {
+    let off = usize::from(last_card_offset(l.messages, l.view, scroll, l.now));
+    match l.spans.last() {
+        Some(card) if at >= card.start + off => off,
+        _ => 0,
+    }
+}
+
 /// The scroll-windowed card lines of `messages` in a `rows`-row window from
 /// `top_row`, each tagged with its absolute row — `chatplace::window` plus
 /// the arrival glide on the last card. `now_ms` is the fade/glide clock
@@ -67,7 +77,8 @@ pub(crate) fn place(
     view: View<'_>,
     now_ms: u64,
 ) -> Vec<(u16, CardLine)> {
-    let (lines, spans) = crate::chatmsgs::card_lines_spanned(messages, cols as usize, now_ms, view);
+    let (mut lines, spans) =
+        crate::chatmsgs::card_lines_spanned(messages, cols as usize, now_ms, view);
     let total = lines.len();
     let laid = crate::chathold::Laid {
         messages,
@@ -77,6 +88,9 @@ pub(crate) fn place(
         cols: cols.into(),
         now: now_ms,
     };
+    if let Some(sel) = view.sel {
+        sel.wash(&laid, &mut lines);
+    }
     let back = laid.back(rows.into(), scroll);
     let mut placed = crate::chatplace::window(lines, rows, top_row, back);
     let offset = last_card_offset(messages, view, scroll, now_ms);

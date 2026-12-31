@@ -9,8 +9,10 @@
 //! xterm's gesture, and every terminal's since.
 //!
 //! Only where the selection survives the scrolling: a terminal's lives in the
-//! buffer and an edited document's is source bytes ([`crate::viewmouse`]),
-//! while [`crate::gridsel`]'s is made of screen cells.
+//! buffer, an edited document's is source bytes ([`crate::viewmouse`]) and a
+//! transcript's is lines of its cards ([`crate::chatsel`]), while
+//! [`crate::gridsel`]'s is made of screen cells. A transcript's rows are not
+//! its pane's: over the header or the composer the pointer has left them.
 //!
 //! A held pointer sends no events, so the scroll runs on the poll tick. It
 //! is function, not decoration: Motion off scrolls the same rows.
@@ -52,11 +54,15 @@ impl CrewApp {
         let near = |px: f32, n: u16| (px.max(0.0) as u16).min(n.saturating_sub(1));
         let (dx, dy) = (self.cursor.0 - x, self.cursor.1 - y);
         let cell = (near(dx / cw, grid.cols), near(dy / ch, grid.rows));
+        let pane = self.panes.get(drag.pane)?;
+        let own = pane.chat_selected().and_then(|c| c.sel_reach(grid));
+        let (top, end) = own.unwrap_or((0, grid.rows));
         // A press can land just under the last row (the card's slack, its
         // bottom rule) and hold still there: that has not left anywhere.
-        let floor = ch * f32::from(grid.rows.max(drag.anchor.1.saturating_add(1)));
-        let rows = if dy < 0.0 {
-            pace(-dy, ch)
+        let floor = ch * f32::from(end.max(drag.anchor.1.saturating_add(1)));
+        let roof = ch * f32::from(top);
+        let rows = if dy < roof {
+            pace(roof - dy, ch)
         } else if dy >= floor {
             -pace(dy - floor, ch)
         } else {
@@ -99,11 +105,10 @@ impl CrewApp {
         };
         let since = now.saturating_sub(drag.beat);
         let due = rows != 0 && drag.beat != 0 && since >= BEAT_MS;
-        let Some((off, history)) = self.drag_scrollback(drag.pane) else {
+        let Some(off) = self.drag_off(drag.pane) else {
             return false;
         };
-        let room = if rows > 0 { off < history } else { off > 0 };
-        if due && room {
+        if due && self.drag_room(drag.pane, rows) {
             // Before the rows move: the press was made on this screen.
             if !drag.moved {
                 self.drag_extend(cell);
@@ -112,7 +117,7 @@ impl CrewApp {
             pane.glide.scroll.stop();
             crate::scroll::scroll_pane(pane, rows);
         }
-        let off = self.drag_scrollback(drag.pane).map_or(off, |(o, _)| o);
+        let off = self.drag_off(drag.pane).unwrap_or(off);
         if let Some(d) = self.drag.as_mut() {
             if due {
                 // Not `now`: a beat ends between two ticks, and rounding each
@@ -130,8 +135,24 @@ impl CrewApp {
         follow
     }
 
-    /// `(rows scrolled back, rows of history)` of pane `i`: a
-    /// terminal, or a document being edited (what is above its last page).
+    /// [`CrewApp::drag_scrollback`]'s first, asked on every tick of a held
+    /// drag: a transcript answers without being laid out.
+    pub(crate) fn drag_off(&self, i: usize) -> Option<usize> {
+        match self.panes.get(i)?.chat_selected() {
+            Some(c) => Some(c.scroll),
+            None => self.drag_scrollback(i).map(|(off, _)| off),
+        }
+    }
+
+    /// Whether pane `i` has text to scroll to, `rows` as `drag_reach` has it.
+    fn drag_room(&self, i: usize, rows: i32) -> bool {
+        self.drag_scrollback(i)
+            .is_some_and(|(off, history)| if rows > 0 { off < history } else { off > 0 })
+    }
+
+    /// `(rows scrolled back, rows of history)` of pane `i`: a terminal, a
+    /// document being edited (what is above its last page), or a transcript
+    /// the drag began in.
     pub(crate) fn drag_scrollback(&self, i: usize) -> Option<(usize, usize)> {
         let p = self.panes.get(i)?;
         match &p.content {
@@ -139,17 +160,18 @@ impl CrewApp {
             PaneContent::View(v) if v.caret.is_some() => {
                 Some(v.scrollback(p.grid.cols, p.grid.rows))
             }
+            PaneContent::Chat(c) if c.sel.is_some() => c.sel_scrollback(p.grid),
             _ => None,
         }
     }
 
-    /// A wheel scroll moved the content under a transcript's widened drag:
+    /// A wheel scroll moved the content under a widened drag made of cells:
     /// its press cell no longer holds the word it took, so the drag ends
     /// rather than widen from whatever scrolled under it.
     pub(crate) fn drop_widened_grid_drag(&mut self) {
         let grid = |d: &Drag| {
             // A pane that can say how far back it is holds its own selection.
-            d.widened && self.drag_scrollback(d.pane).is_none()
+            d.widened && self.drag_off(d.pane).is_none()
         };
         if self.drag.as_ref().is_some_and(grid) {
             self.drag = None;

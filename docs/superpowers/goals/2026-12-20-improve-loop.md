@@ -230,6 +230,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 48 (ui 6, what round 20 left, with round 44's `Hold` as the content line it asked for): a drag in smith's chat selects past the edge of the pane.** A terminal and an edited document scroll under a held drag; a chat stops at the last
+row, so a reply taller than its pane cannot be selected with the mouse at all, only copied whole. And what was selected was made of screen cells: the wheel drops it, a reply landing slides other text under it. Now a chat keeps its own
+selection (`chatsel.rs`), each end a line of a card and a column: it is lit wherever that text is, copied from the laid lines whether or not they are on screen, and Shift+click carries it on after a scroll. Past the transcript's first or last row (the header,
+the composer) the pane scrolls at the terminal's pace. It lapses when its card is gone or the width, source or compact view changes. A press in the composer, under a popup or in a pane under 3 rows selects by cells as before; so do viewers, inbox, todo, Far.
+Measured: lines copied by one drag from a 60-paragraph reply, before → after; a drag tick's cost, inside and past the edge; a shot. Rows on screen: none. Cut line: if the gate fails three times, drop it and take row 10.
+
 **Round 47 (smith 7, left by rounds 23 and 39): what the repair pass changed is said, and what it achieved is remembered.** When the project's check fails after a task, crew edits files again, unasked, to
 fix it. The receipt has gone out by then, so a file only the pass touched is named nowhere, in the pane or by `crew exec`, and its diff is never shown: the edits least asked for are the ones not told. Now the
 pass gets a receipt of its own, `task #1 repair pass · 1 file changed (+1 −1): ~ src/lib.rs` over its diff, measured from the tree as the pass found it (not the task's: that would say the task's edits twice), and the second

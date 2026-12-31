@@ -44,6 +44,7 @@ impl CrewApp {
         }
         self.drag = Some(drag);
         self.cell_sel = None;
+        self.drop_chat_sels(None);
         self.focused = i;
         self.input.focused = false;
         true
@@ -53,8 +54,21 @@ impl CrewApp {
     pub(crate) fn view_edit_release(&mut self, i: usize) {
         if let Some(p) = self.panes.get_mut(i) {
             let grid = p.grid;
-            if let PaneContent::View(v) = &mut p.content {
-                v.mouse_settle(grid.cols, grid.rows);
+            match &mut p.content {
+                PaneContent::View(v) => v.mouse_settle(grid.cols, grid.rows),
+                PaneContent::Chat(c) => c.sel_release(grid.cols),
+                _ => {}
+            }
+        }
+    }
+
+    /// Drop what is selected in every chat but pane `kept`: one selection
+    /// is lit at a time.
+    pub(crate) fn drop_chat_sels(&mut self, kept: Option<usize>) {
+        for (i, p) in self.panes.iter_mut().enumerate() {
+            match &mut p.content {
+                PaneContent::Chat(c) if kept != Some(i) => c.sel = None,
+                _ => {}
             }
         }
     }
@@ -69,7 +83,7 @@ impl CrewApp {
 }
 
 /// Carry `d`'s selection to cell `at` of `pane`. False when it is no document
-/// being edited, and the drag is another's to answer.
+/// being edited and no transcript's own, and the drag is another's to answer.
 pub(crate) fn drag(pane: &mut Pane, d: &Drag, (col, row): (u16, u16)) -> bool {
     let cols = pane.grid.cols;
     match &mut pane.content {
@@ -80,6 +94,14 @@ pub(crate) fn drag(pane: &mut Pane, d: &Drag, (col, row): (u16, u16)) -> bool {
                 true => v.mouse_home(d.grain(), cols),
                 false => v.mouse_drag((usize::from(row), col), d.grain(), cols),
             }
+            true
+        }
+        PaneContent::Chat(c) if c.sel.is_some() => {
+            // A Shift press kept the older mark; moving, it starts its own.
+            if d.extend && !d.moved {
+                c.sel_press(d.anchor, pane.grid);
+            }
+            c.sel_to((col, row), pane.grid);
             true
         }
         _ => false,

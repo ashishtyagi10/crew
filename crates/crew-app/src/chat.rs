@@ -6,8 +6,7 @@ use crate::chatlayout::Message;
 pub use crate::chatevents::HostAction;
 
 pub struct ChatPane {
-    /// This pane's animated footer numbers. Per-pane, not global: two chat
-    /// panes each sweep their own cost and token totals (see [`crate::readout`]).
+    /// This pane's own animated footer numbers (see [`crate::readout`]).
     pub(crate) readouts: crate::readout::Readouts,
     pub plugin: Plugin,
     pub channel: String,
@@ -20,6 +19,7 @@ pub struct ChatPane {
     pub scroll: usize,
     /// and the line being read there, which stays put after (`chathold`).
     pub(crate) hold: Option<crate::chathold::Hold>,
+    pub(crate) sel: Option<crate::chatsel::ChatSel>,
     /// A message was sent and no reply has arrived yet — drives the pane's
     /// indeterminate "thinking" progress sweep. Cleared by
     /// `chatsettle::absorb_message` when a reply lands.

@@ -752,8 +752,10 @@ shell does. Two quick clicks in different places are two clicks.
 when nothing is selected, by whole words after a double click, by lines after a
 triple. In a terminal, typing, a new width, or the program clearing that text forgets
 where it began; a click the program took for itself is not one crew extends from.
-In any other pane (an agent's transcript, Far, the inbox) it holds while that text
-stays where it was on screen: a scroll, a new reply or a fold that moves it forgets it. A
+In an agent's transcript what you selected stays on its text, through a scroll and new
+replies, until you click again, that message goes, or the pane changes width or view
+(compact, raw). In any other pane (Far, the inbox) it holds while that text
+stays where it was on screen: a scroll that moves it forgets it. A
 click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
 pane acts on (a button, a list row) does what it always does.
 **Option+drag** (Alt+drag) in a terminal selects a rectangle: the columns between the press
@@ -767,7 +769,9 @@ stays on the nearest character the pane has. In a terminal, hold it above the fi
 row or below the last and the scrollback scrolls under it, taking the lines along —
 twenty rows a second at the edge, faster the further out — until the buffer ends
 or you let go. The wheel carries a selection already begun along with
-it, too. Other panes keep to what is on screen.
+it, too. An agent's transcript does the same with the pointer over its header or its
+composer, so a reply taller than the pane can be selected whole. Other panes keep to
+what is on screen.
 
 A terminal program that turns on mouse reporting (DECSET 1000, 1002 or
 1003; SGR-encoded under 1006, legacy X10 otherwise) gets the click instead:

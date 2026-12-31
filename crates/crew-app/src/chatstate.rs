@@ -21,6 +21,7 @@ impl ChatPane {
             agents: Vec::new(),
             scroll: 0,
             hold: None,
+            sel: None,
             awaiting: false,
             active: Vec::new(),
             tokens: 0,
@@ -86,6 +87,7 @@ impl ChatPane {
             tools: &self.tools.blocks,
             thoughts: &self.thoughts,
             hold: self.hold.as_ref(),
+            sel: self.sel.as_ref(),
             cwd: self.cwd.as_deref().map(std::path::Path::new),
         }
     }

@@ -1,8 +1,9 @@
 //! Generic, pane-agnostic mouse selection over a rendered cell grid.
 //!
 //! Terminal panes select through alacritty's own grid model (see
-//! [`crate::select`]). Every *other* pane kind — chat, settings, far, swarm —
-//! renders to a flat `Vec<CellView>` with no selection of its own, so this
+//! [`crate::select`]) and a chat's transcript through its own lines
+//! ([`crate::chatsel`]). Every *other* pane kind — settings, far, swarm — and
+//! the rest of a chat renders to a flat `Vec<CellView>` with no selection of its own, so this
 //! module provides a linear (reading-order) selection that works purely off the
 //! rendered cells: it highlights the selected glyphs and extracts their text.
 use std::collections::BTreeMap;

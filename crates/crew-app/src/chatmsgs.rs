@@ -51,6 +51,8 @@ pub(crate) struct View<'a> {
     pub(crate) thoughts: &'a crate::chatthought::Thoughts,
     /// The line a scrolled-back window starts at (see `chathold`).
     pub(crate) hold: Option<&'a crate::chathold::Hold>,
+    /// What the mouse selected (see `chatsel`).
+    pub(crate) sel: Option<&'a crate::chatsel::ChatSel>,
     /// The pane's working directory — where a picture's relative source
     /// resolves (`chatimage::fate`); `None` leaves every such picture named.
     pub(crate) cwd: Option<&'a std::path::Path>,
@@ -67,6 +69,7 @@ impl Default for View<'_> {
             tools: &[],
             thoughts: &crate::chatthought::EMPTY,
             hold: None,
+            sel: None,
             cwd: None,
         }
     }
