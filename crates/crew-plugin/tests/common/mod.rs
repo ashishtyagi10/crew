@@ -138,6 +138,10 @@ fn configure(command: &mut Command, path_dir: &Path, env: &[(&str, &str)]) {
         // test's tool calls: the hooks file is user-level by design, so no
         // project dir can stand in for it, and the switch is the way out.
         .env("CREW_HOOKS", "0")
+        // Who the work is for and what may be changed are the test's to say, not those of a
+        // broker the suite happens to be run under.
+        .env_remove("CREW_REQUESTER")
+        .env_remove("CREW_SYS_MODE")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         // To a file, not /dev/null: stderr is one of the log sinks the

@@ -4991,7 +4991,7 @@ where I am, and what changed in the repo since yesterday" --every daily
 ```
 
 It fires on its own clock, runs as a trigger (so it may read the world and
-must ask before doing anything irreversible), and the answer arrives on the
+is refused anything irreversible), and the answer arrives on the
 channel you set it from. Anything the agent can reach — an integration
 manifest, an MCP server, `sys:run` — is a source it can assemble from.
 
@@ -5005,13 +5005,15 @@ task for an agent, a bare `cancel` (or `snooze`) is still a refusal or a task,
 and a conversation waiting on an approval has nothing it says read as a
 command. The ledger answers from a phone too: `tools`, `ledger` or *what have
 you done?* returns the last ten calls — a trailing word narrows them (`tools
-gmail`, *what did you do with gmail?*) — so the pocket the approvals arrive in
-can also see what it has already approved.
+gmail`, *what did you do with gmail?*) — so the phone can see
+what was done, and what was refused.
 
 A line that starts with `!` runs a shell command only for the person at this
-machine; from a phone it is refused. So, for now, is a tool call an agent makes
-there that cannot be undone (`sys:run`, most MCP tools): the question does not
-reach the phone yet.
+machine; from a phone it is refused. So, for now, is a call one of crew's own
+agents makes there to a tool that cannot be undone (`sys:run`, most MCP tools):
+the question does not reach the phone yet. An agent that is another program
+(`@claude`, `@codex`, `@opencode`) runs its own tools by its own rules, and crew
+does not stand between.
 
 Four things it deliberately does:
 

@@ -56,6 +56,11 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
   fake session only. `docs/CREW.md` now says it does not reach the phone. To do it well: one question at a time (`Route::awaiting` holds one id, so a second question overwrites the first and "yes" answers the one not read);
   a question nobody answered must lapse in the daemon too (`awaiting` is cleared only by a yes, a no or a dead session, so after the broker's 5 minutes every message is met with "I need a yes or a no"; the spend cap's
   question reaches a channel today and has this fault, read in the code); `/stop` must pass while one waits; and the command is shown whole, not cut at 160 characters. Then `!cmd` from a phone can ask too. M.
+- A CLI agent (`@claude`, `@codex`, `@opencode`) asked from a phone or a schedule runs its own tools with no gate of crew's: the adapters never read `Requester` (review, read). Check what each CLI allows headless, then
+  start it read-only (`handsoff.rs` has Claude's `--permission-mode plan`) unless a person is at the pane. M.
+- A write is `Reversible`, so a phone or a schedule may write `.crew/check`, and `selfcheck` then runs that file in a shell with no gate; with `CREW_SYS_MODE` not `workspace`, `hooks.json` in the config folder too (review, read, not
+  driven). A write to either from anyone but the pane should be refused. S.
+- A picture whose alt text holds a `]`, or `![alt][ref]`, is still a shell line (review). S.
 - `#note` from a phone is kept for every later task and `/logout <name>` signs out, neither asks (read). S.
 
 **Found in round 18:**
@@ -227,7 +232,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 **Round 46 (ai, the row marked "take first next" in the smith queue, left by round 43; it is the harness's own gate): a `!` line runs a shell command only for the person at the pane.** `crew daemon` hands a
 broker whatever an allowed Telegram chat, the microphone or a schedule said, as it is, and `!cmd` was run with no question: `bang.rs` holds that the person typed it here. The same phone asking a MODEL to run a
 command is refused by the gate. Now the door reads who the broker works for (`approval::Requester`, which the daemon already sends) and runs the line only for a pane; anyone else is told why, and the ledger keeps the refusal. Refused, not asked:
-found while reading, the gate's question to a phone has never left the broker (queued under ai), so there is nothing to ask with yet. Also here: a message that starts with a markdown picture, `![shot](x.png) …`, is a message, not a shell line,
+found while reading, the gate's question about a tool call has never left the broker for a phone (queued under ai; the spend cap's does). Also here: a message that starts with a markdown picture, `![shot](x.png) …`, is a message, not a shell line,
 in the pane and in `crew exec` too. User sees, in the pane: nothing new. Measured: the real broker binary, `!touch` as pane, channel, trigger and garbage, before → after. Rows on screen: none.
 
 **Round 45 (crew, from the 2026-11-28 survey's row 4, deferred then because alacritty was not vendored): a program that asks for Unicode mode 2027 gets one emoji in one place.** opencode 1.19.6 (installed here, driven) sends

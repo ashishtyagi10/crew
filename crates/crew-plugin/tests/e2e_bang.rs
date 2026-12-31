@@ -2,7 +2,7 @@
 //! hands a broker what a phone or a schedule said, word for word, so a line that starts with `!`
 //! used to be a shell command from anyone who could write to it.
 mod common;
-use common::{messages, run_broker, unique_dir, PluginEvent};
+use common::{messages, run_broker_paced, unique_dir, PluginEvent};
 
 /// `text` sent to a broker working for `who` (`None`: nobody was named, as a pane's is).
 /// Whether `ran.txt` was made, everything said after the banner, and what the ledger holds.
@@ -14,15 +14,12 @@ fn send(who: Option<&str>, text: &str) -> (bool, Vec<PluginEvent>, String) {
         // The ledger lives under it; the developer's own is not a test's to write.
         ("HOME", home),
         ("XDG_CONFIG_HOME", home),
-        ("CREW_REQUESTER", who.unwrap_or_default()),
         ("PATH", "/usr/bin:/bin"),
     ];
-    if who.is_none() {
-        env.retain(|(k, _)| *k != "CREW_REQUESTER");
-    }
+    env.extend(who.map(|w| ("CREW_REQUESTER", w)));
     let line = serde_json::json!({"type": "send", "channel": "crew", "text": text, "seq": 7});
-    let ev = run_broker(&d, &env, &[&line.to_string()]);
     // The command runs on a thread the broker does not wait for when its input ends.
+    let ev = run_broker_paced(&d, &env, &[(&line.to_string(), 1_000)]);
     let made = d.join("ran.txt");
     let end = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while !made.exists() && std::time::Instant::now() < end {
@@ -43,6 +40,9 @@ fn a_shell_line_from_the_pane_runs() {
     }
 }
 
+/// Unix only: Windows' config folder does not follow `HOME`, so there the refusals would be
+/// written to the developer's own ledger. `bang::refused` is tested everywhere.
+#[cfg(unix)]
 #[test]
 fn a_shell_line_from_anyone_else_does_not_run_and_says_so() {
     // At once: each waits out the time a command would have had to run in.
@@ -53,13 +53,15 @@ fn a_shell_line_from_anyone_else_does_not_run_and_says_so() {
     });
 }
 
+#[cfg(unix)]
 fn refused(who: &str) {
-    let (ran, ev, _ledger) = send(Some(who), "!touch ran.txt");
+    let (ran, ev, ledger) = send(Some(who), "!touch ran.txt");
     assert!(!ran, "{who} ran a shell command");
     // A phone is sent the messages and nothing else.
     let said = messages(&ev);
     assert!(
-        said.iter().any(|(_, t)| t.contains("did not run")),
+        said.iter()
+            .any(|(_, t)| t.contains("typed in its own window")),
         "{who}: {said:?}"
     );
     let end = ev.iter().find_map(|e| match e {
@@ -67,13 +69,11 @@ fn refused(who: &str) {
         _ => None,
     });
     assert_eq!(end, Some(false), "{who}: a host that waits is told");
-    // Where the platform's config folder follows `HOME`.
-    #[cfg(unix)]
     assert!(
-        _ledger.contains(who.split(':').next_back().unwrap())
-            && _ledger.contains("!touch ran.txt")
-            && _ledger.contains("denied"),
-        "{who}: {_ledger}"
+        ledger.contains(who.split(':').next_back().unwrap())
+            && ledger.contains("!touch ran.txt")
+            && ledger.contains("denied"),
+        "{who}: {ledger}"
     );
 }
 
