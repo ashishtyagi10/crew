@@ -38,35 +38,32 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
     /// Add lines to the visible area.
     ///
-    /// Alacritty keeps the cursor at the bottom of the terminal as long as there
-    /// is scrollback available. Once scrollback is exhausted, new lines are
-    /// simply added to the bottom of the screen.
+    /// crew patch: the history comes down only to a screen that is full (see `Grid::pulled`), and
+    /// the rows it does not fill are added blank at the bottom.
     fn grow_lines<D>(&mut self, target: usize)
     where
         T: ResetDiscriminant<D>,
         D: PartialEq,
     {
-        let lines_added = target - self.lines;
+        let pulled = self.pulled(target);
+        let blank = target - self.lines - pulled;
 
         // Need to resize before updating buffer.
         self.raw.grow_visible_lines(target);
         self.lines = target;
 
-        let history_size = self.history_size();
-        let from_history = min(history_size, lines_added);
-
-        // Move existing lines up for every line that couldn't be pulled from history.
-        if from_history != lines_added {
-            let delta = lines_added - from_history;
-            self.scroll_up(&(Line(0)..Line(target as i32)), delta);
+        // Growing the buffer brought history down for every new line; take back what is not pulled.
+        self.raw.rotate(-(blank as isize));
+        for line in (target - blank..target).map(Line::from) {
+            self.raw[line].reset(&self.cursor.template);
         }
 
         // Move cursor down for every line pulled from history.
-        self.saved_cursor.point.line += from_history;
-        self.cursor.point.line += from_history;
+        self.saved_cursor.point.line += pulled;
+        self.cursor.point.line += pulled;
 
-        self.display_offset = self.display_offset.saturating_sub(lines_added);
-        self.decrease_scroll_limit(lines_added);
+        self.display_offset = self.display_offset.saturating_sub(pulled);
+        self.decrease_scroll_limit(pulled);
     }
 
     /// Remove lines from the visible area.

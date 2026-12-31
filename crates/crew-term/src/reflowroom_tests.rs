@@ -152,5 +152,7 @@ mod reflowfuzz_tests;
 
 #[path = "reflowcursor_tests.rs"]
 mod reflowcursor_tests;
+#[path = "reflowtall_tests.rs"]
+mod reflowtall_tests;
 #[path = "reflowview_tests.rs"]
 mod reflowview_tests;

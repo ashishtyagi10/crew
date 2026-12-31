@@ -671,10 +671,12 @@ impl<T> Term<T> {
         debug!("New num_cols is {num_cols} and num_lines is {num_lines}");
 
         // Move vi mode cursor with the content.
-        let history_size = self.history_size();
-        let mut delta = num_lines as i32 - old_lines as i32;
+        // crew patch: down by what the grid will pull, which is not always every line it gains.
         let min_delta = cmp::min(0, num_lines as i32 - self.grid.cursor.point.line.0 - 1);
-        delta = cmp::min(cmp::max(delta, min_delta), history_size as i32);
+        let delta = match num_lines > old_lines {
+            true => self.grid.pulled(num_lines) as i32,
+            false => cmp::max(num_lines as i32 - old_lines as i32, min_delta),
+        };
         self.vi_mode_cursor.point.line += delta;
 
         let is_alt = self.mode.contains(TermMode::ALT_SCREEN);

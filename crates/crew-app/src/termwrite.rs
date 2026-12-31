@@ -59,7 +59,7 @@ impl CrewApp {
                 // Answering is reading: the unread divider ([`crate::unread`])
                 // has served its purpose the moment you type into the pane it
                 // is drawn in.
-                t.read_at = t.pty.lines_seen();
+                t.read_at = t.pty.shell_lines();
                 let own = own(t.pty.input_modes());
                 let bytes = own.as_deref().unwrap_or(bytes);
                 if let Err(e) = t.input.write_all(bytes).and_then(|_| t.input.flush()) {

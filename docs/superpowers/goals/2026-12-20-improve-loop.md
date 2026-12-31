@@ -1,6 +1,6 @@
 # Improve loop — from 2026-12-20, unattended rounds
 
-**Status: fourth run, `scripts/improve-loop.sh 50`, began 2026-12-30 at round 27.** Rounds 1–31 are released (the last five in v0.30.50). A second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
+**Status: fourth run, `scripts/improve-loop.sh 50`, began 2026-12-30 at round 27, and goes on as `scripts/improve-loop.sh 40` from round 37.** Rounds 1–36 are released (the last five in v0.30.51). A second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
 after every 5 iterations"). Each round is a fresh headless `/crew <lane> one` session; it merges
 and pushes, never bumps, tags or releases — the harness cuts the release after every 5 counted
 rounds (`SAME_DAY=1 scripts/daily-release.sh`, notes written from `git log`).
@@ -27,11 +27,11 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 **Preflight (2026-12-25, round 16):** as before: System Events answers, `screencapture` is denied.
 **2026-12-28, round 20:** System Events counts processes and nothing more: window queries (-1719) and
 injected mouse or key events are denied too (`AXIsProcessTrusted` false), so no round can drive the
-GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, as a smoke test.
+GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `HOME` with its own `CREW_INSTANCE` does work, old build beside new (round 37).
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 36:** the same.
+**2026-12-30, rounds 28 to 37:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -160,8 +160,9 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    `docs/plan/pane-server.md`. The user is to confirm one stream per PANE first. L, split it.
 2. ~~A pane 1 column wide panics on a wide character~~ DONE round 25 (it also hung).
 5. ~~Narrowing a pane whose screen is not full scrolls its text into the history~~ DONE round 29. Left:
-   a TALLER pane still pulls history down over blank rows (`grow_lines`: Ctrl+L, close the pane below, and the cleared
-   lines are back; read in the code, not driven), the same rule would hold there, S. A command half typed when its
+   ~~a TALLER pane still pulls history down over blank rows~~ DONE round 37. Left of it: a pane cut down to its prompt's row
+   and then made taller is a full screen, so cleared lines still come down (Ctrl+L, more output than the short pane holds, close the pane below;
+   the grid would have to remember the blank rows the shrink took), S. A command half typed when its
    pane narrows is drawn twice by zsh and bash alike (the shell redraws from where its own layout says the
    prompt began); the shells with crew's marks could have the prompt wiped before the resize, M. A picture
    does not move with its text when the width changes (`termimg.rs`, its line is a number; read, not driven). M. A cursor in the middle of a wrapped line that already
@@ -186,6 +187,43 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 37 (crew 5, left by round 29): a taller pane keeps its top when there is room under the text.** The core pulls history down
+for every row a pane gains, so after Ctrl+L the cleared lines are back as soon as the pane below is closed. In an auto-tiled grid
+that is every open and close. Now, with a blank row under all the text (round 29's rule for widths; Ghostty asks if the cursor is off the last row),
+the new rows come in blank at the bottom; a full screen still fills from the history. `Term::resize` guesses the pull on its own to move the
+selection, so both ask one function. `lines_seen` counts blank rows, so a neighbour that grew would say "10 new": the read mark moves with the resize, and is kept in the shell's
+own lines (`shell_lines`), since a full-screen program's screen has no history to count.
+Out: a shrink that cuts down to the cursor, then a grow, still pulls. Measured: a real zsh through Ctrl+L, shrink, grow, before → after. Rows on screen: none.
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 37 | crew | MERGESHA | A pane made taller leaves its text where it is: cleared lines do not come back (unreleased) | a real zsh in a pane, through the layout's own call: `seq 60`, Ctrl+L, `echo hi`, a pane opens below and closes. Main: 18 old lines back above the prompt (`44` … `60`, an old prompt) → the same three lines as before. A full screen is still filled from the history. History at its cap, under a full-screen program too: every line is kept (core test). Unread: the change alone would have put `17 new` on an unfocused pane that grew → 0, and a mark of 2 stays 2, under a full-screen program too (there the count was taken on a screen with no history). A resize no longer reads as "working" in a pane that is scrolled back. 12 new tests, 15 mutants red (two survived the first tests). A Sonnet review found the mark lost when a pane under vim is resized (this round's own fault) and the "working" flash: both fixed. alacritty's own tests pass on the patched crate. Driven live with `crew pane` (run, ctrl+l, three panes opened and closed, capture), each build in its own HOME: v0.30.50 brings 21 old lines back, the built branch none. This drives the real layout with no key events: use it again. The nav's unread badge was not looked at. Gate 10056 passed / 0 failed, 0 warnings, in two groups at once |
+
+## Pending release
+
+(Rounds since v0.30.51. The harness writes the CHANGELOG from `git log`; these paragraphs are the
+house-voice draft for it.)
+
+- Closing a pane no longer brings back what you cleared. When a terminal got taller, crew filled the new rows with old lines from the
+  scrollback, so after Ctrl+L they were back as soon as the pane below closed. Now, if there is room under your prompt, the new rows
+  come in blank at the bottom and nothing moves. A screen that is full to the last row still shows more of its history. A pane that changes size
+  while you are in another one no longer counts the change as new lines, also when vim or another full-screen program is open in it. Costs nothing. The rule
+  is Ghostty's.
+
+## Archive
+
+### Shipped in v0.30.51 (rounds 32–36)
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 32 | ui | dc04506e | Shift+click extends the selection in the panes made of screen cells (v0.30.51) | through the calls the events make, on built frames of an agent transcript: click `beta`, Shift+click the end of `gamma` → a plain click, nothing selected → `beta gamma` lit and copied; after a double click whole words either way, after a triple lines. Driven on a transcript and an inbox only; Far, the viewer, usage and dash take the same path, not driven. The clicked fold stays shut, a plan's `run` still answers, a view scrolled back stays put when Shift goes down. Text that moved under the first click (reply, fold, scroll) → a plain click. A triple click in an inbox mail copied the list's row (`about t`) → the mail's line. 10 new tests, 18 mutants red (five survived the first tests, which were tightened). A Sonnet review found the plan button losing its press and a fold toggling when the text moved before the release: both fixed. A press costs one build of the pane's cells: 14 ms on 1500 replies in a DEBUG build, whose frame is 44. GUI not driven live (denied); nothing new drawn. Gate 9985 passed / 0 failed, 0 warnings |
+| 33 | crew | 8061f689, 879dccd2 | vim and tmux get the modified keys they ask for: xterm's modifyOtherKeys (v0.30.51) | real `/usr/bin/vim` in a crew pane, insert maps, keys through crew's own encoder, the old encoder's bytes → the new (both on the new core, which answers vim's query): Ctrl+I `[TAB]` → `[CTRL-I]`, Shift+Enter and Ctrl+Enter a blank line → `[S-CR]` `[C-CR]`, Ctrl+; `;` → `[C-SEMI]`, Ctrl+1 `1` → `[C-1]`, Ctrl+Shift+A → `[C-S-A]`; Tab, Shift+Tab, Shift+Space, Shift+Backspace and Ctrl+C as before, level 0 again after `:wq`. `CSI ? 4 m` was unanswered → `CSI > 4 ; 2 m` (the form read in xterm's source). Shell with prompt marks: a killed vim's level goes at the prompt; without marks it stays while the alternate screen does (queued). The first merge broke one thing, found after it and fixed in the second: once vim knows the level is on, a raw control byte fires no Ctrl map, and `/broadcast` still sent those; now each pane gets its own form. 16 new tests, 31 mutants red. A Sonnet review found the README promising emacs a key level 1 does not send, a deviation from xterm not written down, and Ctrl+Alt+Shift+A taken for AltGr off a Mac (kitty flag 1 too): all fixed. Built app in its own HOME, `crew pane keys` into vim: `[TAB][CTRL-I][C-CR][C-A]`. Not driven: tmux and emacs (not installed), and a live key press (events denied): no test reaches `otherkeys::key_event` or its line in `keyroute.rs`, and winit's answer for Ctrl+Shift+digit is read in its source, not seen. Nothing drawn changed. Gate 10001 passed / 0 failed, 0 warnings, in two groups at once |
+| 34 | ai | 53977e8e | A model cut at its token limit before a word hands on to the next one (v0.30.51) | `crew exec` on a stub, first model cut, second good, v0.30.50 → built: answer `… (cut off at the token limit)` → the second model's answer, and `fell back to good · cut: cut off at the token limit before a word (4096 tokens)`; four requests both times, but the old ones all went to the cut model. All models cut: the same marker as before, exit 0 (queued), and the routing line says `the model hit its token limit before a word`, not `off-grammar`; one model alone: 4 requests → 2. Live, one run each, Flint (free, cannot stop thinking) before Nemotron: the router got nothing twice and fell back → routed by Nemotron; the turn itself was not cut in either run. The shape of a cut reply was captured live first. 15 new tests, 31 mutants: 30 red, the last (the router's wiring) is seen only in the driven run. On the Anthropic wire, stub only; there a rung that has only thought when it fails now walks on too, as on the OpenAI wire. A Sonnet review found an empty reply below a cut one restarting the whole walk up to three times, three untrue doc lines and a file at 201 lines: all fixed; its timeout finding and two corners where a cut reply's cost is lost are queued. GUI not driven (denied); nothing drawn changed. Gate 10016 passed / 0 failed, 0 warnings, in two groups at once (give the crew-app group `</dev/null`: the `crew hook` test reads stdin and hung on an open one) |
+| 35 | smith | 19977ff7 | `crew exec` says how the task ended: the files it changed and how the check went (v0.30.51) | real binary on a stub provider, stderr before → after. An edit: nothing → `task #1: 1 file changed (+1 −0): + hi.txt`. A project check that fails: a second unexplained tool line → `check: false — FAILED`, `taking one pass at it`, `(one pass was not enough)`; exit 0 both times (queued). `--timeout` after the edit: `timed out` alone → `task #1 stopped · 1 file changed …` above it. stdout and exit codes the same in every run driven; a `✗` ending after a good reply (a crash) now exits 1, in a unit test only. In a repository where git knows nobody: no receipt and no check → both, in the new e2e. In the pane too: a stopped task no longer runs the project's check or a repair pass, and snapshots are authored by `crew`. 8 new tests; 15 mutants, 13 red at once, the 2 that survived (an untagged agent's note, a snapshot's parent) are red after a test each. A Sonnet review found the git identity, the check after a stop and a doc that promised too much: fixed; two more queued. A run in a pane was not driven (denied); nothing drawn changed. Gate 10024 passed / 0 failed, 0 warnings, in two groups at once |
+| 36 | ui | 0161fe64 | `/out`, `/copy out`, the ticks, the failed mark and `??` work in a fresh pane and after `clear` (v0.30.51) | a real zsh with crew's marks, the poll's own steps, main → branch. Fresh pane, `seq 5` after a sleep: `nothing has run in this pane yet` → its 5 lines. `seq 200`: the same → all 200. Full screen, `echo one; sleep; echo two`: `$` (the prompt) → `one two`. After `clear`: `171`, a line of an older command → `a b`. `??` on a failure in a fresh pane: the three commands above it too → its own line. Without marks: the lines printed after the poll noticed (the rest is queued). `/out` with 10 000 lines of scrollback, debug build: 9.3 s of a frozen window → 48 µs. 23 new tests; 22 mutants, 19 red at once, the other 3 after a test each. The advisor and a Sonnet review both found vim's span covering the history above it (older, now fixed), the advisor a start mark that `exec fish` leaves open: each seen red first. Looked at one offscreen shot: ticks on the first output rows. The built app was run in its own HOME (`crew pane`: stays up through the new poll); `/out` was NOT typed in it, key events are denied. Gate 10044 passed / 0 failed, 0 warnings, in two groups at once |
 
 **Round 36 (ui 9, found in round 24): a command's output is its own lines, whatever the screen looks like.** Both ends of a command were
 stamped with `lines_seen`, the bottom of the SCREEN, which is the cursor's line only when the screen is full. In a fresh pane or after `clear` every
@@ -233,49 +271,6 @@ when it is used: a new row, a fold, a keyboard scroll or a new width make the Sh
 An inbox keeps to its card. The click that extends does not toggle the fold it lands on. Terminals: unchanged.
 Out: a document being edited (its clicks place a caret, `viewedit.rs`). Measured through the calls the events
 make, on built frames. Rows on screen: none.
-
-## Log
-
-| Round | Lane | Merge | Title | Before → after |
-|---|---|---|---|---|
-| 32 | ui | dc04506e | Shift+click extends the selection in the panes made of screen cells (unreleased) | through the calls the events make, on built frames of an agent transcript: click `beta`, Shift+click the end of `gamma` → a plain click, nothing selected → `beta gamma` lit and copied; after a double click whole words either way, after a triple lines. Driven on a transcript and an inbox only; Far, the viewer, usage and dash take the same path, not driven. The clicked fold stays shut, a plan's `run` still answers, a view scrolled back stays put when Shift goes down. Text that moved under the first click (reply, fold, scroll) → a plain click. A triple click in an inbox mail copied the list's row (`about t`) → the mail's line. 10 new tests, 18 mutants red (five survived the first tests, which were tightened). A Sonnet review found the plan button losing its press and a fold toggling when the text moved before the release: both fixed. A press costs one build of the pane's cells: 14 ms on 1500 replies in a DEBUG build, whose frame is 44. GUI not driven live (denied); nothing new drawn. Gate 9985 passed / 0 failed, 0 warnings |
-| 33 | crew | 8061f689, 879dccd2 | vim and tmux get the modified keys they ask for: xterm's modifyOtherKeys (unreleased) | real `/usr/bin/vim` in a crew pane, insert maps, keys through crew's own encoder, the old encoder's bytes → the new (both on the new core, which answers vim's query): Ctrl+I `[TAB]` → `[CTRL-I]`, Shift+Enter and Ctrl+Enter a blank line → `[S-CR]` `[C-CR]`, Ctrl+; `;` → `[C-SEMI]`, Ctrl+1 `1` → `[C-1]`, Ctrl+Shift+A → `[C-S-A]`; Tab, Shift+Tab, Shift+Space, Shift+Backspace and Ctrl+C as before, level 0 again after `:wq`. `CSI ? 4 m` was unanswered → `CSI > 4 ; 2 m` (the form read in xterm's source). Shell with prompt marks: a killed vim's level goes at the prompt; without marks it stays while the alternate screen does (queued). The first merge broke one thing, found after it and fixed in the second: once vim knows the level is on, a raw control byte fires no Ctrl map, and `/broadcast` still sent those; now each pane gets its own form. 16 new tests, 31 mutants red. A Sonnet review found the README promising emacs a key level 1 does not send, a deviation from xterm not written down, and Ctrl+Alt+Shift+A taken for AltGr off a Mac (kitty flag 1 too): all fixed. Built app in its own HOME, `crew pane keys` into vim: `[TAB][CTRL-I][C-CR][C-A]`. Not driven: tmux and emacs (not installed), and a live key press (events denied): no test reaches `otherkeys::key_event` or its line in `keyroute.rs`, and winit's answer for Ctrl+Shift+digit is read in its source, not seen. Nothing drawn changed. Gate 10001 passed / 0 failed, 0 warnings, in two groups at once |
-| 34 | ai | 53977e8e | A model cut at its token limit before a word hands on to the next one (unreleased) | `crew exec` on a stub, first model cut, second good, v0.30.50 → built: answer `… (cut off at the token limit)` → the second model's answer, and `fell back to good · cut: cut off at the token limit before a word (4096 tokens)`; four requests both times, but the old ones all went to the cut model. All models cut: the same marker as before, exit 0 (queued), and the routing line says `the model hit its token limit before a word`, not `off-grammar`; one model alone: 4 requests → 2. Live, one run each, Flint (free, cannot stop thinking) before Nemotron: the router got nothing twice and fell back → routed by Nemotron; the turn itself was not cut in either run. The shape of a cut reply was captured live first. 15 new tests, 31 mutants: 30 red, the last (the router's wiring) is seen only in the driven run. On the Anthropic wire, stub only; there a rung that has only thought when it fails now walks on too, as on the OpenAI wire. A Sonnet review found an empty reply below a cut one restarting the whole walk up to three times, three untrue doc lines and a file at 201 lines: all fixed; its timeout finding and two corners where a cut reply's cost is lost are queued. GUI not driven (denied); nothing drawn changed. Gate 10016 passed / 0 failed, 0 warnings, in two groups at once (give the crew-app group `</dev/null`: the `crew hook` test reads stdin and hung on an open one) |
-| 35 | smith | 19977ff7 | `crew exec` says how the task ended: the files it changed and how the check went (unreleased) | real binary on a stub provider, stderr before → after. An edit: nothing → `task #1: 1 file changed (+1 −0): + hi.txt`. A project check that fails: a second unexplained tool line → `check: false — FAILED`, `taking one pass at it`, `(one pass was not enough)`; exit 0 both times (queued). `--timeout` after the edit: `timed out` alone → `task #1 stopped · 1 file changed …` above it. stdout and exit codes the same in every run driven; a `✗` ending after a good reply (a crash) now exits 1, in a unit test only. In a repository where git knows nobody: no receipt and no check → both, in the new e2e. In the pane too: a stopped task no longer runs the project's check or a repair pass, and snapshots are authored by `crew`. 8 new tests; 15 mutants, 13 red at once, the 2 that survived (an untagged agent's note, a snapshot's parent) are red after a test each. A Sonnet review found the git identity, the check after a stop and a doc that promised too much: fixed; two more queued. A run in a pane was not driven (denied); nothing drawn changed. Gate 10024 passed / 0 failed, 0 warnings, in two groups at once |
-| 36 | ui | 0161fe64 | `/out`, `/copy out`, the ticks, the failed mark and `??` work in a fresh pane and after `clear` (unreleased) | a real zsh with crew's marks, the poll's own steps, main → branch. Fresh pane, `seq 5` after a sleep: `nothing has run in this pane yet` → its 5 lines. `seq 200`: the same → all 200. Full screen, `echo one; sleep; echo two`: `$` (the prompt) → `one two`. After `clear`: `171`, a line of an older command → `a b`. `??` on a failure in a fresh pane: the three commands above it too → its own line. Without marks: the lines printed after the poll noticed (the rest is queued). `/out` with 10 000 lines of scrollback, debug build: 9.3 s of a frozen window → 48 µs. 23 new tests; 22 mutants, 19 red at once, the other 3 after a test each. The advisor and a Sonnet review both found vim's span covering the history above it (older, now fixed), the advisor a start mark that `exec fish` leaves open: each seen red first. Looked at one offscreen shot: ticks on the first output rows. The built app was run in its own HOME (`crew pane`: stays up through the new poll); `/out` was NOT typed in it, key events are denied. Gate 10044 passed / 0 failed, 0 warnings, in two groups at once |
-
-## Pending release
-
-(Rounds since v0.30.50. The harness writes the CHANGELOG from `git log`; these paragraphs are the
-house-voice draft for it.)
-
-- Shift+click now extends the selection in the panes that are not terminals too: an agent's transcript, Far, the
-  inbox, a document you are reading (not one you are editing). It used to clear what you had selected there. It runs from your last click, or carries on a
-  drag, and after a double click it grows by whole words, either way. The click that extends does not open the
-  fold it lands on, and a plan's buttons still answer. If a new reply, a fold or a scroll has moved the text you started
-  from, it counts as a plain click. Also fixed: a triple click in an open mail
-  copied the row of the list beside it; it takes the mail's line. Costs nothing.
-- vim now gets the modified keys it asks for, and so does tmux with `extended-keys` on: Ctrl+I is not Tab, and maps on
-  Ctrl+Enter, Shift+Enter, Ctrl+; or Ctrl+Shift+A fire. They ask with xterm's modifyOtherKeys, which crew ignored (it spoke
-  only the newer kitty protocol). A capital, Shift+Space, Shift+Tab and Backspace are sent as before, and a program that never asks
-  sees no change. Under `/broadcast` each pane gets the form its own program asked for. A vim that was killed does not leave the shell in that mode when the shell marks its prompts. The idea is xterm's; Ghostty
-  and iTerm2 have it.
-- A model that spends its whole reply thinking no longer ends the turn with "cut off at the token limit" and nothing else. If
-  there is another model in the chain, it is asked, and the "fell back to" line says why. This works for OpenAI-style providers and for Claude.
-  Picking how to handle your message no longer asks the same model twice when that happens, and the routing line says what went wrong. What the
-  skipped reply used is counted in the cost. Costs nothing when no model is cut. Found live in round 18, not taken from another tool.
-- `crew exec` now ends its log with what the task did: the files it changed, whether your project's check passed, and the repair pass if
-  there was one. None of that reached stderr before, so a CI log could show a clean answer over a build that had just broken. A run that
-  `--timeout` stopped says what it left changed. This also works where git has no name or email set, as on a fresh CI runner; there crew
-  used to take no snapshot, so it had no undo and ran no check either. And when you stop a task, crew no longer runs the check or starts a repair on
-  the half-done change. stdout is still the answer alone. A task that changes nothing adds nothing. Found driving round 27, not taken from another tool.
-- `/out`, `/copy out`, the marks on a pane's left border and Cmd+; now work in a pane that has not filled up yet, and after `clear`. crew noted
-  where a command's output was by the bottom of the screen, so there `/out` said nothing had run, a failure had no red mark to click, and `??` was sent
-  the output of other commands. On a full screen `/out` missed whatever came out in the first second. Now it takes the lines from your shell's own
-  marks, or from the cursor when the shell sends none. `/out` on a long scrollback no longer freezes the window while it reads. While vim or another full-screen
-  program is up, no marks are drawn over it, and `/out` says why it has nothing. Costs nothing when you run nothing. Found by our own tests in round 24, not taken from another tool.
-
-## Archive
 
 ### Shipped in v0.30.50 (rounds 27–31)
 

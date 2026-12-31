@@ -25,7 +25,12 @@ pub fn relayout_one(pane: &mut Pane, rect: Rect, cell_w: f32, cell_h: f32) {
     };
     if new_grid != pane.grid {
         if let PaneContent::Terminal(t) = &mut pane.content {
+            // A new size is not news: rows gained or rewrapped are no output, neither
+            // unread nor a sign that the program is at work.
+            let (shell, seen) = (t.pty.shell_lines(), t.pty.lines_seen());
             t.pty.resize(new_grid);
+            t.read_at = crate::unread::resized(t.read_at, shell, t.pty.shell_lines());
+            t.tail.gist.resized(seen, t.pty.lines_seen());
             // The grid reflowed: an open find bar's coordinates went with it.
             if let Some(f) = t.find.as_mut() {
                 f.refresh(&t.pty);
@@ -113,3 +118,7 @@ pub fn relayout(panes: &mut [Pane], rects: &[Rect], cell_w: f32, cell_h: f32) {
 #[cfg(all(test, unix))]
 #[path = "terminset_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "panefittall_tests.rs"]
+mod tall_tests;

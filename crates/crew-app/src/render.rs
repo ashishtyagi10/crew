@@ -71,7 +71,7 @@ impl CrewApp {
                 t.read_at,
                 true,
                 t.pty.display_offset() == 0,
-                t.pty.lines_seen(),
+                t.pty.shell_lines(),
             );
         }
         let focus_t = self.focus_fx(now);

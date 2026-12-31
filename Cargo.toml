@@ -115,6 +115,9 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #    `Point::sub` for the reflowed cursor is `room::back`, and the block that
 #    pulled the content down by cutting rows off the bottom is one line that
 #    moves the cursor up. Guarded by reflowroom_tests.rs in crew-term.
+#    A change of height keeps the same rule: grow_lines is rewritten round
+#    Grid::pulled, and Term::resize asks it how far the selection moves.
+#    Guarded by reflowtall_tests.rs in crew-term.
 # 3) src/term/mod.rs keeps xterm's modifyOtherKeys level, which upstream drops:
 #    the field, its reset in reset_state, set_modify_other_keys and
 #    report_modify_other_keys in the Handler impl, and a getter in the block of

@@ -8,11 +8,14 @@
 //! row under the cursor there is nothing to set aside, and the bottom of the
 //! screen holds still as it does upstream, except that `grow_columns` no longer
 //! cuts rows of text off the bottom to follow a cursor that is above them.
+//!
+//! A taller screen keeps to the same rule: with a blank row under the text it gains blank rows,
+//! where upstream brought the history down, cleared lines and all.
 
 use crate::index::{Column, Line, Point};
 
 use crate::grid::row::Row;
-use crate::grid::{Grid, GridCell};
+use crate::grid::{Dimensions, Grid, GridCell};
 
 /// The blank rows set aside, and what the reflow did to the rows of text on the screen. Row
 /// indices count from the last row of text up, as the reflow's own do.
@@ -71,6 +74,16 @@ impl Room {
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
+    /// How many lines of history come down onto the screen when it grows to `target` lines: as many
+    /// as there are, up to the lines it gains, when the text or the cursor is on the last row.
+    pub(crate) fn pulled(&self, target: usize) -> usize {
+        let last = Line(self.lines as i32 - 1);
+        if self.cursor.point.line < last && self.raw[last].is_clear() {
+            return 0;
+        }
+        self.history_size().min(target.saturating_sub(self.lines))
+    }
+
     /// Take the blank rows under the cursor off the front of `rows` (bottom row first). Until
     /// they are put back the cursor's line counts as if the text ended the screen.
     pub(super) fn take_room(&mut self, reflow: bool, rows: &mut Vec<Row<T>>) -> Room {
