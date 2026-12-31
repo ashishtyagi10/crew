@@ -156,13 +156,15 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 5. ~~Per-pane font zoom~~ already shipped for terminals (`/font pane <n>`, `panefont.rs`; found round 20). Left: other pane kinds, and it is not kept across a restart. M.
 6. ~~Drag-select past the edge scrolls~~ round 20 (terminals). ~~A smith transcript~~ DONE round 48 (`chatsel.rs`, `chatselend.rs`). Left: read-only viewers, Far, todo and the inbox select by SCREEN cell (`gridsel::CellSel`), so a drag there cannot scroll until the anchor is a content line. M.
    Left (round 48; S each): a selection let go on a line that redraws itself (a running tool, a thought's seconds) goes dark when its words change: it was copied, and Cmd+C then copies the screen; an end in a line's indent or on a blank line is held by its place only;
-   every line copied from a chat but the first keeps the one-column margin (older, and more to clean up now that long replies can be taken); the white words of a sender or `rust` tag are pale on the wash on light pages (older); a Shift+drag begun in the composer over a transcript mark loses its first move;
+   ~~every line copied from a chat but the first keeps the one-column margin~~ DONE round 52, with the pane's line breaks (`chatlay.rs`); the white words of a sender or `rust` tag are pale on the wash on light pages (older); a Shift+drag begun in the composer over a transcript mark loses its first move;
    a beat past the edge lays the transcript out three times (5.6 ms a tick on average with 200 cards, debug), and goes on at the top; `sel_end` is a third copy of the window arithmetic (`chatfold::line_index_at`); a selection begun with chat find or a popup open is still made of cells;
    `inside_the_transcript_a_held_drag_scrolls_nothing` guards the header's edge only.
    Also left (review, round 20): the wheel or output between the press and the FIRST move still anchors
    on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
+   Left by round 52 (S each): a thought opened and a tool's output copy as drawn (their indents, their wraps: `chatthoughtview.rs` wraps to strings, `Lay` would have to ride them); viewers, documents being read, Far, the inbox, and a chat with find or a popup open copy cells;
+   a line break the author made inside a list item or a footnote keeps the hanging indent (`md/layout.rs`, right for a list, wrong for a footnote); a card's header copies as `▍▐ planner ▌`; a double click on a word cut over two rows takes the part on its row (a long path or URL is what is hit), as Cmd+click does not.
 7. ~~Shift+click extends the selection~~ terminals round 28, every pane made of screen cells round 32.
    ~~A document being edited drops the selection on a Shift+click~~ DONE round 40, with drag, double and triple click (it had none).
    Left (round 40): a drag past the edge of a document WINDOW does not scroll it (a pane's does; `docwin/mouse.rs` has no tick; the wheel works), S.
@@ -243,7 +245,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 **Round 52 (ui 6, "every line copied from a chat but the first keeps the one-column margin", and what was found beside it): what you copy from a chat is its text, not its layout.** Copying takes the rows as laid out. So a paragraph
 pastes with a line break wherever the pane wrapped it, a long command from a code block pastes as two lines with a `↪` between them, and every line but the first is one column in (two in code; a `│` in a thread). A terminal joins its own wrapped lines.
-Now a wrapped row knows it is one (`chatlay.rs`: the blanks the wrap took out travel on the first cell of the row's text), and the copy joins it to the row above; the margin, a code field's padding, the hanging indent and the `↪` are neither lit nor copied. A line break the author wrote stays.
+Now a wrapped row knows it is one (`chatlay.rs`: the blanks the wrap took out travel on the first cell of the row's text), and the copy joins it to the row above; the margin, a code field's padding, a wrapped row's indent and the `↪` are neither lit nor copied; a fence's label row and closing row and a heading's rule are no lines at all. A line break the author wrote stays.
 A triple click takes the whole wrapped line, as in a terminal. Not in it: viewers and documents, tool output, thoughts, and a selection made of cells (find or a popup open).
 Measured: a fixture reply (paragraph, list, quote, indented and over-long code), selected whole: lines of the clipboard that are not lines of the source, before → after; a shot of the wash. Rows on screen: none. Cut line: three red gates, then the margin alone.
 
@@ -251,11 +253,16 @@ Measured: a fixture reply (paragraph, list, quote, indented and over-long code),
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 52 | ui | 8392de49 | what you copy from a chat is its text, not the pane's layout of it (unreleased) | in process, a reply with a paragraph, a list, an indented command too long for the pane and a quote, 50 columns, selected whole, main → this build: 13 lines with words on them, none a line of the source (a break at every wrap, a `↪` in the command, `▐ sh ▌`, a column of margin) → 7, four of them the source's to the byte, three differing in their mark only (`•` for `-`, `▎` for `>`). The command pastes as one line, its indent and tabs kept. A block dragged from its label to its closing row ends without a line break, so a shell waits. 16 new tests, 26 mutants, all red in the end (7 survived the first tests: 4 needed a test, 3 were needless code and went). A Sonnet review found tabs lost at the head of a code line (new, Go and Makefiles), an accent at the head of a wrapped row lost, blank lines from the block's own rows, a heading's badge and rule copied: all fixed; the older ones queued. The advisor found that a caret on a closing row made it a line again: fixed. Shots looked at on paper and glass, after the last change to what is lit. The window was not driven (no assistive access). Gate 10273 passed / 0 failed, 0 warnings, three groups at once (156 s) |
 
 ## Pending release
 
 (Rounds since v0.30.54. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- What you copy from an agent's reply pastes as it was written. Crew used to copy the rows as the pane had laid them out: a paragraph pasted with a line break at every wrap, every line but the first one column in, and a long command from a code block came as two lines with a `↪` between them.
+  Now a line the pane wrapped is one line again, as in any terminal, and the margin, a code block's label and padding, a heading's badge and rule are left out, and are no longer lit either: what you see lit is what you get. Indents and tabs in code stay, and a block dragged whole ends without a line break, so a shell waits for you.
+  A triple click takes the whole of a wrapped line. Bullets and the bar of a quote are copied as drawn. Thoughts, tool output, and panes you are only reading still copy as drawn. Costs nothing until something is selected.
 
 ## Archive
 
