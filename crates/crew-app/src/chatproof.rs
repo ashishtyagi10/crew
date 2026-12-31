@@ -55,7 +55,10 @@ impl Proof {
                         ..
                     },
             } => self.result(label, *ok, text, *ms),
-            PluginEvent::Message { text, .. } if text.starts_with("check: ") => self.checked = true,
+            PluginEvent::Message { text, .. } if text.starts_with("check: ") => {
+                // Stopped or out of time, it has no verdict to outrank anything with.
+                self.checked |= crew_plugin::check_verdict(text).is_some();
+            }
             PluginEvent::Message { text, .. } => {
                 let Some(card) = text.strip_prefix(crate::chatcard::TOOL_PREFIX) else {
                     return;

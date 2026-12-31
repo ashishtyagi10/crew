@@ -85,7 +85,7 @@ fn a_stop_kills_the_command_and_what_it_left_behind() {
     stopper.join().unwrap();
     assert_eq!(
         why,
-        "stopped by you; command killed; it had printed:\ngoing"
+        "its task was stopped; command killed; it had printed:\ngoing"
     );
     assert!(going.is_gone(), "its child runs on");
 }
@@ -111,7 +111,10 @@ fn a_stop_reaches_the_command_an_agent_runs() {
     let args = serde_json::json!({ "cmd": going.cmd() }).to_string();
     let why = tools.call("sys", "run", &args).unwrap_err();
     stopper.join().unwrap();
-    assert!(why.starts_with("stopped by you; command killed"), "{why}");
+    assert!(
+        why.starts_with("its task was stopped; command killed"),
+        "{why}"
+    );
     assert!(going.is_gone(), "its child runs on");
 }
 

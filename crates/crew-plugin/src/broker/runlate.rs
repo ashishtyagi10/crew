@@ -11,10 +11,10 @@ use std::time::Duration;
 use crew_hive::failexcerpt;
 
 const OPENS: &str = "timed out after ";
-/// The same words as a model call's that was stopped (`cancelscope::STOPPED`).
-const STOPPED: &str = super::cancelscope::STOPPED;
+/// Not "by you": a spent budget and an unanswered spend cap stop a task too (`spendcap`).
+const STOPPED: &str = "its task was stopped; ";
 /// A command whose task was stopped before it ran.
-pub(super) const NOT_STARTED: &str = "stopped by you; the command was not started";
+pub(super) const NOT_STARTED: &str = "its task was stopped; the command was not started";
 const STDERR: &str = "--- stderr ---";
 
 /// Bytes kept of the end of each stream. Both fit what the thread keeps of a `!cmd`
@@ -44,7 +44,7 @@ pub(super) fn said(why: Killed, printed: Option<Printed>) -> String {
         Killed::Late(limit) => {
             format!("{OPENS}{limit:?}; command killed \u{2014} raise it with CREW_SYS_TIMEOUT_MS")
         }
-        Killed::Stopped => format!("{STOPPED}; command killed"),
+        Killed::Stopped => format!("{STOPPED}command killed"),
     };
     let Some(((out, out_cut), (err, err_cut))) = printed else {
         return head;

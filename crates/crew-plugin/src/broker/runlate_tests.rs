@@ -42,14 +42,17 @@ fn a_long_output_keeps_its_end_and_a_cut_one_says_which_end() {
 #[test]
 fn a_stopped_command_says_who_ended_it_and_names_no_limit() {
     let why = said(Killed::Stopped, printed("a\n", "", false));
-    assert_eq!(why, "stopped by you; command killed; it had printed:\na");
+    assert_eq!(
+        why,
+        "its task was stopped; command killed; it had printed:\na"
+    );
     assert!(was_stopped(&why) && !is_late(&why));
     assert!(
         was_stopped(&format!("ERROR: {why}")),
         "as a text turn has it"
     );
     assert!(!was_stopped(&said(LATE, None)));
-    assert!(!was_stopped("exit 1\nstopped by you"));
+    assert!(!was_stopped("exit 1\nits task was stopped"));
 }
 
 #[test]

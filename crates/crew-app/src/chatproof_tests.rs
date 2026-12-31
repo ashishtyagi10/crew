@@ -149,42 +149,5 @@ fn crews_tools_on_the_hive_lane_are_heard_too() {
     );
 }
 
-/// One suite passed and the next hung until it was killed: nobody counted a failure.
-#[test]
-fn a_run_killed_after_a_green_suite_counts_no_failed_tests() {
-    let mut late = result("sys:run", false);
-    if let PluginEvent::Hive {
-        event: HiveEvent::ToolResult { text, .. },
-    } = &mut late
-    {
-        *text = "timed out after 120s; it had printed:\n\
-                 test result: ok. 41 passed; 0 failed; 0 ignored"
-            .into();
-    }
-    let args = r#"{"cmd":"cargo test"}"#;
-    let edit = call("sys:edit", r#"{"path":"a.rs"}"#);
-    let said = settled(&[edit, call("sys:run", args), late]);
-    let said = said.expect("an edit and a run");
-    assert_eq!(
-        said,
-        "\u{2717} failing: `cargo test` failed after the last edit"
-    );
-}
-
-/// A stop ends the turn and the test run in it: the run has no result, and a red one is not claimed.
-#[test]
-fn a_run_the_stop_ended_is_not_called_failing() {
-    let mut stopped = result("sys:run", false);
-    if let PluginEvent::Hive {
-        event: HiveEvent::ToolResult { text, .. },
-    } = &mut stopped
-    {
-        *text = "stopped by you; command killed; it had printed nothing".into();
-    }
-    let edit = call("sys:edit", r#"{"path":"a.rs"}"#);
-    let said = settled(&[edit, call("sys:run", r#"{"cmd":"cargo test"}"#), stopped]);
-    assert_eq!(
-        said.as_deref(),
-        Some("? `cargo test` was still running when the turn ended")
-    );
-}
+#[path = "chatproofkilled_tests.rs"]
+mod killed;

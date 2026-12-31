@@ -51,7 +51,7 @@ fn a_killed_check_says_so_above_the_failure_it_had_printed() {
 /// Whoever stopped it knows why: one line, and no verdict for `crew exec` to turn into a code.
 #[test]
 fn a_stopped_check_is_one_line_and_no_verdict() {
-    let why = "stopped by you; command killed; it had printed:\ntest a ... FAILED";
+    let why = "its task was stopped; command killed; it had printed:\ntest a ... FAILED";
     let said = line("make", &outcome(Err(why.into())));
     assert_eq!(said, "check: make \u{2014} stopped");
     assert_eq!(check_verdict(&said), None);
