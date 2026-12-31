@@ -152,17 +152,16 @@ fn level_one_sends_only_what_has_no_old_form() {
 }
 
 #[test]
-fn kitty_flags_broadcast_and_level_zero_leave_it_off() {
+fn kitty_flags_and_level_zero_leave_it_off() {
     let modes = |other_keys, kitty_flags| InputModes {
         other_keys,
         kitty_flags,
         kitty_keys: kitty_flags != 0,
         ..InputModes::default()
     };
-    assert_eq!(level(modes(2, 0), false), 2);
-    assert_eq!(level(modes(1, 0), false), 1);
-    assert_eq!(level(modes(2, 0), true), 0, "broadcast");
-    assert_eq!(level(modes(2, 1), false), 0, "kitty wins");
+    assert_eq!(level(modes(2, 0)), 2);
+    assert_eq!(level(modes(1, 0)), 1);
+    assert_eq!(level(modes(2, 1)), 0, "kitty wins");
     assert_eq!(text("a", "a", "C", 0), None);
     assert_eq!(key(NamedKey::Enter, "C", 0), None);
 }

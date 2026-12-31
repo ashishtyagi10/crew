@@ -22,16 +22,16 @@
 //! (xterm encodes Ctrl+Shift+A there). Arrows and function keys are
 //! `keyenc`'s at any level.
 use crate::keyenc::Mods;
-use crate::keykitty::{armed, is_altgr, meta_alt, param, printable};
+use crate::keykitty::{is_altgr, meta_alt, param, printable};
 use crew_term::InputModes;
 use winit::event::KeyEvent;
 use winit::keyboard::{Key, NamedKey};
 
 /// The level keys are encoded at: 0 while a kitty flag is on (that protocol
-/// wins, as in every terminal with both) and under `/broadcast`, whose bytes
-/// reach programs that never asked.
-fn level(modes: InputModes, broadcast: bool) -> u8 {
-    match modes.kitty_flags == 0 && armed(modes.other_keys > 0, broadcast) {
+/// wins, as in every terminal with both). Under `/broadcast` each pane is
+/// asked for its own (`termwrite`).
+fn level(modes: InputModes) -> u8 {
+    match modes.kitty_flags == 0 {
         true => modes.other_keys,
         false => 0,
     }
@@ -128,7 +128,7 @@ pub(crate) fn chord(
 ) -> Option<Vec<u8>> {
     // Alt in a chord is spelled out by its author: Meta, never a typing key
     // and never half of AltGr. That is a Mac with Option as Meta.
-    encode(key, bare, typed, m, level(modes, false), true, true)
+    encode(key, bare, typed, m, level(modes), true, true)
 }
 
 /// [`encode`] for a winit key press.
@@ -136,11 +136,10 @@ pub(crate) fn key_event(
     event: &KeyEvent,
     m: Mods,
     modes: InputModes,
-    broadcast: bool,
     option_as_meta: bool,
 ) -> Option<Vec<u8>> {
     use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
-    let level = level(modes, broadcast);
+    let level = level(modes);
     if level == 0 || !event.state.is_pressed() {
         return None;
     }
