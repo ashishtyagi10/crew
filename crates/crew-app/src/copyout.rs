@@ -17,8 +17,8 @@
 //! by Cmd+Opt+↑/↓ ([`crate::cmdjump`]) — the newest whose command line is at
 //! or above the view's top row. Without shell integration there are no marks,
 //! and guessing would copy the wrong text confidently: it says so instead.
-//! Likewise when a full-screen program was up, the width changed since, or
-//! the output was scrolled away: a notice, never wrong text.
+//! Likewise when a full-screen program was up, a smaller pane cut the lines
+//! off, or the output was scrolled away: a notice, never wrong text.
 //!
 //! `/out`, `/copy out` and fix-with-smith ([`crate::failctx`]) go by the
 //! poll's spans, which name the command; those take their lines from the same

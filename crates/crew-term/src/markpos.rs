@@ -6,7 +6,8 @@
 //! trick pictures use (`modelimage`), and exact for the same reason, since
 //! nothing past the mark has been parsed yet. The numbers are ABSOLUTE lines
 //! (`TermCore::screen_line` plus the cursor row), so they survive scrolling
-//! and a full scrollback's eviction.
+//! and a full scrollback's eviction; a change of width moves them with their
+//! text (`rewrap`).
 //!
 //! What a command's output is: every shell integration (zsh, bash PS0, fish,
 //! kitty's, iTerm2's, VS Code's) prints `C` from its preexec hook after the
@@ -85,17 +86,16 @@ impl Marks {
         self.list.iter().map(|m| (m.cut, m.line, m.col)).collect()
     }
 
-    /// The width is now `cols`: every mark goes where its text went.
-    pub fn rewrapped(&mut self, map: &crate::Rewrap, cols: u16) {
-        let on = |(l, c): (u64, u16)| (l, c.min(cols));
+    /// The pane was resized: every mark goes where its text went.
+    pub fn rewrapped(&mut self, map: &crate::Rewrap) {
         for m in self.list.iter_mut().filter(|m| !m.alt) {
             match map.at(m.line, m.col) {
-                Some(at) => (m.line, m.col) = on(at),
+                Some(at) => (m.line, m.col) = at,
                 None => m.gone = true,
             }
             m.from = map.line(m.from);
         }
-        self.begin = self.begin.and_then(|(l, c)| map.at(l, c)).map(on);
+        self.begin = self.begin.and_then(|(l, c)| map.at(l, c));
     }
 
     /// Whether `m`'s line still names a line of the primary buffer.

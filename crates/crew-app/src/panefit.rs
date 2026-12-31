@@ -34,6 +34,7 @@ pub fn relayout_one(pane: &mut Pane, rect: Rect, cell_w: f32, cell_h: f32) {
             if let Some(map) = t.pty.take_rewrap() {
                 t.spans.rewrapped(&map);
                 t.images.rewrapped(&map);
+                t.find.iter_mut().for_each(|f| f.rewrapped(&map));
             }
             t.read_at = crate::unread::resized(t.read_at, shell, t.pty.shell_lines());
             t.tail.gist.resized(seen, t.pty.lines_seen());

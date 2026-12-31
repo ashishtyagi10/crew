@@ -127,3 +127,16 @@ fn a_full_list_counts_as_a_floor_not_a_total() {
     };
     assert_eq!(f.count(), Some(("1/4999".into(), false)));
 }
+
+/// A neighbour pane opened: the match being read is still the current one.
+#[test]
+fn a_narrower_pane_keeps_the_current_match() {
+    let rows: String = (0..10).map(|i| format!("row {i} a long cat\r\n")).collect();
+    let (mut f, mut t) = found(&rows, "cat");
+    (0..3).for_each(|_| f.step(true, t.screen_line()));
+    t.resize(GridSize { cols: 11, rows: 4 });
+    f.rewrapped(&t.take_rewrap().unwrap());
+    f.sel = 0;
+    f.set_matches(t.find_all("cat"), t.screen_line());
+    assert_eq!(f.count(), Some(("4/10".into(), false)));
+}

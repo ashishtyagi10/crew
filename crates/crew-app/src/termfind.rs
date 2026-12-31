@@ -71,6 +71,12 @@ impl TermFind {
         self.matches = matches;
     }
 
+    /// The pane was resized: the current match goes with its text.
+    pub fn rewrapped(&mut self, map: &crew_term::Rewrap) {
+        let to = self.pin.and_then(|(l, c)| map.at(l as u64, c));
+        self.pin = to.map(|(l, c)| (l as i64, c));
+    }
+
     /// Re-run the search against `pty`'s buffer as it is now.
     pub fn refresh(&mut self, pty: &PtyTerm) {
         (self.dirty, self.last) = (false, Some(std::time::Instant::now()));

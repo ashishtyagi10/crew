@@ -171,3 +171,20 @@ fn the_alternate_screen_keeps_its_pictures_to_itself() {
         "drawn again on the shell's screen"
     );
 }
+
+/// A new width moves a picture with its text; one a full-screen program drew
+/// stays where that put it, since the program draws its screen anew.
+#[test]
+fn a_new_width_moves_only_the_shells_pictures() {
+    use crew_term::TermModel;
+    let grid = |cols| crew_term::GridSize { cols, rows: 9 };
+    let mut t = crew_term::HeadlessTerm::new(grid(60));
+    t.feed(format!("{}\r\npic", "z".repeat(50)).as_bytes());
+    let mut held = at(1, 0, (8, 4));
+    held.shown.extend(at(1, 0, (8, 4)).shown);
+    held.shown[1].alt = true;
+    t.resize(grid(20));
+    held.rewrapped(&t.take_rewrap().unwrap());
+    let lines: Vec<_> = held.shown.iter().map(|s| s.line).collect();
+    assert_eq!(lines, [3, 1]);
+}

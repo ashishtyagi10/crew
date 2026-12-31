@@ -155,3 +155,46 @@ fn a_jump_and_a_failed_mark_land_on_the_command() {
     let top: String = cells.iter().filter(|c| c.row == 0).map(|c| c.c).collect();
     assert!(top.starts_with("first5;"), "{top}");
 }
+
+/// `clear` was read but not yet applied to the picture on screen when the pane
+/// got wider: it is said in the old line numbers, and has to be applied first.
+#[test]
+fn a_clear_just_before_the_resize_still_takes_the_picture() {
+    // Ten long lines over it: far more rows in the narrow pane than the wide.
+    const PIC: &str = r"for i in $(seq 10); do printf '%0200d\n' $i; done
+        printf 'pic\033_Gf=24,s=1,v=1,a=T,c=4,r=2,C=1;yB4e\033\\ready'
+        read x; printf '\033[H\033[2Jclear'; cat";
+    let mut p = super::tests::term_pane();
+    let args = ["-c".to_string(), PIC.to_string()];
+    let pty = PtyTerm::spawn_in(p.grid, "/bin/sh", &args, Some(&std::env::temp_dir())).unwrap();
+    let t = term(&mut p);
+    t.input = pty.writer();
+    t.pty = pty;
+    size(&mut p, 240.0);
+    wait(&mut p, "ready");
+    let t = term(&mut p);
+    t.images.sync(t.pty.take_image_wipes(), t.pty.take_images());
+    assert!(t.images.loading(), "it was placed");
+    let _ = t.input.write_all(b"\n");
+    wait(&mut p, "clear");
+    size(&mut p, 1000.0);
+    let t = term(&mut p);
+    t.images.sync(t.pty.take_image_wipes(), t.pty.take_images());
+    assert!(!t.images.loading(), "cleared away");
+}
+
+/// Output that ends inside a row (the prompt goes on in it) keeps that row
+/// when a wider pane joins it to the one above.
+#[test]
+fn a_span_whose_last_row_was_joined_still_has_it() {
+    use crew_term::TermModel;
+    let grid = |cols| crew_term::GridSize { cols, rows: 9 };
+    let mut t = crew_term::HeadlessTerm::new(grid(20));
+    t.feed(&b"o".repeat(30));
+    let mut s = crate::cmdspan::Spans::default();
+    s.started("printf".into(), 0, 0);
+    s.close_at(1, 1);
+    t.resize(grid(80));
+    s.rewrapped(&t.take_rewrap().unwrap());
+    assert_eq!((s.0[0].from, s.0[0].to), (0, Some(1)));
+}

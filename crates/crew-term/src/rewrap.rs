@@ -87,7 +87,7 @@ impl Shape {
     }
 }
 
-/// One change of width: old places in the buffer to new ones, in absolute
+/// One resize: old places in the buffer to new ones, in absolute
 /// lines (`TermCore::screen_line`).
 #[derive(Debug)]
 pub struct Rewrap {

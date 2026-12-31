@@ -34,9 +34,9 @@ impl TermCore {
         // The height first, as the grid itself does it: the rows it cuts off
         // the bottom are then gone from the first count, not lines missing
         // from the second one that a blank row could pass for.
-        let cols = self.term.grid().columns();
+        let (cols, rows) = (self.term.columns(), self.term.screen_lines());
         self.term.resize(super::Dims { cols, ..dims });
-        if dims.cols != cols {
+        if dims.cols != cols || dims.rows < rows {
             let was = Shape::of(self.shell_grid());
             self.term.resize(dims);
             let now = Shape::of(self.shell_grid());
@@ -50,8 +50,7 @@ impl TermCore {
     /// Move everything tied to a line of the shell's screen, and leave the
     /// map for what the app holds ([`crate::PtyTerm::take_rewrap`]).
     fn carry(&mut self, map: Rewrap) {
-        let cols = self.term.columns() as u16;
-        self.marks.rewrapped(&map, cols);
+        self.marks.rewrapped(&map);
         self.images
             .retain_mut(|p| map.carry(p.alt, &mut p.line, &mut p.col));
         if self.alt() {
@@ -65,7 +64,7 @@ impl TermCore {
 
 impl crate::PtyTerm {
     /// Where lines went in the last [`resize`](crate::TermModel::resize), when
-    /// it changed the width. Once: for the app's own line numbers, taken right
+    /// it rewrapped the text or cut rows off. Once: for the app's own line numbers, taken right
     /// after the resize and before anything else is read from the pane.
     pub fn take_rewrap(&mut self) -> Option<Rewrap> {
         self.core.rewrap.take()

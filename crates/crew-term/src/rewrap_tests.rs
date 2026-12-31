@@ -79,6 +79,7 @@ fn every_place_is_followed_through_any_resize() {
             t.resize(to);
             let Some(map) = t.take_rewrap() else {
                 assert_eq!(old, usize::from(to.cols), "case {case}: no map");
+                assert_eq!(was, tokens(&t), "case {case}: no map, and lines moved");
                 continue;
             };
             let now = tokens(&t);
@@ -121,8 +122,11 @@ fn a_place_with_no_text_keeps_its_column_for_the_way_back() {
     t.resize(GridSize { cols: 20, rows: 9 });
     assert_eq!(t.take_rewrap().unwrap().at(0, 50), Some((0, 50)));
     assert!(t.take_rewrap().is_none(), "taken once");
-    t.resize(GridSize { cols: 20, rows: 5 });
-    assert!(t.take_rewrap().is_none(), "the same width moves nothing");
+    t.resize(GridSize { cols: 20, rows: 12 });
+    assert!(t.take_rewrap().is_none(), "rows gained move nothing");
+    t.resize(GridSize { cols: 20, rows: 3 });
+    let map = t.take_rewrap().unwrap();
+    assert_eq!((map.at(1, 0), map.at(5, 0)), (Some((1, 0)), None), "cut");
 }
 
 /// The end of a range is one past its last line, wherever that is.

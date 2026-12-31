@@ -94,11 +94,14 @@ fn a_prompt_on_the_outputs_row_stays_out_of_it() {
 /// not the text of whatever is on those lines now.
 #[test]
 fn output_that_was_cut_off_is_not_made_up() {
-    let mut t = shell(1);
-    t.feed(b"\x1b[H");
-    t.resize(at(45, 2));
-    t.resize(at(45, 12));
-    assert_eq!(t.command_output(), Err(OutputErr::Resized));
+    for cols in [45, 100] {
+        let mut t = shell(1);
+        t.feed(b"\x1b[H");
+        t.resize(at(cols, 2));
+        t.resize(at(cols, 12));
+        let got = t.command_output();
+        assert_eq!(got, Err(OutputErr::Resized), "{cols} columns");
+    }
 }
 
 /// A click on the command being typed still finds where it began.
@@ -120,4 +123,52 @@ fn a_picture_waiting_for_the_app_moves_with_its_line() {
     t.resize(at(20, 9));
     let p = &t.take_images()[0];
     assert_eq!((p.line, p.col), (3, 5));
+}
+
+/// Scrolled back, the command on view is the one copied, not the newest.
+#[test]
+fn the_command_on_view_is_still_the_one_copied() {
+    let mut t = shell(20);
+    t.resize(at(45, 12));
+    let map = t.take_rewrap().unwrap();
+    // `cmd4` is typed on line 16 (four lines a command), its output on 17-19.
+    let up = t.screen_line() - map.line(17);
+    t.scroll(up as i32);
+    let (command, text) = said(&t);
+    assert_eq!(command, "cmd4");
+    assert!(text.starts_with("out4 z"), "{text}");
+}
+
+/// A full-screen program has no history, and a resize does not give it one:
+/// the shell's is cut to size, and counted, when the program is gone.
+#[test]
+fn a_full_screen_programs_own_lines_hold_still() {
+    let mut t = shell(20);
+    t.set_scrollback(50);
+    t.feed(b"\x1b[?1049h");
+    let top = t.screen_line();
+    t.resize(at(20, 12));
+    t.feed(&b"\n".repeat(30));
+    assert_eq!((t.screen_line(), t.history_lines()), (top, 0));
+    t.feed(b"\x1b[?1049l");
+    t.feed(b"$ ");
+    assert_eq!(t.history_lines(), 50);
+}
+
+/// A program that leaves inside a synchronized update switches the screen where
+/// `parse` does not see it. The lines are counted all the same.
+#[test]
+fn a_program_that_leaves_in_a_synchronized_update_loses_no_count() {
+    let mut t = shell(0);
+    t.set_scrollback(3000);
+    let line = format!("{}\r\n", "z".repeat(90));
+    t.feed(line.repeat(3000).as_bytes());
+    t.feed(format!("ls\r\n{C}{}{D}{A}$ {B}", "out\r\n".repeat(5)).as_bytes());
+    let was = said(&t);
+    t.feed(b"\x1b[?1049h");
+    t.resize(at(20, 12));
+    t.feed(b"\x1b[?2026h\x1b[?1049l\x1b[?2026l");
+    t.feed(b"more");
+    assert_eq!(t.history_lines(), 3000);
+    assert_eq!(said(&t), was);
 }
