@@ -27,6 +27,7 @@ use crate::vte::ansi::{
 };
 
 pub mod cell;
+mod cluster;
 pub mod color;
 pub mod search;
 
@@ -77,6 +78,8 @@ bitflags! {
         const REPORT_ALTERNATE_KEYS   = 1 << 20;
         const REPORT_ALL_KEYS_AS_ESC  = 1 << 21;
         const REPORT_ASSOCIATED_TEXT  = 1 << 22;
+        /// crew patch: Unicode mode 2027 (see `cluster`).
+        const GRAPHEME_CLUSTERS       = 1 << 23;
         const MOUSE_MODE              = Self::MOUSE_REPORT_CLICK.bits() | Self::MOUSE_MOTION.bits() | Self::MOUSE_DRAG.bits();
         const KITTY_KEYBOARD_PROTOCOL = Self::DISAMBIGUATE_ESC_CODES.bits()
                                       | Self::REPORT_EVENT_TYPES.bits()
@@ -1072,6 +1075,11 @@ impl<T: EventListener> Handler for Term<T> {
             None => return,
         };
 
+        // crew patch: a program that asked for mode 2027 has its emoji kept whole.
+        if self.mode.contains(TermMode::GRAPHEME_CLUSTERS) && self.join_cluster(c) {
+            return;
+        }
+
         // Handle zero-width characters.
         if width == 0 {
             // Get previous column.
@@ -1957,6 +1965,10 @@ impl<T: EventListener> Handler for Term<T> {
     fn set_private_mode(&mut self, mode: PrivateMode) {
         let mode = match mode {
             PrivateMode::Named(mode) => mode,
+            PrivateMode::Unknown(cluster::MODE) => {
+                self.mode.insert(TermMode::GRAPHEME_CLUSTERS);
+                return;
+            },
             PrivateMode::Unknown(mode) => {
                 debug!("Ignoring unknown mode {mode} in set_private_mode");
                 return;
@@ -2020,6 +2032,10 @@ impl<T: EventListener> Handler for Term<T> {
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         let mode = match mode {
             PrivateMode::Named(mode) => mode,
+            PrivateMode::Unknown(cluster::MODE) => {
+                self.mode.remove(TermMode::GRAPHEME_CLUSTERS);
+                return;
+            },
             PrivateMode::Unknown(mode) => {
                 debug!("Ignoring unknown mode {mode} in unset_private_mode");
                 return;
@@ -2106,6 +2122,9 @@ impl<T: EventListener> Handler for Term<T> {
                 },
                 NamedPrivateMode::SyncUpdate => ModeState::Reset,
                 NamedPrivateMode::ColumnMode => ModeState::NotSupported,
+            },
+            PrivateMode::Unknown(cluster::MODE) => {
+                self.mode.contains(TermMode::GRAPHEME_CLUSTERS).into()
             },
             PrivateMode::Unknown(_) => ModeState::NotSupported,
         };

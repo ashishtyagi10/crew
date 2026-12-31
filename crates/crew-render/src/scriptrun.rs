@@ -12,8 +12,8 @@
 use std::sync::Arc;
 
 use glyphon::Buffer;
-use unicode_width::UnicodeWidthChar;
 
+use crate::cellcols::{self, cell_cols, is_emoji};
 use crate::cellgrid::CellView;
 use crate::scene::PaneBuffer;
 
@@ -57,6 +57,8 @@ pub(crate) struct RunSpec {
     pub gamma: u8,
     /// Blank columns straight after it on its row, before the next glyph.
     pub spare: u16,
+    /// An emoji of several characters, or a piece of one: a run by itself.
+    pub emoji: bool,
 }
 
 impl RunSpec {
@@ -80,19 +82,34 @@ impl Runs {
     /// the next column, in the same style — or a new one. A style change
     /// splits the run, so a bold headline is bold and a link is the link's
     /// colour. Punctuation straight after a run goes on it, so `भेजा,` keeps
-    /// its comma when the word is drawn off its first cell. `false` leaves
-    /// the cell to the snapped buffer.
-    pub fn take(&mut self, cell: &CellView, weight: u16, light: bool, gamma: u8) -> bool {
+    /// its comma when the word is drawn off its first cell. An emoji of
+    /// several characters is a run of its own, in one cell or a piece in each
+    /// (`next` is the cell after this one): whatever the font makes of it, one
+    /// picture or three, it stays in its cells and cannot push the row.
+    /// `false` leaves the cell to the snapped buffer.
+    pub fn take(
+        &mut self,
+        cell: &CellView,
+        next: Option<char>,
+        weight: u16,
+        light: bool,
+        gamma: u8,
+    ) -> bool {
         let style = (cell.fg, weight, cell.italic, light, gamma);
-        let goes_on = self.0.last().is_some_and(|r| {
+        let emoji = !joins(cell.c) && is_emoji(cell.c, &cell.marks, next);
+        let last = self.0.last().filter(|r| {
             r.row == cell.row
                 && r.col + r.cols == cell.col
                 && (r.fg, r.weight, r.italic, r.light, r.gamma) == style
         });
-        if !(joins(cell.c) || goes_on && TRAILS.contains(cell.c)) {
+        let goes_on = last.is_some_and(|r| match r.emoji {
+            true => cellcols::goes_on(&r.text, cell.c),
+            false => joins(cell.c) || TRAILS.contains(cell.c),
+        });
+        if !(emoji || joins(cell.c) || goes_on) {
             return false;
         }
-        let cols = UnicodeWidthChar::width(cell.c).unwrap_or(1).clamp(1, 2) as u16;
+        let cols = cell_cols(cell.c, &cell.marks);
         let run = match self.0.last_mut() {
             Some(r) if goes_on => {
                 r.cols += cols;
@@ -110,6 +127,7 @@ impl Runs {
                     light,
                     gamma,
                     spare: 0,
+                    emoji,
                 });
                 self.0.last_mut().expect("just pushed")
             }

@@ -172,3 +172,6 @@ fn indic_shot_input_bar() {
         Some(px)
     });
 }
+
+#[path = "emojishot_tests.rs"]
+mod emojishot_tests;

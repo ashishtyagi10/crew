@@ -3,6 +3,7 @@ mod bgruns;
 mod blend;
 mod bloom;
 mod boxglyph;
+mod cellcols;
 mod cellgrid;
 mod celltext;
 mod cellveil;

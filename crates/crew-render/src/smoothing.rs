@@ -37,6 +37,7 @@
 use glyphon::cosmic_text::{CacheKey, CacheKeyFlags, SwashCache, SwashContent};
 use glyphon::FontSystem;
 
+use crate::celltext::CELL_W_RATIO;
 use crate::scene::PaneBuffer;
 use crate::textgamma::Curve;
 
@@ -154,6 +155,9 @@ pub(crate) fn presmooth(
                     .chars()
                     .next()
                     .filter(|_| box_px.0.is_finite() && box_px.1.is_finite())
+                    // Every mark crew draws is one cell. `▶️` drawn as an
+                    // emoji is wider than that, and is the font's.
+                    .filter(|_| glyph.w < 1.5 * CELL_W_RATIO * glyph.font_size)
                     .and_then(|c| {
                         crate::boxglyph::synth(c, box_px.0 as u32, box_px.1 as u32, cell_top)
                     })

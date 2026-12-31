@@ -15,7 +15,6 @@
 //! half-disc or half block — carries the run on, so the run's end stays
 //! square under it instead of leaving a notch of page at the seam.
 use crate::cellgrid::CellView;
-use unicode_width::UnicodeWidthChar;
 
 /// One horizontal run of one background colour.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,10 +40,7 @@ pub(crate) fn runs(cells: &[CellView], cols: usize, rows: usize, page: (u8, u8, 
     let mut grid: Vec<Paintable> = vec![None; cols * rows];
     for c in cells.iter().filter(|c| c.bg != page) {
         let (row, col) = (usize::from(c.row), usize::from(c.col));
-        let wide = match UnicodeWidthChar::width(c.c) {
-            Some(2) => 2,
-            _ => 1,
-        };
+        let wide = usize::from(crate::cellcols::cell_cols(c.c, &c.marks));
         for x in col..(col + wide).min(cols) {
             if row < rows {
                 grid[row * cols + x] = Some((c.bg, c.mark));

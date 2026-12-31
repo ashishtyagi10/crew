@@ -215,6 +215,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 45 (crew, from the 2026-11-28 survey's row 4, deferred then because alacritty was not vendored): a program that asks for Unicode mode 2027 gets one emoji in one place.** opencode 1.19.6 (installed here, driven) sends
+`?2027$p`, then `?2027h` whatever the reply, and from then on counts `👨‍👩‍👧` as 2 columns and writes the next character there. crew answers "not supported" and lays the family over 6: what is typed next lands on the second
+emoji and the rest stay on the row. Now the core knows the mode (`vendor/alacritty_terminal`, `term/cluster.rs`): a skin tone, a joined emoji and VS16 go into the cell before them, which becomes two columns, by
+unicode-width's own string width (what ratatui counts). OFF until asked: zsh here counts `⚠️` 1, `👍🏽` 4, the family 6, as crew does today, so a prompt must not change; a killed program's 2027 is dropped with its
+mouse at the prompt, and by RIS. Claude Code never asks (captured) and puts each run at an absolute column, so it is not helped or hurt. Measured: opencode's own bytes through the core, stray cells before → after; the DECRQM reply; a shot. Rows on screen: none.
+
 **Round 44 (ui 11): a transcript you scrolled back in stays where you are reading.** `ChatPane::scroll` counts lines up from the live bottom and nothing corrects it when the bottom
 moves: each new line pushes the text you are reading up a row, and a stream's two-row tail takes two more. Now a scrolled-back pane remembers the message and line at the top of its window
 (`chathold.rs`) and the window starts there, whatever grew, settled or was typed below; `scroll > 0` still means "scrolled back". Anchored on the message, not on the growth of the total: a settling

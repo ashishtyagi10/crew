@@ -184,3 +184,7 @@ impl TermModel for HeadlessTerm {
         self.core.resize(size);
     }
 }
+
+#[cfg(test)]
+#[path = "modelcluster_tests.rs"]
+mod modelcluster_tests;

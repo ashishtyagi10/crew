@@ -77,7 +77,7 @@ fn a_run_is_its_cells_with_their_marks_and_a_style_change_splits_it() {
     let mut cs = cells("क्ष ok हिंदी", 0);
     let mut runs = Runs::default();
     for c in &cs {
-        runs.take(c, 400, true, 0);
+        runs.take(c, None, 400, true, 0);
     }
     let got: Vec<(u16, u16, &str)> = runs
         .0
@@ -89,7 +89,7 @@ fn a_run_is_its_cells_with_their_marks_and_a_style_change_splits_it() {
     let mut runs = Runs::default();
     cs[1].bold = true;
     for (i, c) in cs.iter().enumerate() {
-        runs.take(c, if i == 1 { 700 } else { 400 }, true, 0);
+        runs.take(c, None, if i == 1 { 700 } else { 400 }, true, 0);
     }
     assert_eq!(runs.0[0].text, "क्");
     assert_eq!((runs.0[1].text.as_str(), runs.0[1].weight), ("ष", 700));
@@ -150,7 +150,7 @@ fn a_word_spills_into_the_blanks_after_it_before_it_shrinks() {
     for c in cells("ভাষা  ok", 0) {
         match c.c {
             ' ' => runs.blank(c.row, c.col),
-            _ => drop(runs.take(&c, 400, false, 0)),
+            _ => drop(runs.take(&c, None, 400, false, 0)),
         }
     }
     // `ভাষা` is two cells: unicode-width gives its vowel signs none.
@@ -177,7 +177,7 @@ fn a_word_spills_into_the_blanks_after_it_before_it_shrinks() {
 fn punctuation_straight_after_a_word_goes_on_its_run() {
     let mut runs = Runs::default();
     for c in cells("दिल्ली: भेजा, |भारत| (ok)", 0) {
-        runs.take(&c, 400, false, 0);
+        runs.take(&c, None, 400, false, 0);
     }
     let texts: Vec<&str> = runs.0.iter().map(|r| r.text.as_str()).collect();
     assert_eq!(texts, ["दिल्ली:", "भेजा,", "भारत"], "not a column rule");

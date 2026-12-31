@@ -99,11 +99,6 @@ impl TermCore {
         for (_, n) in PRIVATE.iter().filter(|(m, _)| mode.contains(*m)) {
             o.push_str(&format!("\x1b[?{n}h"));
         }
-        o.push_str(if mode.contains(TermMode::INSERT) {
-            "\x1b[4h"
-        } else {
-            "\x1b[4l"
-        });
         o.push_str(if mode.contains(TermMode::LINE_FEED_NEW_LINE) {
             "\x1b[20h"
         } else {
@@ -135,6 +130,14 @@ impl TermCore {
             top = region.start.0;
         }
         cursor_out(&mut o, g, &g.cursor, top);
+        // Last: everything above is written with these two off (`grid::marks_out`; a pending
+        // wrap writes its character again, which insert mode would move the row for).
+        if mode.contains(TermMode::INSERT) {
+            o.push_str("\x1b[4h");
+        }
+        if mode.contains(TermMode::GRAPHEME_CLUSTERS) {
+            o.push_str("\x1b[?2027h");
+        }
         let active = t.active_charset();
         let si = matches!(active, alacritty_terminal::vte::ansi::CharsetIndex::G0);
         o.push(if si { '\x0f' } else { '\x0e' });

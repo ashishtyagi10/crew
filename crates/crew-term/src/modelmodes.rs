@@ -34,6 +34,12 @@ impl TermCore {
         }
     }
 
+    /// The program counts an emoji as two columns, however many characters it is made of
+    /// (mode 2027). Read by the leftover reset alone, as [`Self::cursor_hidden`] is.
+    pub(crate) fn clusters(&self) -> bool {
+        self.term.mode().contains(TermMode::GRAPHEME_CLUSTERS)
+    }
+
     /// The program hid the cursor (DECTCEM off, `ESC [ ? 25 l`). Not an
     /// `InputModes` field: nothing routes input by it; only the leftover
     /// reset at a fresh prompt reads it (`promptmodes`).

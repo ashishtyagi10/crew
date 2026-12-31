@@ -5781,6 +5781,13 @@ resize, once the pty's own size (`TIOCGWINSZ`, same pixel numbers) is set, so
 neovim and libvaxis apps redraw without waiting for SIGWINCH. A program killed
 with it on is cleared when the shell is back, like the mouse; RIS and DECSTR
 clear it too.
+**Emoji widths** (Unicode mode 2027: `CSI ? 2027 h` on, `l` off, DECRQM answered)
+make an emoji of several characters one emoji in two columns: `⚠️`, `1️⃣`, `👍🏽`,
+`👨‍👩‍👧`. opencode and other full-screen programs that count them so ask for it. It is
+off until a program does, because shells count each character on its own (zsh
+takes `👍🏽` for four columns); it is dropped when the shell is back from a killed
+program, and by RIS. Either way an emoji is drawn as one picture, in its own
+columns, and the text after it stays in its place.
 **SGR-Pixels mouse** (`CSI ? 1016 h` on, `l` off, DECRQM answered `;1$y` set /
 `;2$y` reset) makes mouse reports (press, release, motion, wheel) the `CSI < b ;
 x ; y M/m` form of 1006 with x and y in pixels, 1-based within the pane's text

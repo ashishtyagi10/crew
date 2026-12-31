@@ -47,6 +47,13 @@ fn synthetic() -> Vec<(String, Vec<u8>)> {
         "before\x1b[?2026h\x1b[2J\x1b[Hframe one\x1b[3;3Hmore\x1b[?2026lafter\x1b[?2026hsecond"
             .into(),
     );
+    // Emoji written with mode 2027 on, off, and on again, wrapping at odd columns.
+    let emoji =
+        "ab⚠\u{fe0f}👍🏽 👨\u{200d}👩\u{200d}👧漢🏳\u{fe0f}\u{200d}🌈1\u{fe0f}\u{20e3}x".repeat(9);
+    add(
+        "clusters",
+        format!("{emoji}\x1b[?2027h{emoji}\r\n{emoji}\x1b[?2027l\r\n{emoji}\x1b[?2027h{emoji}"),
+    );
     add(
         "kittyalt",
         "\x1b[?1049h\x1b[>3u\x1b[?1049lprimary\x1b[>1u".into(),

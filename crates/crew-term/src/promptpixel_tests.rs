@@ -35,3 +35,17 @@ fn feeding_the_reset_clears_the_mode() {
     let after = core.input_modes();
     assert!(!after.pixel_mouse && !after.mouse);
 }
+
+/// opencode killed with mode 2027 on: zsh counts `👍🏽` as four columns, so
+/// with the mode left on, Backspace over one ate the prompt.
+#[cfg(unix)]
+#[test]
+fn a_dead_programs_emoji_widths_go_when_the_shell_is_back() {
+    let mut term = PtyTerm::spawn(GridSize { cols: 60, rows: 8 }, "sh").unwrap();
+    term.core.feed(b"\x1b[?1049h\x1b[?2027h");
+    assert!(!term.release_leftover_modes(), "its program may still run");
+    term.core.feed(b"\x1b[?1049l");
+    assert!(term.release_leftover_modes());
+    assert!(!term.core.clusters());
+    assert!(!term.release_leftover_modes(), "nothing left");
+}
