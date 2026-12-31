@@ -1,4 +1,4 @@
-use super::{filed, is_receipt};
+use super::{filed, is_receipt, wears_time};
 
 const RECEIPT: &str = "task #1: 1 file changed (+1 \u{2212}1): ~ lib.rs\n```diff\n-old\n+new\n```";
 
@@ -139,4 +139,49 @@ fn a_folded_receipt_names_its_fold_and_never_cuts_its_verdict() {
 fn the_fold_row_counts_the_patch_lines() {
     assert_eq!(super::diff_lines(RECEIPT), 2);
     assert_eq!(super::diff_lines("task #2: 1 file changed: + a.rs"), 0);
+}
+
+/// The repair pass comes after the turn's receipt, and its own answer has closed that one: what it
+/// changed opens a receipt that says whose it is, and the second verdict goes into it.
+#[test]
+fn the_repair_pass_has_a_receipt_of_its_own_with_the_second_verdict_in_it() {
+    let _g = crate::app::theme_test_guard();
+    let mut p = crate::chat::tests::pane();
+    for (sender, text) in [
+        ("agent smith", RECEIPT),
+        ("agent smith", "check: make \u{2014} FAILED\nerror: no fixture"),
+        ("coder \u{2192} user", "added the fixture"),
+        (
+            "agent smith",
+            "task #1 repair pass \u{b7} 1 file changed (+1 \u{2212}0): + fixture.txt\n```diff\n+x\n```",
+        ),
+        ("agent smith", "check: make \u{2014} passed after one pass"),
+    ] {
+        p.absorb_message(sender.into(), text.into(), String::new(), String::new());
+    }
+    assert_eq!(p.messages.len(), 3, "receipt, answer, receipt");
+    let rows: Vec<String> = p
+        .cells(80, 30)
+        .chunk_by(|a, b| a.row == b.row)
+        .map(|r| r.iter().map(|c| c.c).collect::<String>())
+        .collect();
+    let all = rows.join("\n");
+    let at = |what: &str| {
+        let row = rows.iter().position(|r| r.contains(what));
+        row.unwrap_or_else(|| panic!("no {what}:\n{all}"))
+    };
+    let head = at("repair pass \u{b7} 1 file changed");
+    assert_eq!(at("+ fixture.txt  +1 \u{2212}0"), head + 1, "{all}");
+    assert!(at("passed after one pass") > head, "{all}");
+}
+
+#[test]
+fn only_the_tasks_own_receipt_wears_the_turns_time() {
+    assert!(wears_time("task #1: 1 file changed: ~ repair pass.rs"));
+    assert!(wears_time("task #1 stopped \u{b7} 1 file changed: ~ a.rs"));
+    assert!(!wears_time("check: make \u{2014} passed"));
+    for how in ["", " failed", " stopped"] {
+        let head = format!("task #1 repair pass{how} \u{b7} 1 file changed: ~ a.rs\ntext");
+        assert!(!wears_time(&head), "{head}");
+    }
 }

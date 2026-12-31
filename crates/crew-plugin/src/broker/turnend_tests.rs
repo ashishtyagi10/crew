@@ -1,4 +1,4 @@
-use super::{unanswered, LastReply};
+use super::{answered, unanswered, LastReply};
 use crate::metatag::{tagged, SUB};
 use crate::PluginEvent;
 use crew_hive::provider::cutoff::CUT_OFF;
@@ -91,4 +91,30 @@ fn the_brokers_own_word_on_the_answer_decides() {
     let lost = heard(&[("docs-reader", CUT, "task:1")]);
     lost.hear(&answer(true));
     assert_eq!(lost.heads(None), None);
+}
+
+/// The repair pass's caller gets a `Result` alone: a model that died in it was an `Ok`.
+#[test]
+fn work_that_ended_with_no_answer_is_an_error_to_its_caller() {
+    let run = |text: &str| {
+        let mut passed_on = 0;
+        let mut emit = |_: PluginEvent| {
+            passed_on += 1;
+            Ok(())
+        };
+        let ev = PluginEvent::Message {
+            sender: "smith \u{2192} user".into(),
+            text: text.into(),
+            ts: String::new(),
+            meta: String::new(),
+            channel: String::new(),
+        };
+        let res = answered(&mut emit, |send| send(ev));
+        assert_eq!(passed_on, 1, "the pane still gets the card");
+        res
+    };
+    assert!(run("fixed it").is_ok());
+    assert!(run(CUT).is_err());
+    let own = answered(&mut |_| Ok(()), |_| anyhow::bail!("no planner"));
+    assert_eq!(own.unwrap_err().to_string(), "no planner");
 }

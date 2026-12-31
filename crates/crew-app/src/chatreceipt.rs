@@ -12,12 +12,23 @@
 //! Only while the receipt is the transcript's last message, and only bare
 //! `agent smith` notes: an agent's reply, the next question or a repair
 //! pass's first answer ends the receipt, and nothing after it is pulled in.
+//! What that pass changed opens a receipt of its own (`broker::repairmade`),
+//! and the check's second verdict is filed into that one.
 use crate::chat::ChatPane;
 use crate::chatlayout::Message;
 
 /// Whether `m` is a receipt: smith's `task #N: …` note.
 pub(crate) fn is_receipt(m: &Message) -> bool {
     m.sender == "agent smith" && m.text.starts_with("task #")
+}
+
+/// Whether `text` heads a receipt that wears the turn's time (`chatstrip`): a task's does. The repair
+/// pass's does not, since the pane's one clock runs over the whole turn and would read as the pass's.
+pub(crate) fn wears_time(text: &str) -> bool {
+    text.strip_prefix("task #").is_some_and(|r| {
+        let after = r.trim_start_matches(|c: char| c.is_ascii_digit());
+        !after.starts_with(" repair pass")
+    })
 }
 
 /// `note` inserted into `receipt` above its diff fence, or at its end when

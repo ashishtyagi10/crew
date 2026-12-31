@@ -136,6 +136,7 @@ pub(crate) fn remembered(o: &Outcome) -> Option<String> {
 /// went. Nothing declared, nothing changed, or no shell (Windows): silent.
 pub(crate) fn after_task(
     session: &Session,
+    task: u64,
     changed: bool,
     repair: super::selfrepair::Repair<'_>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
@@ -180,6 +181,7 @@ pub(crate) fn after_task(
     // its checkpoint pinned, so the diff is exactly what this task did.
     let dir = std::env::current_dir().ok();
     let failure = super::selfrepair::Failure {
+        task,
         cmd: &cmd,
         o: &o,
         seen: seen.as_deref(),

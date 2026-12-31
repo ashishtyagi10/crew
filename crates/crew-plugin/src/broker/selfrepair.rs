@@ -17,7 +17,8 @@ use std::sync::atomic::Ordering;
 use crate::PluginEvent;
 
 use super::relay::msg;
-use super::selfcheck::{line, outcome, run, Outcome};
+use super::repairmade::{self, Ended};
+use super::selfcheck::{outcome, run, Outcome};
 use super::session::Session;
 
 /// Chars of the task's diff the repair pass is handed. Half the pane's
@@ -27,6 +28,8 @@ const CHANGE_CAP: usize = 6_000;
 
 /// A failed check, as the repair pass is briefed on it.
 pub(crate) struct Failure<'a> {
+    /// The task that broke it, by the number its receipt has.
+    pub task: u64,
     pub cmd: &'a str,
     pub o: &'a Outcome,
     /// The repeat sentence, when the graph has seen this failure before.
@@ -70,22 +73,31 @@ pub(crate) fn take_one_pass(
     ))?;
     // Taken after the gate: a pass the user turned off costs no git at all.
     let change = f.dir.and_then(|d| change_of(d, session));
+    let before = repairmade::tree(f.dir);
     let asked = repair(&repair_task(f, change.as_deref()));
     session.repairing.store(false, Ordering::Relaxed);
+    let ended = match (session.cancelled(), &asked) {
+        (true, _) => Ended::Stopped,
+        (false, Err(_)) => Ended::Failed,
+        (false, Ok(())) => Ended::Done,
+    };
+    // Before the check runs again: that can take minutes, and may write files of its own.
+    let changed = repairmade::tell((f.task, f.dir), before.as_deref(), ended, emit)?;
     // Stopped in the middle of the pass: a stop starts no second check either.
-    if session.cancelled() {
+    if ended == Ended::Stopped || session.cancelled() {
         return asked;
     }
     let cmd = f.cmd;
     let after = outcome(run(cmd));
+    if after.ok {
+        // The graph's last word was the failure, so the next one could not be told "this passed
+        // before your change". Still failing is not written: one breakage would count as two.
+        let passed = super::selfcheck::remembered(&after);
+        super::recall::record(&session.recall, &format!("check: {cmd}"), passed.as_deref());
+    }
     // Said also when the pass itself ended in an error: the verdict before it is out of date.
-    emit(msg(
-        "agent smith",
-        match after.ok {
-            true => super::checkverdict::repaired(cmd),
-            false => format!("{}\n(one pass was not enough)", line(cmd, &after)),
-        },
-    ))?;
+    let verdict = repairmade::verdict(cmd, &after, changed);
+    emit(msg("agent smith", verdict))?;
     asked
 }
 

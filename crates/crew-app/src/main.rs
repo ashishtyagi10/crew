@@ -802,6 +802,9 @@ mod reliefwell;
 mod reminders;
 mod render;
 mod reopen;
+#[cfg(test)]
+#[path = "repairshot_tests.rs"]
+mod repairshot_tests;
 mod restart;
 mod restartcard;
 mod restartnote;

@@ -19,6 +19,17 @@ pub(crate) fn headline(
     summary: &str,
     (add, del): (usize, usize),
 ) -> String {
+    head(id, ending.map(said), summary, (add, del))
+}
+
+/// [`headline`] with the ending in its own words: the repair pass is neither a stop nor a
+/// failure of the task (`repairmade`).
+pub(crate) fn head(
+    id: u64,
+    ending: Option<&str>,
+    summary: &str,
+    (add, del): (usize, usize),
+) -> String {
     let counted = match summary.split_once(": ") {
         Some((head, rest)) if add + del > 0 => {
             format!("{head} (+{add} \u{2212}{del}): {rest}")
@@ -26,7 +37,7 @@ pub(crate) fn headline(
         _ => summary.to_string(),
     };
     match ending {
-        Some(how) => format!("task #{id} {} \u{b7} {counted}", said(how)),
+        Some(how) => format!("task #{id} {how} \u{b7} {counted}"),
         None => format!("task #{id}: {counted}"),
     }
 }

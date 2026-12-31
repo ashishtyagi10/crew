@@ -99,6 +99,7 @@ mod receipt;
 mod receiptreach;
 mod registry;
 mod relay;
+mod repairmade;
 mod replyverify;
 mod resumedelta;
 mod retired;

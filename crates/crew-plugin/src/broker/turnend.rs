@@ -54,6 +54,22 @@ impl LastReply {
     }
 }
 
+/// Run `work`, handing its events on to `emit`, and fail it when its last reply was no answer. For
+/// a run whose caller only gets a `Result` (the repair pass): a model that died in the middle of
+/// it is an `Ok` too.
+pub(crate) fn answered(
+    emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
+    work: impl FnOnce(&mut dyn FnMut(PluginEvent) -> anyhow::Result<()>) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let last = LastReply::default();
+    work(&mut |ev| {
+        last.hear(&ev);
+        emit(ev)
+    })?;
+    anyhow::ensure!(last.heads(None).is_none(), "it ended with no answer");
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "turnend_tests.rs"]
 mod tests;

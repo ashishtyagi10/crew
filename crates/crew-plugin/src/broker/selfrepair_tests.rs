@@ -26,6 +26,7 @@ fn failed() -> Outcome {
 /// The brief for `o`, with nothing known about what came before it.
 fn brief<'a>(cmd: &'a str, o: &'a Outcome, seen: Option<&'a str>) -> Failure<'a> {
     Failure {
+        task: 1,
         cmd,
         o,
         seen,

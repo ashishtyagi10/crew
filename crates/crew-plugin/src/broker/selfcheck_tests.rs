@@ -83,7 +83,7 @@ fn nothing_is_said_when_a_task_changed_nothing() {
         Ok(())
     };
     let mut repair = |_: &str| panic!("a check that never ran cannot fail");
-    after_task(&session, false, &mut repair, &mut emit).unwrap();
+    after_task(&session, 1, false, &mut repair, &mut emit).unwrap();
     assert!(said.is_empty());
 }
 
