@@ -15,6 +15,7 @@ pub mod clauderesult;
 pub mod claudestream;
 mod completion;
 pub mod cutoff;
+mod cutrung;
 mod daycap;
 mod effort;
 mod error;
@@ -83,8 +84,7 @@ use std::time::Duration;
 /// reporting reqwest's kind-only `error decoding response body`. A healthy
 /// stream is never silent; a dead one is silent immediately. Non-streamed
 /// completions arrive in one final read, so this still bounds their whole
-/// silent generation wait (worst case observed: ~30s for 2048 tokens on
-/// qwen-max, 4× headroom).
+/// silent generation wait (worst seen: ~30s for 2048 tokens on qwen-max).
 pub(crate) fn request_timeout() -> Duration {
     let ms = std::env::var("CREW_HTTP_TIMEOUT_MS")
         .ok()

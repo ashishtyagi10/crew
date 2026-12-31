@@ -8,7 +8,7 @@
 //! skipped and why ([`Completion::fell_back`]). It is recorded HERE, where
 //! the chain moves on: a response's own `model` cannot tell a fallback from
 //! a router answering with a snapshot id the slug does not spell (`served`).
-use super::{extract_message, one_line, Completion, ProviderError};
+use super::{cutrung, extract_message, one_line, Completion, ProviderError};
 
 /// How much of one skipped model's reason is kept: enough for a provider's
 /// one-sentence diagnosis, short of its whole envelope.
@@ -47,11 +47,16 @@ pub fn parse_model_chain(env_val: Option<String>, default: Vec<String>) -> Vec<S
 }
 
 /// One request's walk down its chain: each model that failed, as
-/// `model: why`, and the last error, which is the answer when none answers.
+/// `model: why`, and the last error, which is the answer when none answers
+/// and none was cut short of one (`cuts`).
 #[derive(Default)]
 pub(super) struct Walk {
     skipped: Vec<String>,
     last: Option<ProviderError>,
+    /// The replies cut before a word (`cutrung`). When no model answers, the
+    /// first of them is the reply, not an error: it is what the request came
+    /// back with before the chain looked further.
+    cuts: Vec<Completion>,
     /// The free day is spent (`daycap`): no other free model will answer.
     no_free: bool,
 }
@@ -78,19 +83,54 @@ impl Walk {
         self.last = Some(e);
     }
 
+    /// What `model` came back with: how the walk ends, or `None` when the
+    /// next model is to be asked.
+    pub(super) fn took(
+        &mut self,
+        model: &str,
+        got: Result<Completion, ProviderError>,
+    ) -> Option<Result<Completion, ProviderError>> {
+        match got {
+            Ok(c) if cutrung::is(&c) => self.cut(model, c),
+            Ok(c) if !self.cuts.is_empty() && cutrung::blank(&c) => self.cut(model, c),
+            Ok(c) => return Some(std::mem::take(self).answered(model, c)),
+            Err(e) if account_wide(&e) => return Some(std::mem::take(self).stopped(e)),
+            Err(e) => self.failed(model, e),
+        }
+        None
+    }
+
+    /// `model` replied `c`, with nothing in it; the chain moves on.
+    fn cut(&mut self, model: &str, c: Completion) {
+        let mut c = c.served_by(model);
+        c.fell_back = self.skipped.join("; ");
+        self.skipped.push(format!("{model}: {}", cutrung::why(&c)));
+        self.cuts.push(c);
+    }
+
     /// `c`, answered by `model` and billed at it rather than at the model
     /// asked for first (`Completion::model`), saying what was skipped.
     pub(super) fn answered(self, model: &str, c: Completion) -> Result<Completion, ProviderError> {
-        let mut c = c.served_by(model);
+        let mut c = cutrung::with_spent(c.served_by(model), &self.cuts);
         c.fell_back = self.skipped.join("; ");
         Ok(c)
     }
 
-    /// No model answered: the last one's error says why (but see [`Self::failed`]).
-    pub(super) fn exhausted(self) -> Result<Completion, ProviderError> {
-        Err(self
-            .last
-            .unwrap_or_else(|| ProviderError::Api("no model attempted".into())))
+    /// No model answered: the last one's error says why (but see [`Self::failed`]
+    /// and [`Self::stopped`]).
+    pub(super) fn exhausted(mut self) -> Result<Completion, ProviderError> {
+        let none = || ProviderError::Api("no model attempted".into());
+        let e = self.last.take().unwrap_or_else(none);
+        self.stopped(e)
+    }
+
+    /// `e` ended the walk: the request's error, unless a cut reply is held.
+    pub(super) fn stopped(mut self, e: ProviderError) -> Result<Completion, ProviderError> {
+        if self.cuts.is_empty() {
+            return Err(e);
+        }
+        let first = self.cuts.remove(0);
+        Ok(cutrung::with_spent(first, &self.cuts))
     }
 }
 

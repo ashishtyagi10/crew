@@ -110,7 +110,7 @@ fn pct(n: usize, of: usize) -> String {
 #[test]
 #[ignore = "live: calls the cheap-tier router on the discovered provider"]
 fn router_eval() {
-    let Some(call) = classify::live_router() else {
+    let Some(call) = router::live_router() else {
         panic!("no live router: source ~/.zshenv for a provider key, and unset CREW_INTENT");
     };
     let tier = crew_hive::ModelTier::Cheap;

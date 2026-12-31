@@ -7,7 +7,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use super::fellback::{account_wide, attempt_chain, Walk};
+use super::fellback::{attempt_chain, Walk};
 use super::openai_http::{request_with_retry, request_with_retry_streaming};
 use super::thinking;
 use super::{
@@ -257,10 +257,9 @@ impl Provider for OpenRouterProvider {
                     &endpoint,
                     build_body(&model, &req, &messages, report_cost, think),
                 );
-                match request_with_retry(&client, &endpoint, &key, &body).await {
-                    Ok(c) => return walk.answered(&model, c),
-                    Err(e) if account_wide(&e) => return Err(e),
-                    Err(e) => walk.failed(&model, e),
+                let got = request_with_retry(&client, &endpoint, &key, &body).await;
+                if let Some(end) = walk.took(&model, got) {
+                    return end;
                 }
             }
             walk.exhausted()
@@ -282,7 +281,9 @@ impl Provider for OpenRouterProvider {
     /// non-streamed parse yields. A server that does not stream them at all
     /// ends the stream with neither text nor a call, which would read as the
     /// model declining to use a tool rather than as a decoding gap — so THAT
-    /// result, and only that, is re-asked once without streaming.
+    /// result, and only that, is re-asked once without streaming. One the
+    /// token ceiling cut is no such gap: it is re-asked only where that also
+    /// changes what is said about thinking (`thinking`), else the chain moves on.
     fn complete_streaming(
         &self,
         req: CompletionRequest,
@@ -298,12 +299,14 @@ impl Provider for OpenRouterProvider {
             let mut walk = Walk::default();
             while let Some(model) = walk.next(&mut chain) {
                 let think = thinking::opt_in(&endpoint, true, req.max_tokens);
+                let plain = thinking::opt_in(&endpoint, false, req.max_tokens);
+                let same = think == plain;
                 let body = super::tokencap::for_endpoint(
                     &endpoint,
                     build_body(&model, &req, &messages, report_cost, think),
                 );
                 let started = std::sync::atomic::AtomicBool::new(false);
-                match request_with_retry_streaming(
+                let got = match request_with_retry_streaming(
                     &client, &endpoint, &key, &body, &on_chunk, &started,
                 )
                 .await
@@ -311,27 +314,20 @@ impl Provider for OpenRouterProvider {
                     Ok(c)
                         if !req.tools.is_empty()
                             && c.calls.is_empty()
-                            && c.text.trim().is_empty() =>
+                            && c.text.trim().is_empty()
+                            && !(c.truncated && same) =>
                     {
-                        let think = thinking::opt_in(&endpoint, false, req.max_tokens);
                         let body = super::tokencap::for_endpoint(
                             &endpoint,
-                            build_body(&model, &req, &messages, report_cost, think),
+                            build_body(&model, &req, &messages, report_cost, plain),
                         );
-                        match request_with_retry(&client, &endpoint, &key, &body).await {
-                            Ok(c) => return walk.answered(&model, c),
-                            Err(e) if account_wide(&e) => return Err(e),
-                            Err(e) => walk.failed(&model, e),
-                        }
+                        request_with_retry(&client, &endpoint, &key, &body).await
                     }
-                    Ok(c) => return walk.answered(&model, c),
-                    Err(e) if account_wide(&e) => return Err(e),
-                    Err(e) => {
-                        if started.load(std::sync::atomic::Ordering::SeqCst) {
-                            return Err(e);
-                        }
-                        walk.failed(&model, e);
-                    }
+                    Err(e) if started.load(std::sync::atomic::Ordering::SeqCst) => return Err(e),
+                    got => got,
+                };
+                if let Some(end) = walk.took(&model, got) {
+                    return end;
                 }
             }
             walk.exhausted()

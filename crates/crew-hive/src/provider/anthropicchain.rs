@@ -20,7 +20,9 @@ use std::sync::Arc;
 
 use super::anthropicrungs::{tail, walks_on};
 use super::fellback::{attempt_chain, parse_model_chain, Walk};
-use super::{AnthropicProvider, ChunkFn, Completion, CompletionRequest, Provider, ProviderError};
+use super::{
+    AnthropicProvider, Chunk, ChunkFn, Completion, CompletionRequest, Provider, ProviderError,
+};
 
 /// [`AnthropicProvider`] that steps down a model chain when a model, not
 /// the request or the account, is what failed.
@@ -81,9 +83,12 @@ impl Provider for AnthropicChain {
             let mut walk = Walk::default();
             for model in &chain {
                 match inner.complete(asking(&req, model)).await {
-                    Ok(c) => return walk.answered(model, c),
-                    Err(e) if walks_on(&e) => walk.failed(model, e),
-                    Err(e) => return Err(e),
+                    Err(e) if !walks_on(&e) => return walk.stopped(e),
+                    got => {
+                        if let Some(end) = walk.took(model, got) {
+                            return end;
+                        }
+                    }
                 }
             }
             walk.exhausted()
@@ -92,7 +97,8 @@ impl Provider for AnthropicChain {
 
     /// As [`Self::complete`], but only while nothing has reached the pane:
     /// once a rung has typed a word, its failure stands, or a second model
-    /// would type its own reply out under the first one's half.
+    /// would type its own reply out under the first one's half. Thinking is
+    /// not typing, as on the OpenAI wire: a rung may think and say nothing.
     fn complete_streaming(
         &self,
         req: CompletionRequest,
@@ -104,18 +110,22 @@ impl Provider for AnthropicChain {
             let started = Arc::new(AtomicBool::new(false));
             let seen = Arc::clone(&started);
             let forward: ChunkFn = Arc::new(move |c| {
-                seen.store(true, Ordering::SeqCst);
+                if matches!(c, Chunk::Text(t) if !t.trim().is_empty()) {
+                    seen.store(true, Ordering::SeqCst);
+                }
                 on_chunk(c)
             });
             let mut walk = Walk::default();
             for model in &chain {
                 let asked = asking(&req, model);
                 match inner.complete_streaming(asked, Arc::clone(&forward)).await {
-                    Ok(c) => return walk.answered(model, c),
-                    Err(e) if walks_on(&e) && !started.load(Ordering::SeqCst) => {
-                        walk.failed(model, e)
+                    Err(e) if started.load(Ordering::SeqCst) => return Err(e),
+                    Err(e) if !walks_on(&e) => return walk.stopped(e),
+                    got => {
+                        if let Some(end) = walk.took(model, got) {
+                            return end;
+                        }
                     }
-                    Err(e) => return Err(e),
                 }
             }
             walk.exhausted()
@@ -130,3 +140,7 @@ mod tests;
 #[cfg(test)]
 #[path = "anthropicchainrule_tests.rs"]
 mod rule_tests;
+
+#[cfg(test)]
+#[path = "anthropiccut_tests.rs"]
+mod cut_tests;

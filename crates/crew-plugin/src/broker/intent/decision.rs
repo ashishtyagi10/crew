@@ -57,7 +57,7 @@ pub(crate) enum Routing {
     Chosen(Decision),
     /// No classifier may run: `CREW_INTENT=0`, keyless, or the mock provider.
     Off,
-    /// The call itself failed (transport, timeout).
+    /// The call failed (transport, timeout), or was cut before a word.
     Failed(String),
     /// The model answered outside the `SHAPE:` grammar.
     OffGrammar,
@@ -193,10 +193,8 @@ pub(crate) fn decide_spent(
         return (Routing::Off, spent);
     };
     let prompt = classify::prompt(task, world);
-    // An off-grammar reply is asked for once more before it becomes the
-    // reply fallback: the router is a small fast model now, a second sample
-    // costs about a second, and the fallback is right only when the message
-    // wanted one agent — a fan, a plan or a swarm asked for is lost.
+    // Asked for once more when off-grammar: that costs about a second, and the
+    // fallback is wrong for a message that wanted a fan, a plan or a swarm.
     let mut outcome = Routing::OffGrammar;
     for _ in 0..2 {
         outcome = match call(&prompt) {
@@ -214,11 +212,13 @@ pub(crate) fn decide_spent(
 }
 
 /// One classifier reply, parsed: the decision with its sizing and skill
-/// lines, or off-grammar (said on stderr, clipped, so a stray reply can be
-/// diagnosed without re-running the turn). A git or session shape the
-/// message never asks for becomes a reply here (`shapeguard`), before the
-/// skill line is read, so the reply keeps the playbooks any reply would.
+/// lines, a cut that said nothing (`router`), or off-grammar (on stderr too,
+/// clipped, to diagnose). A git or session shape the message never asks for
+/// becomes a reply here (`shapeguard`), before the skill line is read.
 fn read_reply(task: &str, reply: &str, world: &World) -> Routing {
+    if let Some(cut) = super::router::unsaid(reply) {
+        return cut;
+    }
     let Some(d) = parse_decision_on(reply, &world.agents) else {
         eprintln!(
             "crew-broker: router reply off-grammar: {:?}",
