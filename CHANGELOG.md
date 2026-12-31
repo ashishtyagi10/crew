@@ -8,6 +8,32 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.53
+
+**Scrolled-back chats stay put; emoji no longer shift the text.**
+
+Chats:
+- A chat you scrolled back in now stays where you are reading. Each new line used to push the text up a row, so a long reply could carry off the whole page you were on. Now the line at the top of the window stays there while replies stream in and finish below.
+- `↓ N new` still counts what arrived. Scroll to the bottom, or send a message, to follow the live end again. A jump from find also stays on its match.
+- Changing the width of the pane rewraps the text, so it can still move then.
+- A message that starts with a picture, such as `![shot](a.png) what is wrong here?`, is now a message. It used to be run as a shell command.
+- Pasted markdown that starts with `# Title` and has more lines under it is now a task. Crew used to save all of it as a note for every later task and never run it. A `#` note is now a single line.
+
+Emoji:
+- The text after an emoji made of several characters (👍🏽, 👨‍👩‍👧, a flag) no longer slides off its columns, in a shell or in a chat. The letters used to be drawn to the left of where the cursor and the highlight put them.
+- opencode, and other full-screen programs that ask for it (Unicode mode 2027), now get such an emoji as one picture in two columns. Before, the next thing you typed landed inside the emoji and pieces of it stayed on the line.
+- At a shell prompt an emoji takes as many columns as before, because shells count them their own way. If a program is killed with the mode on, it is cleared when the shell is back.
+
+Phone, voice and schedules:
+- A line that starts with `!` now runs a shell command only for you, at this machine. `crew daemon` passes on what your phone, the microphone or a schedule said, and such a line used to run there with nobody asked. It is now refused, the reply says why, and `tools` lists the attempt.
+- If you had scheduled a `!` line, it no longer runs. Use cron for that. Typing `!` in crew's own window works as before.
+
+Scripts:
+- `crew exec` now ends when there is no task to run. `crew exec /diff`, `/help`, `/doctor` and a `#note` used to hang until `--timeout`, or for good without one. Now the words are on stdout with exit code 0. If nothing could be done, such as an unknown command or `/diff` outside a git repository, it exits 1 with the reason on stderr.
+- `crew exec` now prints the whole answer when several agents gave it and nobody merged their parts. Each part is under its own heading. It used to print only the last agent's part, or nothing with exit code 1 when you had every agent try the same question.
+- If one of the agents sharing a job fails and no closing answer covers for it, `crew exec` now exits 1 with nothing on stdout, and stderr has the parts that did finish. It could exit 0 with one part as the answer. If files had changed, the receipt says `failed`.
+- A `crew exec` prompt that starts with `!` is a shell command and now needs `--yes`. Without it the run is refused with exit code 3. It used to run without asking.
+
 ## 0.30.52
 
 **Select with the mouse as you edit; a failing check exits 4.**
