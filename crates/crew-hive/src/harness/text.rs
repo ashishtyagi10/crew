@@ -112,6 +112,9 @@ pub(super) async fn run(
         };
         sink.settle(&completion);
         super::cost::publish(&ctx, &model_id, tier, &completion);
+        if let Some(none) = failure::cut_unsaid(&ctx, &completion) {
+            return none;
+        }
 
         let asked = tools
             .as_ref()

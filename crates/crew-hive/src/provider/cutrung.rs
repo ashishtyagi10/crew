@@ -27,10 +27,7 @@ pub(super) fn why(c: &Completion) -> String {
     if !c.truncated {
         return "an empty reply".into();
     }
-    format!(
-        "cut off at the token limit before a word ({} tokens)",
-        c.output_tokens
-    )
+    format!("{} ({} tokens)", super::cutoff::UNSAID, c.output_tokens)
 }
 
 /// `c` with what the `cuts` before it used. The tokens are summed as

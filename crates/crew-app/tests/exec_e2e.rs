@@ -51,10 +51,28 @@ fn exec_with_no_prompt_is_a_usage_error() {
     assert!(out.stdout.is_empty());
 }
 
-/// A git project whose task writes `hi.txt`, against a stub provider that takes `slow` to give the
-/// answer after it. The project's own check fails. `(exit code, stdout, stderr)`.
+/// The stub's answer that asks for `hi.txt` to be written.
 #[cfg(unix)]
-fn edits(tag: &str, slow: std::time::Duration, args: &[&str]) -> (Option<i32>, String, String) {
+fn write_call() -> String {
+    serde_json::json!({
+        "choices": [{"finish_reason": "tool_calls", "message": {
+            "role": "assistant", "content": "writing it",
+            "tool_calls": [{"id": "c1", "type": "function", "function": {
+                "name": "sys__write_file", "arguments": r#"{"path":"hi.txt","content":"hi\n"}"#}}],
+        }}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 10}
+    })
+    .to_string()
+}
+
+/// A git project whose own check fails, against a stub provider that says "reply" to the router and
+/// `answer(body)` to every other call. `(exit code, stdout, stderr)`.
+#[cfg(unix)]
+fn exec(
+    tag: &str,
+    args: &[&str],
+    answer: impl Fn(&str) -> String + Send + 'static,
+) -> (Option<i32>, String, String) {
     let d = scratch(tag);
     let home = scratch(&format!("{tag}-home"));
     // git knows nobody here and may not guess, as on a CI runner.
@@ -67,27 +85,9 @@ fn edits(tag: &str, slow: std::time::Duration, args: &[&str]) -> (Option<i32>, S
     }
     std::fs::create_dir_all(d.join(".crew")).unwrap();
     std::fs::write(d.join(".crew/check"), "false\n").unwrap();
-    let call = serde_json::json!({
-        "choices": [{"finish_reason": "tool_calls", "message": {
-            "role": "assistant", "content": "writing it",
-            "tool_calls": [{"id": "c1", "type": "function", "function": {
-                "name": "sys__write_file", "arguments": r#"{"path":"hi.txt","content":"hi\n"}"#}}],
-        }}],
-        "usage": {"prompt_tokens": 10, "completion_tokens": 10}
-    })
-    .to_string();
-    let stub = oauthstub::serve(move |_, body| {
-        let said = if body.contains("`SHAPE: <reply|") {
-            "SHAPE: reply"
-        } else if body.contains("own check failed after") {
-            "the repair pass talking"
-        } else if body.contains(r#""role":"tool""#) {
-            std::thread::sleep(slow);
-            "wrote hi.txt\n@done"
-        } else {
-            return (200, call.clone());
-        };
-        (200, oauthstub::chat_reply(said))
+    let stub = oauthstub::serve(move |_, body| match body.contains("`SHAPE: <reply|") {
+        true => (200, oauthstub::chat_reply("SHAPE: reply")),
+        false => (200, answer(body)),
     });
     let out = Command::new(env!("CARGO_BIN_EXE_crew"))
         .arg("exec")
@@ -107,6 +107,51 @@ fn edits(tag: &str, slow: std::time::Duration, args: &[&str]) -> (Option<i32>, S
         .unwrap();
     let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
     (out.status.code(), text(&out.stdout), text(&out.stderr))
+}
+
+/// A task that writes `hi.txt`, with `slow` before the answer after it.
+#[cfg(unix)]
+fn edits(tag: &str, slow: std::time::Duration, args: &[&str]) -> (Option<i32>, String, String) {
+    exec(tag, args, move |body| {
+        if body.contains("own check failed after") {
+            oauthstub::chat_reply("the repair pass talking")
+        } else if body.contains(r#""role":"tool""#) {
+            std::thread::sleep(slow);
+            oauthstub::chat_reply("wrote hi.txt\n@done")
+        } else {
+            write_call()
+        }
+    })
+}
+
+/// Every model of the chain spends its whole reply thinking, at once or after an edit: no answer on
+/// stdout, exit 1. It was a clean run whose answer read "(cut off at the token limit)".
+#[cfg(unix)]
+#[test]
+fn a_run_whose_every_model_was_cut_before_a_word_has_no_answer() {
+    let cut = || {
+        serde_json::json!({
+            "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 4096}
+        })
+        .to_string()
+    };
+    let why = "cut off at the token limit before a word";
+    let (code, out, err) = exec("cut", &["say hi"], move |_| cut());
+    assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+    assert!(err.contains(&format!("[error] {why}")), "{err}");
+    let (code, out, err) = exec("cut-edit", &["add a greeting"], move |body| {
+        match body.contains(r#""role":"tool""#) {
+            true => cut(),
+            false => write_call(),
+        }
+    });
+    assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+    // What it wrote above the edit, and why there is no more; the receipt says it failed too.
+    let kept = format!("writing it\n\nstopped \u{2014} the model's next reply failed: {why}");
+    assert!(err.contains(&kept), "{err}");
+    let head = "task #1 failed \u{b7} 1 file changed";
+    assert!(err.contains(head), "{err}");
 }
 
 #[cfg(unix)]

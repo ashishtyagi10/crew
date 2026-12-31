@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 37:** the same.
+**2026-12-30, rounds 28 to 38:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -58,9 +58,10 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 - A model that cannot stop thinking (OpenRouter's `mandatory`: GLM 5.3, Flint, and paid ones a user may
   pick) still gets 128 tokens for a route and can come back empty (Flint did, live). Give the retry
   after its 400 `effort: low` and more room; needs a model that is not throttled to measure. S.
-- ~~An empty reply cut by its own ceiling counts as an answer~~ DONE round 34 (`provider/cutrung.rs`). Left: when EVERY model
-  is cut, the turn still ends clean on `… (cut off at the token limit)`: `crew exec` exits 0 with that line on stdout and the
-  receipt is a plain one (seen on a stub; `harness/finish.rs` and `lastword.rs` take the marker for an answer). It should fail, as an empty reply does. S.
+- ~~An empty reply cut by its own ceiling counts as an answer~~ DONE round 34 (`provider/cutrung.rs`). ~~When EVERY model
+  is cut, the turn still ends clean on the marker~~ DONE round 38. Left:
+  a swarm whose closing answer is none (cut, empty or failed) gives `crew exec` the last worker's reply on stdout, and exit 0 when that worker finished
+  (driven on a stub, `swarmanswer::combine`; older): it should fail, or print every worker's part. S.
   One timeout covers a whole walk (router 12 s, one-shots 30 s): a cut model with a stalled one below it now ends as "timed out"
   and its cost is not counted (review, read in the code). S.
   Cost still lost in two corners (review, read in the code): a cut model with no list price above one whose host gave a figure (a test pins it),
@@ -196,6 +197,15 @@ selection, so both ask one function. `lines_seen` counts blank rows, so a neighb
 own lines (`shell_lines`), since a full-screen program's screen has no history to count.
 Out: a shrink that cuts down to the cursor, then a grow, still pulls. Measured: a real zsh through Ctrl+L, shrink, grow, before → after. Rows on screen: none.
 
+**Round 38 (ai, left by round 34): a turn whose every model was cut before a word has failed.** When no model of the chain gets a word
+out, the reply is the bare marker `… (cut off at the token limit)`, and both loops of the harness took it for the answer: `crew exec` printed it
+on stdout and exited 0, the receipt of an edit read as a finished turn's, a swarm handed it to the next worker as output, "commit this" held it as the message. Now it ends the turn as
+any failed call does, billed first: what a relay's agent wrote above its calls is kept, with the reason under it (a swarm's worker gives the reason alone, as any failed one). The last word of a spent budget too. What the harness
+does not run: a plain `call` (commit, pull request, stand-up, plan, verdict) gets an error, a re-ask for a control line keeps the answer it had, a swarm's closing answer is
+none, and `turnend::unanswered` knows the bare mark. Such a worker is not
+planned again unless work waits on it: the replacement would be cut at the same place, each model billed to its ceiling. Words followed by a cut stay an answer, marked. Measured: real binary on a
+stub, at once and after an edit, before → after. Rows on screen: the error card in place of the marker's.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
@@ -206,6 +216,13 @@ Out: a shrink that cuts down to the cursor, then a grow, still pulls. Measured: 
 
 (Rounds since v0.30.51. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- A turn that got no answer says so. A model that thinks can spend its whole reply on it; when every model of the chain did, crew took the line
+  "(cut off at the token limit)" for the answer. `crew exec` printed it and exited 0, and if the agent had edited a file first, the receipt read as
+  a finished turn's. Now the turn fails, with the reason: `crew exec` exits 1 and prints nothing on stdout, the receipt says `failed`, and what the agent
+  had written before is kept. In a swarm that worker is named as failed, and it is not planned again when nothing waits on it. "Commit this" and a pull request no longer
+  hold that line as the draft, one "apply" from being committed. An answer that was cut half-way is still an
+  answer, with the mark under it. Costs nothing: the same calls as before.
 
 - Closing a pane no longer brings back what you cleared. When a terminal got taller, crew filled the new rows with old lines from the
   scrollback, so after Ctrl+L they were back as soon as the pane below closed. Now, if there is room under your prompt, the new rows

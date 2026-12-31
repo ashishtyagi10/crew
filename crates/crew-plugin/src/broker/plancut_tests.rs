@@ -1,13 +1,13 @@
-//! A draft that spent its whole ceiling thinking is not a plan: it comes
-//! back as the cut-off marker alone (`cutoff::whole` on an empty cut
-//! reply), and holding it would have approval run the marker as a swarm.
+//! A draft that spent its whole ceiling thinking is not a plan: the cut-off
+//! marker alone (`cutoff::whole` on an empty cut reply) is an error to the
+//! caller (`apicall::said`), and holding it would have approval run it as a swarm.
 use super::*;
 use crate::broker::testenv;
 use crew_hive::provider::cutoff::{marked, CUT_OFF};
 
 #[test]
 fn a_draft_cut_off_before_it_said_anything_is_not_held() {
-    // What a reply cut before any text reaches the plan arm as.
+    // What a reply cut before any text reaches the agent's call as.
     assert_eq!(marked("", true), CUT_OFF);
     let _g = testenv::mock_with_specialists(CUT_OFF, testenv::TRIO);
     let mut s = Session::new();

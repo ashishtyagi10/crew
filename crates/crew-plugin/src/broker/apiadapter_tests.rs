@@ -16,6 +16,19 @@ fn call_returns_the_providers_trimmed_reply() {
     );
 }
 
+/// "apply" to a commit whose drafted message was the ceiling's mark committed the mark.
+#[test]
+fn a_reply_cut_before_a_word_is_an_error_to_a_plain_call() {
+    use crew_hive::provider::cutoff::{CUT_OFF, UNSAID};
+    let ask = |said: &str| {
+        let a = ApiAdapter::new("planner", "m", "", None, mock(said)).unwrap();
+        a.call("draft it", Duration::from_secs(5))
+    };
+    assert_eq!(ask(CUT_OFF), Err(UNSAID.into()));
+    let part = format!("half of it\n\n{CUT_OFF}");
+    assert_eq!(ask(&part), Ok(part));
+}
+
 #[test]
 fn a_specialist_reports_its_own_role() {
     let a = ApiAdapter::specialist("archivist", "records, retrieval", "m", mock("hi")).unwrap();
