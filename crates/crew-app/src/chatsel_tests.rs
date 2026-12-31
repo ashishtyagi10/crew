@@ -114,9 +114,9 @@ fn the_composer_selects_by_cells_and_one_selection_is_lit_at_a_time() {
     assert!(app.cell_sel.is_none());
     assert_eq!(washed(&mut app), "para59end");
     // A press in another pane puts it out.
-    app.drop_chat_sels(Some(0));
+    app.drop_own_sels(Some(0));
     assert!(chat(&mut app).sel.is_some());
-    app.drop_chat_sels(Some(1));
+    app.drop_own_sels(Some(1));
     assert!(chat(&mut app).sel.is_none());
 }
 

@@ -74,32 +74,8 @@ impl ChatSel {
     /// The first and last spot it takes of `lines`, `l`'s own.
     fn span(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<(Spot, Spot)> {
         let (from, to) = self.ends(l, lines)?;
-        if self.grain == Grain::Cell {
-            self.to.as_ref()?;
-            return Some((from.min(to), from.max(to)));
-        }
-        let (mut a, mut b) = (from.0.min(to.0), from.0.max(to.0));
-        if self.grain == Grain::Line {
-            // A wrapped line is one line, as it is to a terminal.
-            let goes_on = |i: usize| lines.get(i).and_then(crate::chatlay::goes_on).is_some();
-            while a > 0 && goes_on(a) {
-                a -= 1;
-            }
-            while goes_on(b + 1) {
-                b += 1;
-            }
-            return Some(((a, 0), (b, u16::MAX)));
-        }
-        // The widening every other pane does, over the two rows that matter.
-        let mut cells = cells_of(lines.get(a)?, 0, l.cols);
-        if b > a {
-            cells.extend(cells_of(lines.get(b)?, 1, l.cols));
-        }
-        let cell = |s: Spot| (s.1, u16::from(s.0 > a));
-        let sel = crate::gridwiden::widen(&cells, 0, cell(from), cell(to), false)?;
-        let spot = |(col, row): (u16, u16)| (if row == 0 { a } else { b }, col);
-        let (x, y) = (spot(sel.anchor), spot(sel.cursor));
-        Some((x.min(y), x.max(y)))
+        let to = self.to.as_ref().map(|_| to);
+        crate::laidspan::span(lines, l.cols, (from, to), self.grain)
     }
 
     /// Light what it takes of `lines`, before they are windowed: wherever a
@@ -160,8 +136,4 @@ impl ChatSel {
             end.hold.settled(who, was, ts);
         }
     }
-}
-
-fn cells_of(line: &CardLine, row: u16, cols: usize) -> Vec<crew_render::CellView> {
-    crate::chatplace::line_cells(row, line, cols as u16, Default::default())
 }

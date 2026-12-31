@@ -9,6 +9,7 @@ use super::detect::Format;
 use super::load::{self, Loaded};
 use super::lspjob::Lsp;
 use super::search::Search;
+use super::viewcache::ViewCache;
 
 /// Where a pane is between "you pressed the key" and "the bytes are here".
 /// `Loading` holds the channel so `poll` can drain it without the app owning
@@ -17,40 +18,6 @@ pub(crate) enum LoadState {
     Loading { rx: Receiver<load::LoadDone> },
     Ready { format: Format, loaded: Loaded },
     Failed(String),
-}
-
-/// Wrapped lines for the last width this pane rendered at. Rebuilt on a width
-/// change, a reload, or the `s` toggle — never per frame.
-pub(crate) struct ViewCache {
-    pub cols: u16,
-    pub raw: bool,
-    pub lines: Vec<crate::chatbody::CardLine>,
-    /// Rows `]` / `[` step between, in this rendering (see
-    /// [`super::outline`]). Empty for a rung with no structure to step.
-    pub marks: Vec<super::outline::Mark>,
-    /// Pictures this rendering reserved room for (`![alt](src)`), in rendered rows — filled by the
-    /// markdown rung, empty elsewhere. Cached: the rows are a property of THIS wrap at THIS width.
-    pub pictures: Vec<crate::chatmd::Picture>,
-    /// Columns the blame gutter claimed in this rendering. Part of the cache key in spirit:
-    /// turning blame on or off changes the width the text was wrapped at, so the cache must be
-    /// rebuilt, not merely re-decorated.
-    pub blame_w: usize,
-    /// Columns the diagnostics margin claimed — a cache key like `blame_w`.
-    pub lsp_w: usize,
-    /// Whether this rendering is the side-by-side review. Part of the cache key for the same
-    /// reason `blame_w` is: the two rungs wrap at different widths, so one cannot become the other.
-    pub split: bool,
-    /// Whether the invisibles were revealed in this rendering. Part of the cache key: the toggle
-    /// changes the TEXT (a revealed tab wears an arrow in its first column), so the rendering
-    /// has to be rebuilt, not recoloured.
-    pub invisibles: bool,
-    /// The theme the ink in `lines` was taken from — a cache key because the lines carry BAKED
-    /// colours, and a `/theme` (or dusk, or the OS) used to leave every open viewer in the old
-    /// palette until a resize.
-    pub theme: crew_theme::ThemeId,
-    /// The block the caret reveals ([`crate::md::reveal`]), a key; and the byte it was answered for.
-    pub reveal: Option<crate::md::reveal::Reveal>,
-    pub reveal_for: Option<u32>,
 }
 
 pub(crate) struct ViewPane {
@@ -77,6 +44,8 @@ pub(crate) struct ViewPane {
     /// and this is where it was when the selecting began. `None` when nothing
     /// is selected: a click clears it, a shifted arrow or a drag starts one.
     pub anchor: Option<u32>,
+    /// What the mouse selected, or the mark it left, while this is only read ([`super::readsel`]).
+    pub sel: Option<super::readsel::ReadSel>,
     /// The mouse button is down on the text ([`super::mousesel`]).
     pub mouse_held: bool,
     /// `v`: lay a diff out side by side rather than unified (see
@@ -129,6 +98,7 @@ impl ViewPane {
             warned: false,
             history: Default::default(),
             anchor: None,
+            sel: None,
             mouse_held: false,
             split: false,
             search: None,

@@ -44,7 +44,7 @@ impl CrewApp {
         }
         self.drag = Some(drag);
         self.cell_sel = None;
-        self.drop_chat_sels(None);
+        self.drop_own_sels(None);
         self.focused = i;
         self.input.focused = false;
         true
@@ -62,13 +62,12 @@ impl CrewApp {
         }
     }
 
-    /// Drop what is selected in every chat but pane `kept`: one selection
-    /// is lit at a time.
-    pub(crate) fn drop_chat_sels(&mut self, kept: Option<usize>) {
+    /// Drop what every pane but `kept` has selected on its own text
+    /// ([`crate::panesel`]): one selection is lit at a time.
+    pub(crate) fn drop_own_sels(&mut self, kept: Option<usize>) {
         for (i, p) in self.panes.iter_mut().enumerate() {
-            match &mut p.content {
-                PaneContent::Chat(c) if kept != Some(i) => c.sel = None,
-                _ => {}
+            if kept != Some(i) {
+                p.drop_own_sel();
             }
         }
     }
@@ -83,7 +82,8 @@ impl CrewApp {
 }
 
 /// Carry `d`'s selection to cell `at` of `pane`. False when it is no document
-/// being edited and no transcript's own, and the drag is another's to answer.
+/// being edited and holds no selection on its own text, and the drag is
+/// another's to answer.
 pub(crate) fn drag(pane: &mut Pane, d: &Drag, (col, row): (u16, u16)) -> bool {
     let cols = pane.grid.cols;
     match &mut pane.content {
@@ -96,21 +96,19 @@ pub(crate) fn drag(pane: &mut Pane, d: &Drag, (col, row): (u16, u16)) -> bool {
             }
             true
         }
-        PaneContent::Chat(c) if c.sel.is_some() => {
+        _ => {
             // A Shift press kept the older mark; moving, it starts its own.
-            if d.extend && !d.moved {
-                c.sel_press(d.anchor, pane.grid);
+            if d.extend && !d.moved && pane.own_sel() {
+                pane.own_sel_press(d.anchor);
             }
-            c.sel_to((col, row), pane.grid);
-            true
+            pane.own_sel_to((col, row))
         }
-        _ => false,
     }
 }
 
 #[cfg(all(test, unix))]
 #[path = "viewmouse_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(all(test, unix))]
 #[path = "viewmouseend_tests.rs"]

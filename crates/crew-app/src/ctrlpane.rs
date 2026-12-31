@@ -104,6 +104,7 @@ impl CrewApp {
                 };
                 self.copy_text(text);
                 self.cell_sel = None;
+                self.drop_own_sels(None);
                 if let Some(PaneContent::Terminal(t)) =
                     self.panes.get_mut(focused).map(|p| &mut p.content)
                 {

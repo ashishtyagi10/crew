@@ -1,6 +1,6 @@
 //! Mouse text selection: click-drag highlights a range, releasing copies it.
 //! Terminal panes select through alacritty's own `Selection` (Alt+drag for a
-//! rectangular block); a transcript keeps its own ([`crate::chatsel`]), as does
+//! rectangular block); a transcript or a document keeps its own ([`crate::panesel`]), as does
 //! a document being edited, which copies none ([`crate::viewmouse`]); every other
 //! pane selects through [`crate::gridsel`], off the rendered cell grid.
 
@@ -93,7 +93,7 @@ impl CrewApp {
         let focused = self.focus_at_cursor();
         let kept = self.cell_sel.take();
         let hit = self.cursor_any_cell();
-        self.drop_chat_sels(hit.map(|(i, ..)| i));
+        self.drop_own_sels(hit.map(|(i, ..)| i));
         if let Some((pane, col, row)) = hit {
             let block = self.mods.state().alt_key();
             let extend = self.mark_press(pane, (col, row), block);
@@ -174,15 +174,15 @@ impl CrewApp {
         true
     }
 
-    /// The selected text of pane `i`: from the terminal model for terminals, or
-    /// from the rendered cell grid for any other pane with a generic selection.
+    /// The selected text of pane `i`: the terminal model's, the pane's own
+    /// ([`crate::panesel`]), or off the rendered cells for any other.
     pub(crate) fn pane_selection_text(&self, i: usize) -> Option<String> {
         let pane = self.panes.get(i)?;
         if let PaneContent::Terminal(t) = &pane.content {
             return t.pty.sel_text();
         }
-        if let Some(c) = pane.chat_selected() {
-            return c.sel_text(pane.grid.cols);
+        if let Some(text) = pane.own_sel_text() {
+            return text;
         }
         let sel = self.cell_sel.as_ref().filter(|s| s.pane == i)?;
         // An inbox's cards: only the inside of the one the drag began in.

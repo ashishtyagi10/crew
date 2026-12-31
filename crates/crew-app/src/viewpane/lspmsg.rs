@@ -78,7 +78,7 @@ fn row(text: &str, fg: (u8, u8, u8), gutter: usize, text_cols: usize) -> CardLin
         cell.italic = !code;
         line.push(cell);
     }
-    line
+    super::rowseat::aside(line)
 }
 
 /// `text` as `(char, in code)`, the backticks dropped. Unbalanced ticks are

@@ -153,6 +153,7 @@ pub(crate) fn painted_by(
             None => line.extend(chars.iter().map(|c| plain(*c, ink, false))),
         }
         stamp.row(&mut line, body_at, n, pos, chars.len());
+        super::rowseat::seat(&mut line, body_at, out.last().filter(|_| pos > 0));
         pos += chars.len();
         out.push(line);
     }

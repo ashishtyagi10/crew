@@ -73,6 +73,7 @@ impl ViewPane {
             let cache = self.lines_for(cols);
             super::caret::first(&cache.lines)
         };
+        self.sel = None;
         self.set_caret(at, cols);
     }
 

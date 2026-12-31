@@ -754,7 +754,8 @@ triple. In a terminal, typing, a new width, or the program clearing that text fo
 where it began; a click the program took for itself is not one crew extends from.
 In an agent's transcript what you selected stays on its text, through a scroll and new
 replies, until you click again, that message goes, or the pane changes width or view
-(compact, raw). In any other pane (Far, the inbox) it holds while that text
+(compact, raw). A file, a diff or an answer open in the viewer does the same, until it is laid out
+another way (a new width, `s`, `v`, `/blame`) or you start editing it. In any other pane (Far, the inbox) it holds while that text
 stays where it was on screen: a scroll that moves it forgets it. A
 click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
 pane acts on (a button, a list row) does what it always does.
@@ -763,9 +764,12 @@ and the pointer, on every row between them, from any corner. It is how one colum
 In a program that takes the mouse, add Shift.
 Shift+**drag** starts a new selection. A document being edited has a selection of its
 own, below.
-What you copy there is the message's text, not the way the pane laid it out: a line it
+What you copy from a transcript is the message's text, not the way the pane laid it out: a line it
 wrapped is one line again, and the margin, the `↪`, a code block's label and padding are
 neither lit nor copied. A triple click takes the whole of a wrapped line.
+The viewer keeps the same rule: line numbers, blame, a language server's marks and notes and the
+`↪` stay behind, and a tab in code is a tab. A diff keeps its `+` and `-`. A double click *on* a line
+number, a commit or a note still takes that word. A side-by-side diff (`v`) copies both columns as drawn.
 
 **Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
 stays on the nearest character the pane has. In a terminal, hold it above the first
@@ -773,8 +777,8 @@ row or below the last and the scrollback scrolls under it, taking the lines alon
 twenty rows a second at the edge, faster the further out — until the buffer ends
 or you let go. The wheel carries a selection already begun along with
 it, too. An agent's transcript does the same with the pointer over its header or its
-composer, so a reply taller than the pane can be selected whole. Other panes keep to
-what is on screen.
+composer, so a reply taller than the pane can be selected whole, and so does a file
+or a diff open in the viewer. Other panes keep to what is on screen.
 
 A terminal program that turns on mouse reporting (DECSET 1000, 1002 or
 1003; SGR-encoded under 1006, legacy X10 otherwise) gets the click instead:
