@@ -8,6 +8,31 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.52
+
+**Select with the mouse as you edit; a failing check exits 4.**
+
+Selecting with the mouse:
+- The mouse now selects in a document you are editing, in a pane or in its own window. Drag to select, double-click for the word, triple-click for the line, and keep the button down to grow it by whole words or lines. Shift+click carries the selection to the pointer. Before, a click placed the cursor and only Shift+arrows selected.
+- Type or paste over the selection, cut it, or make it bold with Cmd+B. Selecting here does not copy, so what you were about to paste is still on the clipboard. Cmd+C copies.
+- The bold and heading marks of the block you press in appear when you let go, so the text does not move under the pointer. In a pane, dragging past the edge scrolls the document. A document window does not scroll that way yet, but the wheel works.
+- Option+drag (Alt+drag) in a terminal copies the same rectangle of columns from any corner. Dragged up and to the right, or down and to the left, it came out one column short on each side, and a block two columns wide copied nothing. Ctrl+V in copy mode had the same fault. In a program that takes the mouse, add Shift.
+
+Terminals:
+- Closing a pane no longer brings back what you cleared. A terminal that got taller used to fill its new rows with old lines, so after Ctrl+L they came back when the pane below closed. If there is an empty row under your text, the new rows are now blank and nothing moves.
+- A screen that is full to the last row still shows more of its history when it grows. That includes a pane that had shrunk down to just its prompt, so cleared lines can still return there.
+- Resizing a pane no longer counts as new output or as a program at work. A pane running vim or another full-screen program keeps its unread count through a resize.
+
+Agents:
+- When every model in your list spends its whole reply thinking and is cut off before it says anything, the turn now counts as failed and gives the reason. Crew used to take the line "cut off at the token limit" for the answer. If files had already changed, the receipt says `failed`. An answer that was cut halfway is still shown as an answer, with the mark under it.
+- "Commit this" and a pull request now report an error when that happens. Before, that line became the draft, and "apply" would have committed it as the message.
+- A project check that runs past its time limit now says `did not finish` instead of `FAILED`, and crew no longer remembers it as a failure. On Windows, where these checks cannot run, crew no longer tries one.
+
+Scripts:
+- `crew exec` now exits 4 when the task finished but your project's own check still fails after crew's one try at a repair. The answer is still on stdout. In 0.30.51 this was reported on stderr but exited 0. If the repair worked, the exit code is 0. A failed task (1) or a refused approval (3) still comes first.
+- A check that was already failing before the task also gives 4, and so does a retry. If your script expects that, accept 4. A check that did not finish does not change the exit code, and `CREW_CHECK=0` turns the check off.
+- `crew exec` now exits 1 with nothing on stdout when every model was cut off before saying anything. It used to print the cut-off line as the answer and exit 0.
+
 ## 0.30.51
 
 **/out works in a fresh pane; Shift+click works beyond terminals.**
