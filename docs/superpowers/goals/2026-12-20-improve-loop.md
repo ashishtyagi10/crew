@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 32:** the same.
+**2026-12-30, rounds 28 to 33:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -162,6 +162,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    `crew_hook_is_a_quiet_cli_word…` cost round 19 ten minutes. Run gates with `</dev/null`; the
    fix is a hook that takes its input as an argument in tests. S.
 
+6. ~~xterm's modifyOtherKeys (vim, tmux, emacs)~~ DONE round 33. Left: tmux and emacs are not on this Mac, so neither was driven, S.
+   A program killed on the alternate screen in a shell without prompt marks (bash, fish, ssh) leaves its level on, as it leaves its kitty
+   flags and that screen (`reset` clears it): Ctrl+C then types `27;5;99~` where it used to be a real one, S. With kitty flags 2 and up, off a
+   Mac, Ctrl+Alt+Shift+A is still taken for AltGr (`kittyreport.rs`; `keykitty::is_altgr` is the rule to share), S.
+   `CSI > 4 n` (off) and `CSI > m` (all off) are ignored, and so is `CSI > 4 ; 1 f` (the `CSI u` form). S.
+
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
@@ -192,6 +198,7 @@ make, on built frames. Rows on screen: none.
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
 | 32 | ui | dc04506e | Shift+click extends the selection in the panes made of screen cells (unreleased) | through the calls the events make, on built frames of an agent transcript: click `beta`, Shift+click the end of `gamma` → a plain click, nothing selected → `beta gamma` lit and copied; after a double click whole words either way, after a triple lines. Driven on a transcript and an inbox only; Far, the viewer, usage and dash take the same path, not driven. The clicked fold stays shut, a plan's `run` still answers, a view scrolled back stays put when Shift goes down. Text that moved under the first click (reply, fold, scroll) → a plain click. A triple click in an inbox mail copied the list's row (`about t`) → the mail's line. 10 new tests, 18 mutants red (five survived the first tests, which were tightened). A Sonnet review found the plan button losing its press and a fold toggling when the text moved before the release: both fixed. A press costs one build of the pane's cells: 14 ms on 1500 replies in a DEBUG build, whose frame is 44. GUI not driven live (denied); nothing new drawn. Gate 9985 passed / 0 failed, 0 warnings |
+| 33 | crew | 8061f689 | vim and tmux get the modified keys they ask for: xterm's modifyOtherKeys (unreleased) | real `/usr/bin/vim` in a crew pane, insert maps, keys through crew's own encoder, old bytes → new: Ctrl+I `[TAB]` → `[CTRL-I]`, Shift+Enter and Ctrl+Enter a blank line → `[S-CR]` `[C-CR]`, Ctrl+; `;` → `[C-SEMI]`, Ctrl+1 `1` → `[C-1]`, Ctrl+Shift+A nothing → `[C-S-A]`; Tab, Shift+Tab, Shift+Space, Shift+Backspace and Ctrl+C as before, level 0 again after `:wq`. `CSI ? 4 m` was unanswered → `CSI > 4 ; 2 m` (the form read in xterm's source). Shell with prompt marks: a killed vim's level goes at the prompt; without marks it stays while the alternate screen does (queued). 14 new tests, 26 mutants red. A Sonnet review found the README promising emacs a key level 1 does not send, a deviation from xterm not written down, and Ctrl+Alt+Shift+A taken for AltGr off a Mac (kitty flag 1 too): all fixed. Not driven: tmux and emacs (not installed), and a live key press (events denied; winit's own answer for Ctrl+Shift+digit is read in its source, not seen). Nothing drawn changed. Gate 9999 passed / 0 failed, 0 warnings, in two groups at once: 126 s |
 
 ## Pending release
 
@@ -204,6 +211,11 @@ house-voice draft for it.)
   fold it lands on, and a plan's buttons still answer. If a new reply, a fold or a scroll has moved the text you started
   from, it counts as a plain click. Also fixed: a triple click in an open mail
   copied the row of the list beside it; it takes the mail's line. Costs nothing.
+- vim now gets the modified keys it asks for, and so does tmux with `extended-keys` on: Ctrl+I is not Tab, and maps on
+  Ctrl+Enter, Shift+Enter, Ctrl+; or Ctrl+Shift+A fire. They ask with xterm's modifyOtherKeys, which crew ignored (it spoke
+  only the newer kitty protocol). A capital, Shift+Space, Shift+Tab and Backspace are sent as before, and a program that never asks
+  sees no change. A vim that was killed does not leave the shell in that mode when the shell marks its prompts. The idea is xterm's; Ghostty
+  and iTerm2 have it.
 
 ## Archive
 
