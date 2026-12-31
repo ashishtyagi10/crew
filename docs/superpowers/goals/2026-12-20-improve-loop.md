@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30 and 31, rounds 28 to 47:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46).
+**2026-12-30 and 31, rounds 28 to 48:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46).
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -149,7 +149,11 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 3. ~~Secure-input badge on the pane (Ghostty)~~ round 11 (a word, `secure`). Off switch not built (if anyone asks). S.
 4. ~~Bold-is-bright config~~ round 15 (`bold_is_bright`, Settings → CANVAS).
 5. ~~Per-pane font zoom~~ already shipped for terminals (`/font pane <n>`, `panefont.rs`; found round 20). Left: other pane kinds, and it is not kept across a restart. M.
-6. ~~Drag-select past the edge scrolls~~ round 20 (terminals). Left: transcripts, viewers and the inbox select by SCREEN cell (`gridsel::CellSel`), so a drag there cannot scroll until the anchor is a content line. M.
+6. ~~Drag-select past the edge scrolls~~ round 20 (terminals). ~~A smith transcript~~ DONE round 48 (`chatsel.rs`, `chatselend.rs`). Left: read-only viewers, Far, todo and the inbox select by SCREEN cell (`gridsel::CellSel`), so a drag there cannot scroll until the anchor is a content line. M.
+   Left (round 48; S each): a selection let go on a line that redraws itself (a running tool, a thought's seconds) goes dark when its words change: it was copied, and Cmd+C then copies the screen; an end in a line's indent or on a blank line is held by its place only;
+   every line copied from a chat but the first keeps the one-column margin (older, and more to clean up now that long replies can be taken); the white words of a sender or `rust` tag are pale on the wash on light pages (older); a Shift+drag begun in the composer over a transcript mark loses its first move;
+   a beat past the edge lays the transcript out three times (5.6 ms a tick on average with 200 cards, debug), and goes on at the top; `sel_end` is a third copy of the window arithmetic (`chatfold::line_index_at`); a selection begun with chat find or a popup open is still made of cells;
+   `inside_the_transcript_a_held_drag_scrolls_nothing` guards the header's edge only.
    Also left (review, round 20): the wheel or output between the press and the FIRST move still anchors
    on whatever sits at the pressed cell by then (older); a drag whose release was lost scrolls again when focus
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
@@ -158,7 +162,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    ~~A document being edited drops the selection on a Shift+click~~ DONE round 40, with drag, double and triple click (it had none).
    Left (round 40): a drag past the edge of a document WINDOW does not scroll it (a pane's does; `docwin/mouse.rs` has no tick; the wheel works), S.
    A Shift+click after a double click goes by cells, not words, S. The selection is lit in a hidden marker's place only once the button is up, by design.
-   Left (round 32): a finished selection stays lit on its CELLS when a reply, a fold or
+   Left (round 32): a finished selection (not a smith transcript's, since round 48) stays lit on its CELLS when a fold or
    a keyboard scroll moves the text (older; `gridmark::Witness` can tell, and what is lit is still what is copied);
    identical rows one after another can fool the witness; Ctrl+C clears the selection and leaves the mark, so the next
    Shift+click still runs from the old click; a plain press builds the pane's cells once more (a chat's build ticks its readouts). S each.
@@ -184,7 +188,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    while you stand one or two lines over the bottom gives its two tail rows back, so the live bottom is drawn and `scroll` is still 1 or 2: the pill stays and the next
    long reply is not followed until one more scroll down (Ctrl+O and a taller pane can do the same). Cards alike in name and stamp are told apart by where they stood, which the
    500-card fold shifts. A new pane WIDTH rewraps the card being read, and the hold counts its lines, so the text moves as far as the wrapping above it changed. A finished
-   selection now stays on its text in a scrolled-back chat; at the live bottom it is still lit on its cells (row 7). Row 6 can use `Hold` as the content line it asks for. M.
+   selection stays on its text (round 48).
 
 ### crew (terminal)
 1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
@@ -233,7 +237,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 **Round 48 (ui 6, what round 20 left, with round 44's `Hold` as the content line it asked for): a drag in smith's chat selects past the edge of the pane.** A terminal and an edited document scroll under a held drag; a chat stops at the last
 row, so a reply taller than its pane cannot be selected with the mouse at all, only copied whole. And what was selected was made of screen cells: the wheel drops it, a reply landing slides other text under it. Now a chat keeps its own
 selection (`chatsel.rs`), each end a line of a card and a column: it is lit wherever that text is, copied from the laid lines whether or not they are on screen, and Shift+click carries it on after a scroll. Past the transcript's first or last row (the header,
-the composer) the pane scrolls at the terminal's pace. It lapses when its card is gone or the width, source or compact view changes. A press in the composer, under a popup or in a pane under 3 rows selects by cells as before; so do viewers, inbox, todo, Far.
+the composer) the pane scrolls at the terminal's pace. It lapses when its card or its words are gone, a reply lands inside it, or the width, source or compact view changes. A press in the composer, under a popup or in a pane under 3 rows selects by cells as before; so do viewers, inbox, todo, Far.
 Measured: lines copied by one drag from a 60-paragraph reply, before → after; a drag tick's cost, inside and past the edge; a shot. Rows on screen: none. Cut line: if the gate fails three times, drop it and take row 10.
 
 **Round 47 (smith 7, left by rounds 23 and 39): what the repair pass changed is said, and what it achieved is remembered.** When the project's check fails after a task, crew edits files again, unasked, to
@@ -249,6 +253,7 @@ Taken over row 3 (opening diet): this one is about edits the user cannot see.
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
 | 47 | smith | ed8a9f78 | what the repair pass changed is said, and a repair that worked is remembered (unreleased) | real binary on a stub, main → this build, two tasks in a row that each break the check, one pass each. The file only the pass wrote: named nowhere → `task #1 repair pass · 1 file changed (+1 −0): + fir.ok`, between the two verdicts. The brief of the second failure: "This is the change the task made" → "The check passed before this change". Exit codes unchanged; no model call added. In the pane three rows more, only after a pass that changed something. 12 new tests, 15 mutants, all red in the end (2 survived until a test was added). A Sonnet review found a pass that died before an edit blamed on a "flaky" check, a stopped one that said nothing, an undo hint that promised less than undo does, and the whole turn's time worn as the pass's: all fixed; the older ones queued. Shots looked at on paper and glass for a finished pass only; the stopped and failed heads and the two "before it changed a file" lines were not. No live provider. Gate 10189 passed / 0 failed, 0 warnings, three groups at once; one earlier run hung on a test that reads the real stdin (queued) and was run again with `</dev/null` |
+| 48 | ui | f692684d | a drag in smith's chat selects past the edge of the pane, and what is selected stays on its text (unreleased) | in process, a 37-row chat, a 60-paragraph reply at the live bottom, one drag held over the header for 10 s, main → this build: 19 lines copied → 108 (all there were over the press); with 200 cards over it 19 → 211. The wheel or a new reply over a finished selection: dropped, or lit on other text → lit and copied as selected. A tick with the pointer inside: 1–2 µs, nothing laid out; past the edge 0.3 ms (5.6 ms with 200 cards; a frame there is 18 ms), debug build. 23 new tests, 32 mutants: all red in the end but one, a check that did nothing and went (5 survived the first tests). A Sonnet review found ends sliding onto text nobody selected when a tool block moved or a reply landed inside, a click run on the blank over a short chat copying a line, a Shift+click after a double click on blank, one in the composer that threw the selection away, a stream's tail fighting the wheel, and a press on a card still sliding in; the advisor one more, a drag held over a line that redraws itself copying nothing: all fixed. Shots looked at on paper and glass. The real app was started in its own HOME and stayed up; the drag was not driven in it (no assistive access). Gate 10210 passed / 0 failed, 0 warnings, three groups at once (171 s with the build) |
 
 ## Pending release
 
@@ -259,6 +264,9 @@ house-voice draft for it.)
   pass edited was named nowhere, in the pane or by `crew exec`. Now the pass has a card of its own, `repair pass · 1 file changed`, with its diff folded and the second verdict in it. Stopped or failed half-way, it says so, and
   that "undo that" takes the task's edits back too. If the pass changed nothing and the check went green anyway, crew says the check may be flaky. And a repair that worked is remembered as a pass, so the next time that check breaks, the agent is told
   "it passed before this change". No extra model call; nothing new on screen unless a pass changed something.
+- You can select a whole reply with the mouse, however long it is. In smith's chat a drag stopped at the last row on screen; now hold it over the header or the composer and the transcript scrolls under it, taking the lines along,
+  faster the further out, as in a terminal. What you selected stays on its text: the wheel used to drop it, and a new reply slid other words under the highlight. Shift+click carries it on after a scroll, by words after a double click.
+  It goes when the message does, when a reply lands inside it, or when the pane changes width or view. Every terminal scrolls under a held drag; at rest it costs nothing.
 
 ## Archive
 
