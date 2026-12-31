@@ -224,7 +224,7 @@ need no hook: Claude Code reports them itself with OSC 7501.
 agent smith task with no window, like `claude -p` or `codex exec`, so crew works from scripts,
 CI and cron. The final answer goes to **stdout** and progress (tool lines, status) to
 **stderr**, so `crew exec "…" > out.txt` captures only the answer. stderr ends with what the task
-did: the files it changed, and how the project's own check went if it has one (a check that
+did: the files it changed, those crew's own repair pass changed, and how the project's own check went if it has one (a check that
 fails at the end, after crew's one pass at it, makes the exit code 4). Outside a git repository there is no such list and no check. A run
 that `--timeout` stopped says what it left changed, and runs no check.
 
@@ -3638,6 +3638,9 @@ and a typo gets a **did-you-mean** suggestion):
   before the breaking task puts both changes back with “undo that”. Say
   **“don't fix it yourself”** to turn the pass off for the session, and “fix it
   yourself” to turn it back on.
+  What the pass changed has a receipt of its own, `repair pass · 1 file changed`, with its diff and the second
+  verdict in it: the task's receipt was out before the pass began. A pass that was stopped or
+  failed half-way says so there. One that changed nothing says that, and if the check then passes, it may be the check that is flaky.
   The command is DECLARED rather than guessed, because it spends your CPU and
   can take minutes; when crew can see what it would probably be (a
   `Cargo.toml`, a `package.json`, a `Makefile`) it says so once and leaves the

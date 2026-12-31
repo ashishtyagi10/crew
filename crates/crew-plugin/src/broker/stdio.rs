@@ -654,12 +654,14 @@ fn report_changes(session: &Session, id: u64, out: &Out, ending: Option<&str>) -
     // plain task, on the same session, with the failure as its task.
     let mut repair = |task: &str| {
         let mut send = |ev: PluginEvent| emit(out, &ev);
-        super::swarm::run_task(task, false, session, &mut send)
+        super::turnend::answered(&mut send, |send| {
+            super::swarm::run_task(task, false, session, send)
+        })
     };
     let mut send = |ev: PluginEvent| emit(out, &ev);
     // A stop ends the task: no check of half a change, and no repair of it.
     let check = !session.cancelled();
-    let _ = super::selfcheck::after_task(session, check, &mut repair, &mut send);
+    let _ = super::selfcheck::after_task(session, id, check, &mut repair, &mut send);
     true
 }
 

@@ -152,7 +152,7 @@ pub(crate) fn deliver(
 }
 
 /// The patch, clipped and fenced; `None` when there is nothing to show.
-fn diff_note(patch: &str) -> Option<String> {
+pub(crate) fn diff_note(patch: &str) -> Option<String> {
     (!patch.trim().is_empty()).then(|| fenced(&clip_patch(patch)))
 }
 

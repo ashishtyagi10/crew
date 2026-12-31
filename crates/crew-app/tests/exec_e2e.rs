@@ -126,7 +126,29 @@ fn a_check_the_repair_pass_turned_green_exits_0() {
     assert!(err.contains(&failed), "red after the edit: {err}");
     let green = format!("check: {check} \u{2014} passed after one pass");
     assert!(err.contains(&green), "{err}");
+    // What the pass wrote is told between the two, as its own and with no patch.
+    let made = "\ntask #1 repair pass \u{b7} 1 file changed (+1 \u{2212}0): + fixed.txt\n";
+    let (at, end) = (err.find(made), err.find(&green));
+    assert!(at.is_some() && at < end, "{err}");
     assert_eq!((code, out.trim()), (Some(0), "wrote hi.txt"), "{err}");
+}
+
+/// The model dies after the pass's edit: half a repair is not headed like a whole one.
+#[cfg(unix)]
+#[test]
+fn a_repair_pass_whose_model_died_says_so() {
+    let (code, _, err) = exec("half", "test -f fixed.txt", &["add a greeting"], |body| {
+        let repair = body.contains("own check failed after");
+        match (body.contains(r#""role":"tool""#), repair) {
+            (false, false) => write_call(),
+            (false, true) => writes("fixed.txt"),
+            (true, false) => oauthstub::chat_reply("wrote hi.txt\n@done"),
+            (true, true) => "{}".into(),
+        }
+    });
+    let head = "task #1 repair pass failed \u{b7} 1 file changed";
+    assert!(err.contains(head), "{err}");
+    assert_eq!(code, Some(0), "the project is green: {err}");
 }
 
 #[cfg(unix)]

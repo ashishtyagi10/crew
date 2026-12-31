@@ -10,6 +10,7 @@ const TEST: &str = include_str!("testdata/check_cargo_test.txt");
 
 fn brief<'a>(o: &'a Outcome, passed_before: bool, dir: Option<&'a Path>) -> Failure<'a> {
     Failure {
+        task: 1,
         cmd: "cargo test",
         o,
         seen: None,
@@ -60,7 +61,7 @@ fn output_that_names_no_failure_hands_over_its_end() {
 
 #[test]
 fn the_pane_names_the_failing_test_and_the_summary_within_six_lines() {
-    let said = line("cargo test", &outcome(Ok(TEST.to_string())));
+    let said = crate::broker::selfcheck::line("cargo test", &outcome(Ok(TEST.to_string())));
     let shown: Vec<&str> = said.lines().skip(1).collect();
     assert!(shown.len() <= 6, "{said}");
     assert!(shown.contains(&"test broker::y ... FAILED"), "{said}");
