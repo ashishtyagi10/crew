@@ -8,6 +8,37 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.54
+
+**Select a whole reply by mouse; slow checks start no repair.**
+
+Selecting in a chat:
+- You can now select a reply taller than its pane. Hold the drag over the chat's header or its composer and the transcript scrolls under it, taking the lines along, faster the further out you go, as in a terminal. It used to stop at the last row on screen.
+- What you selected stays on its text while you scroll and while new replies come in. The wheel used to drop it, and a new reply slid other words under the highlight. Shift+click carries it on after a scroll.
+- It goes when you click again, when that message goes, or when the pane changes width or view (compact, raw).
+- A selection begun in the composer, or while find or another popup is open, still keeps to what is on screen. So do Far, the inbox and documents you are only reading.
+
+Terminals:
+- Opening or closing a pane no longer makes crew lose track of what ran in the one beside it. A pane that changes width wraps its text anew, and what crew had noted then pointed at other lines. The marks on the left border, Cmd+Opt+Up/Down, `/out`, pictures and find's current match now move with their text, also while vim or another full-screen program is up.
+- Copying the last command's output, and `crew pane capture --last-command`, now work after a change of width. They used to refuse with "the pane was resized since". They still refuse when a smaller pane cut those lines off, and say so.
+- A selection in a terminal and copy mode do not follow a change of width yet.
+
+Your project's check:
+- A check that runs past its time limit (two minutes, unless you changed it) no longer starts a repair. Crew used to tell the model the check had failed, let it edit your files, and then wait out the limit again.
+- `did not finish` now comes with up to three lines of what the check had printed: the ones that name a failure, or else the last ones. That helps you tell a slow suite from one hung test.
+- When a check does fail and crew takes its one try at a repair, you now see what that try changed: `repair pass · 1 file changed`, with the diff folded under it. Files only the repair had touched used to be named nowhere. `crew exec` prints it on stderr too.
+- A repair that was stopped or failed halfway says so, and says that "undo that" puts back the task's edits too. If the repair changed no file git sees and the check then passes, crew says the check itself may be flaky.
+- If the check runs out of time after a repair, crew says it is not known whether the repair fixed it. It used to say one pass was not enough.
+- A repair that worked is now remembered as a pass. The next time that check breaks, the agent is told it passed before the change.
+
+Commands stopped at the time limit:
+- When `!cmd`, or a command an agent runs, is stopped at the limit, you and the agent now see the end of what it had printed. That output used to be thrown away, and `!cmd` said "did not run".
+
+Phone, voice and schedules:
+- A message from your phone or the microphone, or a schedule, can no longer make crew's agents write the files that crew, git or your shell run or obey by themselves. Examples are `.crew/check`, `.git/config`, `AGENTS.md`, `~/.zshrc` and crew's own settings. None of them may run a shell command, but writing one of these files had the same effect a step later.
+- Links to such a file, and other spellings of its name, are refused as well. The agent is told to do the rest and say what it would have put there, and `tools` lists the refusal. Other files are written as before, and nothing changes in crew's own window.
+- This is a list, not a sandbox. A check you declared, or a language server, still runs the project's code, including what a remote task changed in it. `@claude`, `@codex` and `@opencode` follow their own rules.
+
 ## 0.30.53
 
 **Scrolled-back chats stay put; emoji no longer shift the text.**
