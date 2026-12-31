@@ -8,6 +8,41 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.55
+
+**Copy the text, not the layout; Esc stops a running check.**
+
+Copying from a chat:
+- What you copy from an agent's reply now pastes as it was written. A paragraph used to paste with a line break wherever the pane had wrapped it and nearly every line one column in, and a long command from a code block came as two lines with a `↪` between them. Now a line the pane wrapped is one line again.
+- The margin, a code block's label and padding, and a heading's badge and rule are no longer copied, and no longer lit either. Indents and tabs in code stay.
+- A code block dragged from its label to its last row ends without a line break, so a command you paste into a shell waits for Enter.
+- A triple click takes the whole of a wrapped line.
+- Bullets and the bar of a quote are still copied as drawn. So are an agent's thoughts, tool output, and anything you select while find or another popup is open.
+
+Selecting in a file, a diff or an answer you are reading:
+- You can now select more than one screen. Hold the drag past the edge of the pane and the document scrolls under it, taking the lines along. It used to stop at the edge.
+- What you selected stays on its text when you scroll, and Shift+click carries it on from off screen. The wheel used to drop it, and a key that scrolled left the highlight over other words, which Cmd+C then copied.
+- You copy the text alone: no line numbers, no blame, no language server notes, no `↪`. A wrapped line is one line and a tab is a tab. A diff keeps its `+` and `-`. Double-click a line number or a commit to take that instead.
+- The selection goes when the document is laid out another way (a new width, `s`, `v`, `/blame`) or when you start editing it. A side-by-side diff still copies both columns as drawn, and Far and the inbox still select only what is on screen.
+
+Stopping a task:
+- Esc, or `/stop`, now ends the command that is running, along with what it started. It used to stop only the agent. A build or test run it had started, and your project's own check after the answer, ran on to their two-minute limit with the pane still busy.
+- A check you stop says `stopped` on one line, and no repair follows. When a check is stopped or runs out of time, the receipt now shows what the task's own test runs proved, and a test run you stopped is no longer called failing.
+- `crew exec --timeout` no longer waits ten more seconds for a check that is still running, or leaves that check running after it exits.
+- A `!command` of your own still runs to its end or its limit, and a call to an MCP server to its own limit.
+
+Phone and schedules:
+- A message from your phone, or a schedule, can no longer use `@claude`, `@codex` or `@opencode` to get round crew's rules. Crew refuses such a message a shell command, but these are programs with tools of their own, and `@claude run make test` simply ran it.
+- They now start with only the tools that read. To change a file they use crew's own tools, under the same rules as crew's agents, so "fix this" from a phone still works. They are told to say what they could not do. An edit asked for this way can take longer, because the program is started more than once.
+- codex can still run a command in its read-only sandbox, one that writes nothing and has no network. An MCP server you told codex to approve by itself may still answer.
+- An agent you added yourself, in `~/.config/crew/agents` or `.crew/agents`, does not start for a phone or a schedule, since crew cannot tell what it does. The reply says so.
+- `opencode.json` and the `.opencode` folder join the files a phone or a schedule may not write.
+- In crew's own window these agents work as before.
+
+Inbox:
+- Press `C` to write a new mail anywhere in the inbox, also with a thread open. The box opens under the mail you are reading, which stays as it was after you send. Composing used to work only from the list.
+- `c` does the same, unless the thread carries a meeting invite. There it still adds the meeting to your calendar.
+
 ## 0.30.54
 
 **Select a whole reply by mouse; slow checks start no repair.**
