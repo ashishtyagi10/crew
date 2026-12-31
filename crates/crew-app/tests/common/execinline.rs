@@ -23,9 +23,14 @@ fn a_command_is_answered_on_stdout_and_ends() {
 }
 
 #[test]
-fn a_command_crew_does_not_have_fails_with_stdout_empty() {
+fn a_command_that_did_nothing_fails_with_stdout_empty() {
     let d = scratch("inline-unknown");
-    for (line, why) in [("/goal ship it", "retired"), ("/zzzz", "unknown construct")] {
+    for (line, why) in [
+        ("/goal ship it", "retired"),
+        ("/zzzz", "unknown construct"),
+        // The scratch folder is no git repository.
+        ("/diff", "diff failed"),
+    ] {
         let (code, out, err) = run(&d, &[line]);
         assert_eq!((code, out.as_str()), (Some(1), ""), "{line}: {err}");
         assert!(err.contains(why), "{line}: {err}");
