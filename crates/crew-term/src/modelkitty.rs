@@ -27,8 +27,10 @@ use super::TermCore;
 /// The deepest crew lets either stack grow (alacritty breaks at 4096).
 pub(crate) const CAP: u16 = 256;
 
-/// Pop every entry of the active screen's stack: a count past [`CAP`].
-pub(crate) const POP_ALL: &[u8] = b"\x1b[<65535u";
+/// Pop every entry of the active screen's stack (a count past [`CAP`]), and
+/// xterm's modifyOtherKeys off: the other way a program asks for its keys
+/// (vim, tmux), left on by a kill and asked for by a shell (fish) alike.
+pub(crate) const POP_ALL: &[u8] = b"\x1b[<65535u\x1b[>4m";
 
 /// Per screen (primary, alternate), how deep its stack is, and the count of
 /// command marks at the last prompt that popped (`None` before the first).

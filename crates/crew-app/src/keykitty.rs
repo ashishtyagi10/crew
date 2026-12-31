@@ -26,7 +26,7 @@ use crate::keyenc::Mods;
 use winit::keyboard::{Key, NamedKey};
 
 /// xterm's (and kitty's) modifier parameter.
-fn param(m: Mods) -> u8 {
+pub(crate) fn param(m: Mods) -> u8 {
     1 + u8::from(m.shift) + 2 * u8::from(m.alt) + 4 * u8::from(m.ctrl)
 }
 
@@ -94,8 +94,7 @@ pub(crate) fn text(
     mac: bool,
     option_as_meta: bool,
 ) -> Option<Vec<u8>> {
-    let altgr = !mac && m.ctrl && m.alt && typed != bare && printable(typed);
-    if altgr {
+    if is_altgr(typed, bare, m, mac) {
         return None;
     }
     let m = meta_alt(m, mac, option_as_meta);
@@ -113,16 +112,22 @@ pub(crate) fn text(
     Some(csi_u(u32::from(code), param(m)).into_bytes())
 }
 
+/// Ctrl+Alt off a Mac that composed a character: Windows' AltGr, which types.
+/// The keycap's own capital is Shift's doing, not AltGr's.
+pub(crate) fn is_altgr(typed: &str, bare: &str, m: Mods, mac: bool) -> bool {
+    !mac && m.ctrl && m.alt && typed.to_lowercase() != bare.to_lowercase() && printable(typed)
+}
+
 /// `m` with Alt dropped where it is a typing key: a Mac's Option, unless
 /// `option_as_meta` makes it Meta. What it types then goes out as text.
-fn meta_alt(m: Mods, mac: bool, option_as_meta: bool) -> Mods {
+pub(crate) fn meta_alt(m: Mods, mac: bool, option_as_meta: bool) -> Mods {
     Mods {
         alt: m.alt && (!mac || option_as_meta),
         ..m
     }
 }
 
-fn printable(s: &str) -> bool {
+pub(crate) fn printable(s: &str) -> bool {
     !s.is_empty() && !s.chars().any(char::is_control)
 }
 

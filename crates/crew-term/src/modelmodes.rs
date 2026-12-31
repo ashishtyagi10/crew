@@ -30,6 +30,7 @@ impl TermCore {
             focus_events: m.contains(TermMode::FOCUS_IN_OUT),
             kitty_keys: kitty != 0,
             kitty_flags: kitty,
+            other_keys: self.term.modify_other_keys(),
         }
     }
 

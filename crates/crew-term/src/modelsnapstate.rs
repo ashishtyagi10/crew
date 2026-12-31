@@ -114,6 +114,9 @@ impl TermCore {
         } else {
             "\x1b>"
         });
+        if t.modify_other_keys() > 0 {
+            o.push_str(&format!("\x1b[>4;{}m", t.modify_other_keys()));
+        }
         if self.scheme.enabled() {
             o.push_str("\x1b[?2031h");
         }

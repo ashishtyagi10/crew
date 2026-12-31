@@ -177,6 +177,7 @@ mod hintscan;
 mod histhits;
 mod mentionexpand;
 mod oserr;
+mod otherkeys;
 mod popupband;
 #[cfg(test)]
 #[path = "quotestyle_tests.rs"]

@@ -1056,6 +1056,18 @@ Under `/broadcast` keys stay legacy. A program killed in that mode doesn't
 leave the shell in it: every flag is emptied when the shell's prompt comes
 back.
 
+A program that asks the older way, with xterm's **modifyOtherKeys**
+(`CSI > 4 ; 2 m`: vim on its own, tmux with `set -s extended-keys on` and
+`set -as terminal-features 'xterm*:extkeys'`; emacs asks for level 1), gets
+modified keys as `CSI 27 ; mods ; code ~`: Ctrl+Enter is `27;5;13`, Ctrl+I
+`27;5;105`, Ctrl+Shift+A `27;6;65` (the shifted character, unlike the kitty
+form). Level 1 sends that form only for keys with no older one (Ctrl+Enter,
+Ctrl+1, Ctrl+;) and leaves Ctrl+letter (with Shift or Alt too) and Alt alone. At both levels a key
+typed with Shift alone stays text, Shift+Tab stays `CSI Z` and Backspace keeps
+its byte. `CSI ? 4 m` answers with the level. The kitty flags win when a program turned both
+on, `/broadcast` stays legacy, and the level goes with those flags when the
+shell's prompt comes back.
+
 On **Windows** a pane is PowerShell — **PowerShell 7** (`pwsh`) when it is
 installed (on `PATH`, in `Program Files\PowerShell\7`, or from winget, the
 Store, Scoop or the .NET tool), else Windows PowerShell; a `$SHELL` you set

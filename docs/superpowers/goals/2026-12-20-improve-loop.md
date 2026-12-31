@@ -166,6 +166,16 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 33 (crew 6, new): a program that asks for xterm's modifyOtherKeys gets it.** vim (on any `xterm*` TERM), tmux with
+`extended-keys` and emacs ask for modified keys with `CSI > 4 ; 1|2 m`; they do not speak the kitty protocol crew has. crew
+dropped the request, so in vim Ctrl+I was Tab, and Ctrl+Enter, Ctrl+; and Ctrl+Shift+A could not be mapped. Captured first in a
+crew pane: `/usr/bin/vim` sends `>4;2m` at start, `?4m` as a query, `>4;m` on exit. Now the level is kept (a third
+patch in the vendored `Term`), the query answered, and keys go as `CSI 27 ; mods ; code ~`. Kitty flags win when both are on; `/broadcast`
+stays legacy. The off-switch is part of it: a killed vim's level goes where its kitty stack goes. Deviations from xterm, on purpose:
+Shift alone never changes text (Shift+Space too), Shift+Tab stays `CSI Z`, Backspace keeps its byte (real vim turns
+`27;5;127` into `^_`), level 1 sends only what has no old form. Taken ahead of the open S rows because it is what a
+program in a pane sees daily; pane server step 4 waits on the user. Measured: real vim's maps, before → after. Rows on screen: none.
+
 **Round 32 (ui 7, the rest of round 28): Shift+click extends the selection in every pane selected by screen cell.**
 Agent transcripts, Far, the inbox, usage, dash, the viewer. There a Shift+click is a plain click: it clears what was
 selected and starts nothing. A press now leaves a mark (`gridmark.rs`): the pressed cell and whether the

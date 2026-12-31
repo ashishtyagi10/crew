@@ -129,7 +129,9 @@ pub(crate) fn bytes(chord: &Chord, modes: InputModes) -> Vec<u8> {
     } else {
         crate::keykitty::encode(&chord.key, &bare, typed, m, flags != 0, mac, false)
     };
-    kitty.unwrap_or_else(|| legacy(chord, modes))
+    kitty
+        .or_else(|| crate::otherkeys::chord(&chord.key, &bare, typed, m, modes))
+        .unwrap_or_else(|| legacy(chord, modes))
 }
 
 /// The legacy encoding: what [`crate::session::key_to_bytes`] sends.

@@ -312,6 +312,7 @@ the command palette write each chord the way that machine presses it.
 | Find: the chat transcript (also **Ctrl+F**) or a terminal's scrollback (a find bar on the pane, `3/17`, Enter older, Shift+Enter newer, Esc closes), or `/find` in the bar | **Cmd+F** |
 | Insert a newline in a terminal | **Shift+Enter** (sends a line feed, not submit) |
 | Ctrl+I ≠ Tab, Esc ≠ Alt, Shift+Enter ≠ Enter for nvim, helix, fish 4, Claude Code | automatic: crew speaks the kitty keyboard protocol (`CSI … u`: disambiguate, event types, alternate keys, all keys, associated text) to a program that asks |
+| Ctrl+I ≠ Tab, and maps on Ctrl+Enter, Ctrl+; or Ctrl+Shift+A, for vim and tmux (`extended-keys`); Ctrl+Enter and Ctrl+; for emacs | automatic: crew speaks xterm's modifyOtherKeys (`CSI 27 ; mods ; code ~`, levels 1 and 2) to a program that asks |
 | Jump / delete a word in a terminal | **Option+←/→** / **Option+Backspace** |
 | Meta (M-r, M-.; on a Mac also M-b, M-f, M-d) in a terminal | **Alt+key** (on a Mac: **Option+key** with Settings → **Option key is Meta**) |
 | An accented letter (é, ñ, ü) in a terminal | the layout's dead key, then the letter (on a Mac: **Option+e** then **e**, while Option is not Meta) |

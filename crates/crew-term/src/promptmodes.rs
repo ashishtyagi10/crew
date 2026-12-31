@@ -41,7 +41,8 @@
 //! ([`PtyTerm::release_prompt_leftovers`]): before its first command a fish 4
 //! or nushell counts no command marks, and that reset popped the `CSI = 5 u`
 //! the shell had just sent; a command that did run since the last prompt
-//! was already popped in-stream at that same mark.
+//! was already popped in-stream at that same mark. xterm's modifyOtherKeys
+//! (a killed vim's: Ctrl+C typed `ESC [ 27 ; 5 ; 99 ~`) goes with that stack.
 use crate::modes::InputModes;
 
 use super::PtyTerm;
@@ -57,9 +58,10 @@ const RESET: &[u8] = b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2031;2048l\x1b[?
 /// OSC 22 with an empty name: the default pointer.
 const CLEAR_SHAPE: &[u8] = b"\x1b]22;\x1b\\";
 
-/// [`RESET`], then every kitty keyboard push popped (`modelkitty::POP_ALL`).
+/// [`RESET`], then every kitty keyboard push popped and modifyOtherKeys off
+/// (`modelkitty::POP_ALL`).
 const RESET_KITTY: &[u8] =
-    b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2031;2048l\x1b[?25h\x1b[<65535u";
+    b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2031;2048l\x1b[?25h\x1b[<65535u\x1b[>4m";
 
 /// The bytes that clear what a dead program left in `m`, or `None` when
 /// there is nothing to clear or a full-screen program may still own it.
@@ -77,7 +79,7 @@ pub fn leftover_reset(
     if m.alt_screen {
         return None;
     }
-    if m.kitty_keys && !marked {
+    if (m.kitty_keys || m.other_keys > 0) && !marked {
         return Some(RESET_KITTY);
     }
     (m.mouse || m.pixel_mouse || m.focus_events || scheme || hidden).then_some(RESET)
@@ -144,3 +146,7 @@ mod shape_tests;
 #[cfg(test)]
 #[path = "promptpixel_tests.rs"]
 mod pixel_tests;
+
+#[cfg(test)]
+#[path = "modelotherkeys_tests.rs"]
+mod other_keys_tests;
