@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 33:** the same.
+**2026-12-30, rounds 28 to 34:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -48,7 +48,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
   Groq's daily limits are still retried as busy minutes; their pages do not show the refusal's body, so capture one live
   first. S.
 - OpenRouter's free day is 50 requests and turns at 00:00 UTC; a `crew exec` fix costs about 10. `GET /api/v1/key` says what is
-  left (`free_model_daily_requests`) and costs nothing: ask it before a live probe. Round 30 spent the UTC day 2026-12-30.
+  left (`free_model_daily_requests`) and costs nothing: ask it before a live probe. Round 30 spent the UTC day 2026-12-30; round 34 left 44 of 50 for 2026-12-31.
 
 **Found in round 18:**
 - ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
@@ -58,8 +58,11 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 - A model that cannot stop thinking (OpenRouter's `mandatory`: GLM 5.3, Flint, and paid ones a user may
   pick) still gets 128 tokens for a route and can come back empty (Flint did, live). Give the retry
   after its 400 `effort: low` and more room; needs a model that is not throttled to measure. S.
-- An empty reply cut by its own ceiling counts as an answer: the chain does not try the next model, and
-  the router asks the same one twice. S.
+- ~~An empty reply cut by its own ceiling counts as an answer~~ DONE round 34 (`provider/cutrung.rs`). Left: when EVERY model
+  is cut, the turn still ends clean on `… (cut off at the token limit)`: `crew exec` exits 0 with that line on stdout and the
+  receipt is a plain one (seen on a stub; `harness/finish.rs` and `lastword.rs` take the marker for an answer). It should fail, as an empty reply does. S.
+  One timeout covers a whole walk (router 12 s, one-shots 30 s): a cut model with a stalled one below it now ends as "timed out"
+  and its cost is not counted (review, read in the code). S.
 - **DashScope's head and cheap model move by 2027-02-01** (both retire 2027-03-01): a new key pays
   three refusals before each answer, routing included. Needs a DashScope account that answers, to
   time `qwen3.8-flash` (cheap) and `qwen4-max` / `qwen3.8-max` (head). S.
@@ -172,6 +175,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 34 (ai, found in round 18): a model cut at its token limit before a word hands on to the next.** A reasoning model can
+spend its whole reply thinking. The host calls it a success, so the chain stopped and the answer was the bare cut-off
+marker, with other models idle below it. Now such a reply is one more model that did not answer, on both wires. The rule for what comes back when nobody
+answers: the FIRST cut reply, as before the change, whatever failed after it. Only a failure after words are on screen
+stands, since no other model may write under them. The skipped replies were billed, so their tokens are summed and their cost taken at each model's
+own price. A tool turn no longer asks a cut model a second time, except where the unstreamed ask changes what is said about thinking (DashScope).
+The router asks once, not twice, when every model was cut. Rows on screen: the "fell back to" line, only when it happens.
+
 **Round 33 (crew 6, new): a program that asks for xterm's modifyOtherKeys gets it.** vim (on any `xterm*` TERM), tmux with
 `extended-keys` and emacs ask for modified keys with `CSI > 4 ; 1|2 m`; they do not speak the kitty protocol crew has. crew
 dropped the request, so in vim Ctrl+I was Tab, and Ctrl+Enter, Ctrl+; and Ctrl+Shift+A could not be mapped. Captured first in a
@@ -199,6 +210,7 @@ make, on built frames. Rows on screen: none.
 |---|---|---|---|---|
 | 32 | ui | dc04506e | Shift+click extends the selection in the panes made of screen cells (unreleased) | through the calls the events make, on built frames of an agent transcript: click `beta`, Shift+click the end of `gamma` → a plain click, nothing selected → `beta gamma` lit and copied; after a double click whole words either way, after a triple lines. Driven on a transcript and an inbox only; Far, the viewer, usage and dash take the same path, not driven. The clicked fold stays shut, a plan's `run` still answers, a view scrolled back stays put when Shift goes down. Text that moved under the first click (reply, fold, scroll) → a plain click. A triple click in an inbox mail copied the list's row (`about t`) → the mail's line. 10 new tests, 18 mutants red (five survived the first tests, which were tightened). A Sonnet review found the plan button losing its press and a fold toggling when the text moved before the release: both fixed. A press costs one build of the pane's cells: 14 ms on 1500 replies in a DEBUG build, whose frame is 44. GUI not driven live (denied); nothing new drawn. Gate 9985 passed / 0 failed, 0 warnings |
 | 33 | crew | 8061f689, 879dccd2 | vim and tmux get the modified keys they ask for: xterm's modifyOtherKeys (unreleased) | real `/usr/bin/vim` in a crew pane, insert maps, keys through crew's own encoder, the old encoder's bytes → the new (both on the new core, which answers vim's query): Ctrl+I `[TAB]` → `[CTRL-I]`, Shift+Enter and Ctrl+Enter a blank line → `[S-CR]` `[C-CR]`, Ctrl+; `;` → `[C-SEMI]`, Ctrl+1 `1` → `[C-1]`, Ctrl+Shift+A → `[C-S-A]`; Tab, Shift+Tab, Shift+Space, Shift+Backspace and Ctrl+C as before, level 0 again after `:wq`. `CSI ? 4 m` was unanswered → `CSI > 4 ; 2 m` (the form read in xterm's source). Shell with prompt marks: a killed vim's level goes at the prompt; without marks it stays while the alternate screen does (queued). The first merge broke one thing, found after it and fixed in the second: once vim knows the level is on, a raw control byte fires no Ctrl map, and `/broadcast` still sent those; now each pane gets its own form. 16 new tests, 31 mutants red. A Sonnet review found the README promising emacs a key level 1 does not send, a deviation from xterm not written down, and Ctrl+Alt+Shift+A taken for AltGr off a Mac (kitty flag 1 too): all fixed. Built app in its own HOME, `crew pane keys` into vim: `[TAB][CTRL-I][C-CR][C-A]`. Not driven: tmux and emacs (not installed), and a live key press (events denied): no test reaches `otherkeys::key_event` or its line in `keyroute.rs`, and winit's answer for Ctrl+Shift+digit is read in its source, not seen. Nothing drawn changed. Gate 10001 passed / 0 failed, 0 warnings, in two groups at once |
+| 34 | ai | 53977e8e | A model cut at its token limit before a word hands on to the next one (unreleased) | `crew exec` on a stub, first model cut, second good, v0.30.50 → built: answer `… (cut off at the token limit)` → the second model's answer, and `fell back to good · cut: cut off at the token limit before a word (4096 tokens)`; four requests both times, but the old ones all went to the cut model. All models cut: the same marker as before, exit 0 (queued), and the routing line says `the model hit its token limit before a word`, not `off-grammar`; one model alone: 4 requests → 2. Live, one run each, Flint (free, cannot stop thinking) before Nemotron: the router got nothing twice and fell back → routed by Nemotron; the turn itself was not cut in either run. The shape of a cut reply was captured live first. 15 new tests, 31 mutants: 30 red, the last (the router's wiring) is seen only in the driven run. On the Anthropic wire, stub only; there a rung that has only thought when it fails now walks on too, as on the OpenAI wire. A Sonnet review found an empty reply below a cut one restarting the whole walk up to three times, three untrue doc lines and a file at 201 lines: all fixed; its timeout finding is queued. GUI not driven (denied); nothing drawn changed. Gate 10016 passed / 0 failed, 0 warnings, in two groups at once (give the crew-app group `</dev/null`: the `crew hook` test reads stdin and hung on an open one) |
 
 ## Pending release
 
@@ -216,6 +228,10 @@ house-voice draft for it.)
   only the newer kitty protocol). A capital, Shift+Space, Shift+Tab and Backspace are sent as before, and a program that never asks
   sees no change. Under `/broadcast` each pane gets the form its own program asked for. A vim that was killed does not leave the shell in that mode when the shell marks its prompts. The idea is xterm's; Ghostty
   and iTerm2 have it.
+- A model that spends its whole reply thinking no longer ends the turn with "cut off at the token limit" and nothing else. If
+  there is another model in the chain, it is asked, and the "fell back to" line says why. This works for OpenAI-style providers and for Claude.
+  Picking how to handle your message no longer asks the same model twice when that happens, and the routing line says what went wrong. What the
+  skipped reply used is counted in the cost. Costs nothing when no model is cut.
 
 ## Archive
 
