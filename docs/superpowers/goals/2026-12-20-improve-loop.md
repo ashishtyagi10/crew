@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 35:** the same.
+**2026-12-30, rounds 28 to 36:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -144,9 +144,15 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    S each. The double-click tests (`shiftclick`, `selwiden`, `gridwidenapp`) need two clicks inside the real 400 ms:
    a stalled CI machine would turn them red.
 8. ~~The test suite overwrites the user's clipboard~~ round 24 (`sysclip.rs`).
-9. `/copy out` and `/out` may say "nothing has run in this pane yet" while the pane has not scrolled:
-   `Spans::has_output` compares `lines_seen`, which counts the whole screen and stands still until a line
-   scrolls off. Seen in a test fixture round 24, NOT checked in the app. Reproduce it first. S.
+9. ~~`/copy out` and `/out` say "nothing has run in this pane yet" while the pane has not scrolled~~ DONE round 36 (every consumer of
+   a span was wrong, not only those two). Left, S each unless said: a shell WITHOUT marks (bash, fish 3, ssh, PowerShell) still loses what a command
+   printed before the once-a-second poll saw it, and `/out` then shows the command before it: keep the cursor's line of the last
+   idle poll and start there. A new pane WIDTH rewraps the text, so a span's lines can be other lines and `/out` and `??` quote them with no notice
+   (Cmd+Shift+C refuses): give a span the marks' epoch, M. `/out` skips a command faster than the poll; Cmd+Shift+C does
+   not: `/out` could walk the marks. A failed command that printed nothing gives `??` the screen's tail as "its output".
+   A command typed ahead, started before the poll saw the one before it end, starts at the cursor (`cmd` is still set). An unread
+   count and the gist use `lines_seen` and stand still until a pane scrolls (read, not driven).
+   `/dump` and the whole-scrollback copy still page the terminal cell by cell on the window's thread: 9.3 s for 10 000 lines in a DEBUG build; `output_text` reads rows in place.
 10. Ctrl+C on a selection clears it even when the clipboard refused the copy; copy mode's `y` keeps it. S.
 
 ### crew (terminal)
@@ -180,6 +186,15 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 36 (ui 9, found in round 24): a command's output is its own lines, whatever the screen looks like.** Both ends of a command were
+stamped with `lines_seen`, the bottom of the SCREEN, which is the cursor's line only when the screen is full. In a fresh pane or after `clear` every
+command began and ended below all it had printed: `/out` and `/copy out` said nothing had run, no tick or failed mark was drawn
+and `??` got other commands' output. Now the lines are the shell's OSC 133 marks (exact, however late the poll), else the cursor's line
+(`modelspan.rs`), and the text is read by line, not by paging the scrollback. A program another one started
+has no mark of its own; one mark starts one command (`exec fish` leaves one open for ever). Full-screen programs wear no marks: with true
+numbers a fresh pane would have drawn them over vim. Measured: a real zsh through the poll's own steps, before → after. Rows on screen: none; ticks and the failed
+mark now appear in panes where they were missing.
 
 **Round 35 (smith 7, found in round 27): `crew exec` hears how the task ended.** The broker sends smith's words about a task's end
 (the receipt, the check's verdict, the repair pass, a `✗` line, a hook's refusal) without the `task:` tag, and exec dropped
@@ -227,6 +242,7 @@ make, on built frames. Rows on screen: none.
 | 33 | crew | 8061f689, 879dccd2 | vim and tmux get the modified keys they ask for: xterm's modifyOtherKeys (unreleased) | real `/usr/bin/vim` in a crew pane, insert maps, keys through crew's own encoder, the old encoder's bytes → the new (both on the new core, which answers vim's query): Ctrl+I `[TAB]` → `[CTRL-I]`, Shift+Enter and Ctrl+Enter a blank line → `[S-CR]` `[C-CR]`, Ctrl+; `;` → `[C-SEMI]`, Ctrl+1 `1` → `[C-1]`, Ctrl+Shift+A → `[C-S-A]`; Tab, Shift+Tab, Shift+Space, Shift+Backspace and Ctrl+C as before, level 0 again after `:wq`. `CSI ? 4 m` was unanswered → `CSI > 4 ; 2 m` (the form read in xterm's source). Shell with prompt marks: a killed vim's level goes at the prompt; without marks it stays while the alternate screen does (queued). The first merge broke one thing, found after it and fixed in the second: once vim knows the level is on, a raw control byte fires no Ctrl map, and `/broadcast` still sent those; now each pane gets its own form. 16 new tests, 31 mutants red. A Sonnet review found the README promising emacs a key level 1 does not send, a deviation from xterm not written down, and Ctrl+Alt+Shift+A taken for AltGr off a Mac (kitty flag 1 too): all fixed. Built app in its own HOME, `crew pane keys` into vim: `[TAB][CTRL-I][C-CR][C-A]`. Not driven: tmux and emacs (not installed), and a live key press (events denied): no test reaches `otherkeys::key_event` or its line in `keyroute.rs`, and winit's answer for Ctrl+Shift+digit is read in its source, not seen. Nothing drawn changed. Gate 10001 passed / 0 failed, 0 warnings, in two groups at once |
 | 34 | ai | 53977e8e | A model cut at its token limit before a word hands on to the next one (unreleased) | `crew exec` on a stub, first model cut, second good, v0.30.50 → built: answer `… (cut off at the token limit)` → the second model's answer, and `fell back to good · cut: cut off at the token limit before a word (4096 tokens)`; four requests both times, but the old ones all went to the cut model. All models cut: the same marker as before, exit 0 (queued), and the routing line says `the model hit its token limit before a word`, not `off-grammar`; one model alone: 4 requests → 2. Live, one run each, Flint (free, cannot stop thinking) before Nemotron: the router got nothing twice and fell back → routed by Nemotron; the turn itself was not cut in either run. The shape of a cut reply was captured live first. 15 new tests, 31 mutants: 30 red, the last (the router's wiring) is seen only in the driven run. On the Anthropic wire, stub only; there a rung that has only thought when it fails now walks on too, as on the OpenAI wire. A Sonnet review found an empty reply below a cut one restarting the whole walk up to three times, three untrue doc lines and a file at 201 lines: all fixed; its timeout finding and two corners where a cut reply's cost is lost are queued. GUI not driven (denied); nothing drawn changed. Gate 10016 passed / 0 failed, 0 warnings, in two groups at once (give the crew-app group `</dev/null`: the `crew hook` test reads stdin and hung on an open one) |
 | 35 | smith | 19977ff7 | `crew exec` says how the task ended: the files it changed and how the check went (unreleased) | real binary on a stub provider, stderr before → after. An edit: nothing → `task #1: 1 file changed (+1 −0): + hi.txt`. A project check that fails: a second unexplained tool line → `check: false — FAILED`, `taking one pass at it`, `(one pass was not enough)`; exit 0 both times (queued). `--timeout` after the edit: `timed out` alone → `task #1 stopped · 1 file changed …` above it. stdout and exit codes the same in every run driven; a `✗` ending after a good reply (a crash) now exits 1, in a unit test only. In a repository where git knows nobody: no receipt and no check → both, in the new e2e. In the pane too: a stopped task no longer runs the project's check or a repair pass, and snapshots are authored by `crew`. 8 new tests; 15 mutants, 13 red at once, the 2 that survived (an untagged agent's note, a snapshot's parent) are red after a test each. A Sonnet review found the git identity, the check after a stop and a doc that promised too much: fixed; two more queued. A run in a pane was not driven (denied); nothing drawn changed. Gate 10024 passed / 0 failed, 0 warnings, in two groups at once |
+| 36 | ui | 0161fe64 | `/out`, `/copy out`, the ticks, the failed mark and `??` work in a fresh pane and after `clear` (unreleased) | a real zsh with crew's marks, the poll's own steps, main → branch. Fresh pane, `seq 5` after a sleep: `nothing has run in this pane yet` → its 5 lines. `seq 200`: the same → all 200. Full screen, `echo one; sleep; echo two`: `$` (the prompt) → `one two`. After `clear`: `171`, a line of an older command → `a b`. `??` on a failure in a fresh pane: the three commands above it too → its own line. Without marks: the lines printed after the poll noticed (the rest is queued). `/out` with 10 000 lines of scrollback, debug build: 9.3 s of a frozen window → 48 µs. 23 new tests; 22 mutants, 19 red at once, the other 3 after a test each. The advisor and a Sonnet review both found vim's span covering the history above it (older, now fixed), the advisor a start mark that `exec fish` leaves open: each seen red first. Looked at one offscreen shot: ticks on the first output rows. The built app was run in its own HOME (`crew pane`: stays up through the new poll); `/out` was NOT typed in it, key events are denied. Gate 10044 passed / 0 failed, 0 warnings, in two groups at once |
 
 ## Pending release
 
@@ -253,6 +269,11 @@ house-voice draft for it.)
   `--timeout` stopped says what it left changed. This also works where git has no name or email set, as on a fresh CI runner; there crew
   used to take no snapshot, so it had no undo and ran no check either. And when you stop a task, crew no longer runs the check or starts a repair on
   the half-done change. stdout is still the answer alone. A task that changes nothing adds nothing. Found driving round 27, not taken from another tool.
+- `/out`, `/copy out`, the marks on a pane's left border and Cmd+; now work in a pane that has not filled up yet, and after `clear`. crew noted
+  where a command's output was by the bottom of the screen, so there `/out` said nothing had run, a failure had no red mark to click, and `??` was sent
+  the output of other commands. On a full screen `/out` missed whatever came out in the first second. Now it takes the lines from your shell's own
+  marks, or from the cursor when the shell sends none. `/out` on a long scrollback no longer freezes the window while it reads. While vim or another full-screen
+  program is up, no marks are drawn over it, and `/out` says why it has nothing. Costs nothing when you run nothing. Found by our own tests in round 24, not taken from another tool.
 
 ## Archive
 
