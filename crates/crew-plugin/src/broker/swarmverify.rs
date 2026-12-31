@@ -14,8 +14,8 @@
 //! was already done. The judge is the driver; [`REVISION_CAP`] is the
 //! backstop that keeps a stubborn judge from becoming a loop.
 //!
-//! Keyless and mock runs get no judge (routing's gates), so their event
-//! stream is byte-identical to before; a judge that errors is one quiet
+//! Keyless and mock runs get no judge (routing's gates), so nothing of theirs
+//! changes; a judge that errors is one quiet
 //! line, never a failed run. A child of `swarm`, so `broker` items are
 //! reached through `crate::broker::`.
 use crew_hive::{Spent, TaskGraph, TaskId, TaskResult};

@@ -92,3 +92,50 @@ fn a_failed_task_and_a_refusal_outrank_a_failing_check() {
     run.refused = true;
     assert_eq!(run.exit_code(), EXIT_REFUSED);
 }
+
+fn answer(text: &str, whole: bool, meta: &str) -> PluginEvent {
+    PluginEvent::Answer {
+        text: text.into(),
+        whole,
+        meta: meta.into(),
+    }
+}
+
+/// A swarm nobody merged and a fan: the last card is one agent's, the broker says what is whole.
+#[test]
+fn the_brokers_own_answer_stands_in_for_the_last_card() {
+    let both = "## api\n3 calls\n\n## docs\n2 calls";
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    // A round before it that ended on an error is over.
+    run.absorb(msg("smith \u{2192} user", "[error] 429", "task:1"));
+    let r = run.absorb(answer(both, true, "task:1"));
+    assert!(r.log.is_empty(), "stdout has it: {r:?}");
+    assert_eq!((run.answer.as_deref(), run.exit_code()), (Some(both), 0));
+    // The repair pass runs a swarm of its own, untagged: not our answer.
+    run.absorb(answer("", false, ""));
+    assert_eq!((run.answer.as_deref(), run.exit_code()), (Some(both), 0));
+}
+
+#[test]
+fn an_answer_with_a_part_missing_is_none_and_stderr_has_what_finished() {
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    run.absorb(msg("api-reader", "\u{2717} failed: 400", "task:1"));
+    run.absorb(msg("docs-reader", "2 calls\nand why", "task:1"));
+    assert_eq!(run.exit_code(), EXIT_OK, "the last card alone reads well");
+    let r = run.absorb(answer("2 calls\nand why", false, "task:1"));
+    assert_eq!(r.log, vec!["not the whole answer:\n2 calls\nand why"]);
+    assert_eq!((&run.answer, run.exit_code()), (&None, EXIT_FAILED));
+    // A later round that answered is a run that worked.
+    run.absorb(msg("smith \u{2192} user", "all of it", "task:1"));
+    assert_eq!(run.exit_code(), EXIT_OK);
+}
+
+/// Why a sub-agent's reply was cut is its last line.
+#[test]
+fn a_cut_sub_agents_card_is_logged_with_its_reason() {
+    let cut = "Reading it:\n\nstopped \u{2014} the model's next reply failed: 429";
+    let r = Run::new(false).absorb(msg("coder", cut, "task:1 \u{b7} sub \u{b7} 2s"));
+    assert!(r.log[0].ends_with("reply failed: 429"), "{r:?}");
+}

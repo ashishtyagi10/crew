@@ -158,3 +158,28 @@ fn a_fan_records_its_combined_replies_and_the_next_fan_reads_them() {
             && p.contains("Now:\ntask two")));
     assert_eq!(lock(&session.thread).len(), 2);
 }
+
+/// A stopped fan is not recorded, and what landed before the stop is not said to be the answer.
+#[test]
+fn a_stopped_fan_says_no_answer() {
+    let _env = testenv::mock("unused");
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let echo = Box::new(Echo("a", seen)) as Box<dyn crate::Adapter>;
+    let reg = crate::Registry::new(vec![echo]);
+    let tick = crate::broker::tick::noop_tick_emit();
+    for stopped in [false, true] {
+        let session = Session::new();
+        let flag = &session.cancel;
+        flag.store(stopped, std::sync::atomic::Ordering::Relaxed);
+        let mut said = false;
+        let mut hear = |ev| {
+            said |= matches!(ev, PluginEvent::Answer { whole: true, .. });
+            Ok(())
+        };
+        let names = ["a".to_string()];
+        crate::broker::intent::fan_recorded(&session, &reg, &names, "one", &tick, &mut hear)
+            .unwrap();
+        assert_eq!(said, !stopped);
+        assert_eq!(lock(&session.thread).len(), usize::from(!stopped));
+    }
+}

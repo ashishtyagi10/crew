@@ -92,3 +92,43 @@ fn a_partial_run_is_its_answer_or_nothing_never_the_sinks_alone() {
     let r = reply(Some("A; B failed.".into()), &diamond(), &results, &gap);
     assert_eq!(r.as_deref(), Some("A; B failed."));
 }
+
+/// The text and whether it is the whole of the answer, when the run says one.
+fn unmerged(
+    answer: Option<&str>,
+    graph: &TaskGraph,
+    results: &[TaskResult],
+    lost: &[TaskId],
+) -> Option<(String, bool)> {
+    let gap = super::super::swarmgap::Reasons::default().gap(graph, lost);
+    match super::unmerged(answer, graph, results, &gap)? {
+        crate::PluginEvent::Answer { text, whole, .. } => Some((text, whole)),
+        other => panic!("not an answer: {other:?}"),
+    }
+}
+
+#[test]
+fn parts_nobody_merged_are_the_answer_together() {
+    let results = [done(0, "raw"), done(1, "A"), done(2, "B")];
+    let both = Some(("## left\nA\n\n## right\nB".to_string(), true));
+    assert_eq!(unmerged(None, &diamond(), &results, &[]), both);
+    // One card IS the answer: the lead's, or the merge step's.
+    assert_eq!(unmerged(Some("X"), &diamond(), &results, &[]), None);
+    let results = [done(0, "raw"), done(1, "merged")];
+    assert_eq!(unmerged(None, &chain(), &results, &[]), None);
+}
+
+#[test]
+fn a_run_that_lost_a_task_says_what_finished_and_that_it_is_not_all() {
+    let results = [done(0, "raw"), done(1, "A")];
+    let left = Some(("A".to_string(), false));
+    assert_eq!(unmerged(None, &diamond(), &results, &[TaskId(2)]), left);
+    // The merge step failed: what it would have read is the last there is.
+    let raw = Some(("raw".to_string(), false));
+    assert_eq!(unmerged(None, &chain(), &results[..1], &[TaskId(1)]), raw);
+    // The lead's answer named the gap itself.
+    assert_eq!(
+        unmerged(Some("A; right failed."), &diamond(), &results, &[TaskId(2)]),
+        None
+    );
+}

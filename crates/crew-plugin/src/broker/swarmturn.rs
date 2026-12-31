@@ -4,6 +4,7 @@
 //! the answer — one sink, its output whole; several, each under its title
 //! and held to the same budgets every reader of a run's outputs uses. A
 //! child of `swarm`, so `broker` items are reached through `crate::broker::`.
+use crate::PluginEvent;
 use crew_hive::{TaskGraph, TaskResult};
 
 use super::swarmanswer::{outputs, parts};
@@ -29,6 +30,24 @@ pub(super) fn reply(
         [(_, one)] => Some(one.clone()).filter(|s| !s.trim().is_empty()),
         _ => Some(outputs(&sinks).trim().to_owned()),
     }
+}
+
+/// The answer for a reader who wants one (`wholeanswer`), when no card holds it: nobody merged
+/// the parts, and either several stand side by side or a task failed. A part a finished task
+/// built on is in that task's, so only the last of each line counts.
+pub(super) fn unmerged(
+    answer: Option<&str>,
+    graph: &TaskGraph,
+    results: &[TaskResult],
+    gap: &Gap,
+) -> Option<PluginEvent> {
+    let is_end = |r: &&TaskResult| {
+        let uses = |s: &TaskResult| graph.get(s.task).is_some_and(|t| t.deps.contains(&r.task));
+        !results.iter().any(uses)
+    };
+    let last = parts(graph, results.iter().filter(is_end));
+    (answer.is_none() && (last.len() > 1 || !gap.is_empty()))
+        .then(|| crate::broker::wholeanswer::swarm(&last, !gap.is_empty()))
 }
 
 #[cfg(test)]

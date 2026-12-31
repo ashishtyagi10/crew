@@ -28,6 +28,17 @@ pub fn exec(
     args: &[&str],
     answer: impl Fn(&str) -> String + Send + 'static,
 ) -> (Option<i32>, String, String) {
+    exec_as("reply", tag, check, args, answer)
+}
+
+/// [`exec`], with the router told `shape`.
+pub fn exec_as(
+    shape: &'static str,
+    tag: &str,
+    check: &str,
+    args: &[&str],
+    answer: impl Fn(&str) -> String + Send + 'static,
+) -> (Option<i32>, String, String) {
     let d = scratch(tag);
     let home = scratch(&format!("{tag}-home"));
     // git knows nobody here and may not guess, as on a CI runner.
@@ -41,7 +52,7 @@ pub fn exec(
     std::fs::create_dir_all(d.join(".crew")).unwrap();
     std::fs::write(d.join(".crew/check"), check).unwrap();
     let stub = oauthstub::serve(move |_, body| match body.contains("`SHAPE: <reply|") {
-        true => (200, oauthstub::chat_reply("SHAPE: reply")),
+        true => (200, oauthstub::chat_reply(&format!("SHAPE: {shape}"))),
         false => (200, answer(body)),
     });
     let out = Command::new(env!("CARGO_BIN_EXE_crew"))

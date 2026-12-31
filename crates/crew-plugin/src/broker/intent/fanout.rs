@@ -58,6 +58,9 @@ pub(crate) fn fan_recorded(
     let body = crate::broker::recall::ahead(session, task);
     let timeout = crate::broker::session::call_timeout();
     let replies = crate::broker::fan::fan_out(reg, names, &body, timeout, tick_emit, emit)?;
+    if !session.cancelled() {
+        emit(crate::broker::wholeanswer::fan(&replies))?;
+    }
     let answer = crate::broker::thread::combined(replies).filter(|_| !session.cancelled());
     crate::broker::recall::record(&session.recall, task, answer.as_deref());
     crate::broker::thread::record(&session.thread, task, answer);

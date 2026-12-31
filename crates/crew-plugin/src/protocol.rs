@@ -300,6 +300,16 @@ pub enum PluginEvent {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         meta: String,
     },
+    /// The task's answer, sent only when no one card holds it: a swarm nobody merged, a fan.
+    /// `whole` false: a part is missing, and `text` is what finished (may be empty). For a
+    /// reader that wants ONE answer (`crew exec`); the pane has drawn every card already.
+    /// `meta` carries the task tag, as a [`PluginEvent::Message`]'s does.
+    Answer {
+        text: String,
+        whole: bool,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        meta: String,
+    },
     /// A swarm plan landed: the full task list, so the host can open/refresh
     /// the companion graph pane. Sent once per swarm run, before execution.
     HivePlan {

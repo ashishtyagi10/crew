@@ -14,8 +14,8 @@
 //! typing into the pane as it goes (`swarmstream`), and it lands as agent
 //! smith's reply (`relay::SMITH_ANSWERS`) after the per-task replies: a reply
 //! card, logged for `/resume` like any worker's, never his chrome. Keyless and mock runs make no
-//! call and emit no line, so their event stream is byte-identical to before;
-//! a call that fails is one quiet line, never a failed run. A child of
+//! call and emit no line; a call that fails is one quiet line, never a failed
+//! run. In both cases whoever wants ONE answer gets the parts (`wholeanswer`). A child of
 //! `swarm`, so `broker` items are reached through `crate::broker::`.
 use crew_hive::{clip_middle, RunOutcome, Spent, TaskGraph, TaskId, TaskResult};
 

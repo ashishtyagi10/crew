@@ -63,7 +63,7 @@ pub(crate) fn run_task_on(
     super::sessionlog::append("user", task);
     let (planner, factory, budget, model, replan) = backend_at(swarmconf::tools_of(session), tier);
     // The lead's closing call and the judge run on routing's gates: keyless
-    // and mock runs get neither, and the pane sees exactly what it saw before.
+    // and mock runs get neither, and the pane draws exactly what it drew before.
     let synth = swarmanswer::live();
     let judge = swarmverify::live(verify);
     // Agent smith is visibly at work while the planner decides — a blocking
@@ -277,7 +277,7 @@ pub(crate) fn run_with_synth(
     let cancelled = cancel.load(std::sync::atomic::Ordering::Relaxed);
     let gap = lost.gap(&graph, &outcome.failed);
     let mut revise = None;
-    let mut reply = None;
+    let (mut reply, mut unmerged) = (None, None);
     if !cancelled && (gap.is_empty() || !outcome.done.is_empty()) {
         let results = rt.block_on(board.gather(&outcome.done));
         let (answer, spent) = swarmanswer::combine(task, &graph, &results, &gap, synth, emit)?;
@@ -290,7 +290,11 @@ pub(crate) fn run_with_synth(
             tally.spend(spent);
             revise = next;
         }
+        unmerged = swarmturn::unmerged(answer.as_deref(), &graph, &results, &gap);
         reply = swarmturn::reply(answer, &graph, &results, &gap);
+    } else if !cancelled {
+        // Nothing finished. In a revision the pass before it did, and its cards are no answer now.
+        unmerged = swarmturn::unmerged(None, &graph, &[], &gap);
     }
     let summary = swarmanswer::closing_line(&outcome, cancelled);
     // One aggregate Stats for the whole run (empty `agent` = turn-total, per
@@ -313,6 +317,10 @@ pub(crate) fn run_with_synth(
         return run_with_synth(
             &revised, planner, factory, budget, model, cancel, replan, synth, verify, emit,
         );
+    }
+    // The last card is one worker's part: what the whole answer is goes to whoever wants one.
+    if let Some(answer) = unmerged {
+        emit(answer)?;
     }
     emit(PluginEvent::Activity {
         agent: String::new(),

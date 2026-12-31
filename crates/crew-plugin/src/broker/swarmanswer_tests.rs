@@ -211,10 +211,12 @@ fn a_cancelled_run_makes_no_closing_call() {
 }
 
 #[test]
-fn a_keyless_run_emits_exactly_what_it_did_before() {
+fn a_keyless_run_says_no_line_and_its_parts_are_the_answer() {
     let _env = testenv::mock("unused");
     let evs = run(diamond(), false, None);
     assert!(smith_lines(&evs).is_empty(), "no call, no line: {evs:?}");
+    let whole = |e: &PluginEvent| matches!(e, PluginEvent::Answer { whole: true, .. });
+    assert!(evs.iter().any(whole), "nobody merged: {evs:?}");
     assert!(!evs
         .iter()
         .any(|e| matches!(e, PluginEvent::Activity { agent, .. } if agent == SWARM_LEAD)));
@@ -231,6 +233,12 @@ fn a_failed_closing_call_is_one_quiet_line_and_the_run_still_reads_clean() {
     );
     // No answer was written, so this is a status line, not a reply.
     assert_eq!(said_as(&evs, "could not combine"), Some(SWARM_LEAD));
+    // Whoever wants one answer gets both parts, once, after every card.
+    let at = |f: fn(&PluginEvent) -> bool| evs.iter().rposition(f).unwrap();
+    let answer = at(
+        |e| matches!(e, PluginEvent::Answer { whole: true, text, .. } if text.contains("## left") && text.contains("## right")),
+    );
+    assert!(answer > at(|e| matches!(e, PluginEvent::Message { .. })));
     assert!(evs.iter().any(|e| matches!(e, PluginEvent::Stats { .. })));
 }
 
