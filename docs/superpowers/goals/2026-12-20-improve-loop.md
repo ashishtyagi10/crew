@@ -51,14 +51,14 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
   left (`free_model_daily_requests`) and costs nothing: ask it before a live probe. Round 30 spent the UTC day 2026-12-30; round 34 left 44 of 50 for 2026-12-31.
 
 **Found in round 46:**
-- **Take first next: an agent's approval question never reaches a phone.** `sessionask::ask` sends the question only when `is_present_human()`, so from a channel every `sys:run` and every MCP call that is not a read is refused
+- **An agent's approval question never reaches a phone.** `sessionask::ask` sends the question only when `is_present_human()`, so from a channel every `sys:run` and every MCP call that is not a read is refused
   ("no channel can ask yet"); `approval::ask_host` has no caller outside `approval.rs` (grep). The daemon's half has been there since 62777817 (2026-08-24): `Bridge` sends a question out and reads yes or no back, tested on a
   fake session only. `docs/CREW.md` now says it does not reach the phone. To do it well: one question at a time (`Route::awaiting` holds one id, so a second question overwrites the first and "yes" answers the one not read);
   a question nobody answered must lapse in the daemon too (`awaiting` is cleared only by a yes, a no or a dead session, so after the broker's 5 minutes every message is met with "I need a yes or a no"; the spend cap's
   question reaches a channel today and has this fault, read in the code); `/stop` must pass while one waits; and the command is shown whole, not cut at 160 characters. Then `!cmd` from a phone can ask too. M.
 - A CLI agent (`@claude`, `@codex`, `@opencode`) asked from a phone or a schedule runs its own tools with no gate of crew's: the adapters never read `Requester` (review, read). Check what each CLI allows headless, then
   start it read-only (`handsoff.rs` has Claude's `--permission-mode plan`) unless a person is at the pane. M.
-- A write is `Reversible`, so a phone or a schedule may write `.crew/check`, and `selfcheck` then runs that file in a shell with no gate; with `CREW_SYS_MODE` not `workspace`, `hooks.json` in the config folder too (review, read, not
+- **Take first next** (read, not driven: reproduce it first). A write is `Reversible`, so a phone or a schedule may write `.crew/check`, and `selfcheck` then runs that file in a shell with no gate; with `CREW_SYS_MODE` not `workspace`, `hooks.json` in the config folder too (review, read, not
   driven). A write to either from anyone but the pane should be refused. S.
 - A picture whose alt text holds a `]`, or `![alt][ref]`, is still a shell line (review). S.
 - `#note` from a phone is kept for every later task and `/logout <name>` signs out, neither asks (read). S.
