@@ -378,7 +378,9 @@ One branch each, merged untagged.
      hold numbers of lines that are gone, and the unread count would jump by the
      whole snapshot. `exited()` closes a pane: a server
      that went away should say so. Closing a pane must be a `HostClose`, since
-     dropping it now only detaches.
+     dropping it now only detaches. A catch-up also drops the selection and the
+     scroll position, and a bell, clipboard copy or notification read earlier
+     in the same tick.
    A size below 2 columns or above 4096 is refused by the server and never
    sent. The app no longer asks for fewer than 2 (`GridSize::floored`, round 25).
 5. **Autostart and the live check.** The GUI starts `crewd` when nothing

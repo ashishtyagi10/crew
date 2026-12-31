@@ -21,7 +21,7 @@ The "What is current" vendor sweep was done in round 18 (2026-12-28); the facts 
 | Auto-ontology: crew builds and keeps a typed knowledge graph on its own | 2026-11-30 | RUNNING — rows 1–3 done (v0.30.34); row 7 `sys:know` DONE round 1 (60ec675d, unreleased); 3b recency DONE round 5 (unreleased); next 3b validity or 5 (not taken round 18: the vendor facts had dates 2 and 4 days away) |
 | "Memory as model … don't fall behind" | 2026-11-30 | RUNNING — feeds the ontology queue below |
 | Todo issue → "In review" stage | 2026-12-01 | DONE in code — round 6 labels (repos on no board), round 10 the Projects v2 board move; neither write driven live on real GitHub (unattended rounds make no writes): the user's first real run is the live check |
-| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; 3b-ii (`crewd` hosts them: requests, attach, lock) round 21; next step 4: `PtyTerm::remote()` in the GUI, behind `pane_server`, off (`docs/plan/pane-server.md`). Not taken in round 25: the user is to confirm one stream per PANE first |
+| Pane server (PTYs outlive the app) | 2026-12-16 | GO — phase 1 steps 1–2 merged (v0.30.45), 3a (the hosted pane: client queues, exact tail) round 16, 3b-i (one client on one stream) round 17; 3b-ii (`crewd` hosts them: requests, attach, lock) round 21; the user CONFIRMED one stream per pane 2026-12-31; 4a (`PtyTerm::remote`, the app's terminal over an attach stream) round 53 (d202def9); next 4b (what the wire does not say yet), then 4c (the app uses it, behind `pane_server`, off): `docs/plan/pane-server.md` |
 | Windows Alt keys step 5 + user's Windows check | 2026-11-25 | OPEN — needs a real Windows machine |
 
 **Preflight (2026-12-25, round 16):** as before: System Events answers, `screencapture` is denied.
@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30 and 31, rounds 28 to 52:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46). For a pane with shell marks run `--shell none -- zsh`; a plain `run` leaves a shell without them (round 49).
+**2026-12-30 and 31, rounds 28 to 53:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46). For a pane with shell marks run `--shell none -- zsh`; a plain `run` leaves a shell without them (round 49).
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -198,8 +198,8 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    selection stays on its text (round 48).
 
 ### crew (terminal)
-1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
-   `docs/plan/pane-server.md`. The user is to confirm one stream per PANE first. L, split it.
+1. ~~Pane server 3b-ii~~ DONE round 21, ~~4a~~ DONE round 53. Next (user's ask, waits on nobody): 4b, the frames for cell size, theme, scrollback, foreground program, password read and
+   exit status; then 4c, the app opens its shells there behind `pane_server`, off. Both spelled out in `docs/plan/pane-server.md`. M each.
 2. ~~A pane 1 column wide panics on a wide character~~ DONE round 25 (it also hung).
 5. ~~Narrowing a pane whose screen is not full scrolls its text into the history~~ DONE round 29. Left:
    ~~a TALLER pane still pulls history down over blank rows~~ DONE round 37. Left of it: a pane cut down to its prompt's row
@@ -251,7 +251,7 @@ Measured: a fixture reply (paragraph, list, quote, indented and over-long code),
 
 **Round 53 (crew 1, the user's ask: pane server, step 4a): a terminal in the app can be a view of one the daemon hosts.** The user confirmed one stream per pane on 2026-12-31. `PtyTerm::remote` (crew-term, unix) is a `PtyTerm` whose bytes come from an attach stream:
 keys, focus reports and resizes leave as whole frames through the one input queue; the core resizes where the stream says `Resized`, not when asked; a `Snapshot` is a fresh core that keeps the app's settings (scrollback, cell size, run watch) and goes on counting lines, so what the app holds in old line numbers reads as scrolled away, never as other text;
-the server's core answers the program, so this one's answers are dropped; dropping it leaves the program running. What the user sees: nothing yet. No `pane_server` knob until the app uses it (4b), as in 3a and 3b.
+the server's core answers the program, so this one's answers are dropped; dropping it leaves the program running. What the user sees: nothing yet. No `pane_server` knob until the app uses it (4c), as in 3a and 3b.
 Measured: the two cores level after output, a resize and a queue overrun; `ESC[6n` answered once; what an attach costs with a full scrollback; a key's way there and back. Rows on screen: none. Cut line: three red gates, then nothing merges.
 
 ## Log
@@ -259,6 +259,9 @@ Measured: the two cores level after output, a resize and a queue overrun; `ESC[6
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
 | 52 | ui | 8392de49 | what you copy from a chat is its text, not the pane's layout of it (unreleased) | in process, a reply with a paragraph, a list, an indented command too long for the pane and a quote, 50 columns, selected whole, main → this build: 13 lines with words on them, none a line of the source (a break at every wrap, a `↪` in the command, `▐ sh ▌`, a column of margin) → 7, four of them the source's to the byte, three differing in their mark only (`•` for `-`, `▎` for `>`). The command pastes as one line, its indent and tabs kept. A block dragged from its label to its closing row ends without a line break, so a shell waits. 17 new tests, 26 mutants, all red in the end (7 survived the first tests: 4 needed a test, 3 were needless code and went). A Sonnet review found tabs lost at the head of a code line (new, Go and Makefiles), an accent at the head of a wrapped row lost, blank lines from the block's own rows, a heading's badge and rule copied: all fixed; the older ones queued. The advisor found that a caret on a closing row made it a line again: fixed. Shots looked at on paper and glass, after the last change to what is lit. The window was not driven (no assistive access). Gate 10273 passed / 0 failed, 0 warnings, three groups at once (156 s) |
+| 53 | crew | d202def9 | a terminal in the app can be a view of one the daemon hosts: pane server 4a (unreleased) | the app could not show a hosted pane at all → `PtyTerm::remote` does, through the daemon's own door in a test: type, resize, drop it, attach again, same pid and same screen; the two cores equal after output, a resize and a client 14 MB behind. `ESC[6n`, OSC 11 and DA1 answered once. Release build: attach to 10,000 coloured lines 26 ms, a key there and back 49 us (p99 143 us). Nothing on screen yet, no knob. 10 new tests; 21 mutants, all red in the end (4 survived the first tests). `cargo xwin check` found an import only unix used (the Windows job would have gone red). A Sonnet review: two tests that could flake or not fail, a comment that claimed too much (fixed); what 4c must mind (in the plan). Local panes driven live over `crew pane`: exit code, one answer, a flood, 9 sizes down and back. Gate: the first run, three groups at once, had 3 wall-clock failures in tests this round did not touch; the rerun 10283 passed / 0 failed, 0 warnings, and crew-term alone twice at default threads |
+
+**Gate grouping (round 53):** `cargo test --workspace --no-run` first; then crew-app with `--test-threads=6` beside crew-plugin and then the rest, one after the other with `--test-threads=5`: under 4 minutes, green. All three at once at default threads tips the wall-clock tests (`claudeagent`, `settle`, `modelfind`).
 
 ## Pending release
 
@@ -268,6 +271,8 @@ house-voice draft for it.)
 - What you copy from an agent's reply pastes as it was written. Crew used to copy the rows as the pane had laid them out: a paragraph pasted with a line break at every wrap, every line but the first one column in, and a long command from a code block came as two lines with a `↪` between them.
   Now a line the pane wrapped is one line again, as in any terminal, and the margin, a code block's label and padding, a heading's badge and rule are left out, and are no longer lit either: what you see lit is what you get. Indents and tabs in code stay, and a block dragged whole ends without a line break, so a shell waits for you.
   A triple click takes the whole of a wrapped line. Bullets and the bar of a quote are copied as drawn. Thoughts, tool output, and panes you are only reading still copy as drawn. Costs nothing until something is selected.
+
+- Under the hood, for shells that outlive the window (the idea is Rex's and tmux's): crew can now show a terminal that runs in its background daemon as if it were its own. Type into it, resize it, close the view, and the program goes on; look again and it is where it got to. The app does not open its shells there yet, so nothing changes on screen, and a local pane costs what it did.
 
 ## Archive
 
