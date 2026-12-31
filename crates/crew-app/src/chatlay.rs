@@ -22,7 +22,7 @@ pub(crate) enum Lay {
     /// lie between it and the last ink above: a wrap takes the space it
     /// breaks at, and the end of a drawn row is padding to a reader.
     On(u16),
-    /// On the last cell of a row that is no line of the message at all: a
+    /// Somewhere on a row that is no line of the message at all: a
     /// fence's language, the blank row closing its field, a heading's rule.
     Row,
 }
@@ -47,7 +47,7 @@ pub(crate) fn goes_on(line: &CardLine) -> Option<usize> {
 /// even as a blank line. (A command with a line break after it runs when it
 /// is pasted.)
 pub(crate) fn no_line(line: &CardLine) -> bool {
-    line.last().is_some_and(|c| c.lay == Lay::Row)
+    line.iter().any(|c| c.lay == Lay::Row)
 }
 
 /// The column of each cell of `line` that is text; `None` for one that is not.

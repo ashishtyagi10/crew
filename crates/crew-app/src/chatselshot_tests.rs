@@ -3,7 +3,7 @@
 use crate::chatmsgs::tests::msg;
 use crate::shotgpu_tests::shot_at;
 
-const REPLY: &str = "The gate runs the whole workspace, and one flaky test is enough to stop it, \
+const REPLY: &str = "# Gate\n\nThe gate runs the whole workspace, and one flaky test is enough to stop it, \
 so run the slow half on its own first:\n\n- the app's own tests, which are most of them and take \
 the longest\n- the broker's\n\n```sh\n    cargo test --workspace --no-fail-fast --package crew-app \
 -- --nocapture\nls target\n```\n\n> A gate that is red for no reason is soon a gate nobody reads.\n\nThen push.";
@@ -32,7 +32,7 @@ fn chat_selection_shot() {
                 p.sel_press((1, r), g);
                 p.sel_run((1, r), g, crate::gridmark::Grain::Line);
                 p.sel_text(cols)
-                    .is_some_and(|t| t.trim_start().starts_with("The gate"))
+                    .is_some_and(|t| t.trim_start().starts_with("Gate"))
             });
             p.sel_press((1, first.expect("the reply")), g);
             p.sel_to((cols - 1, top + n - 1), g);
