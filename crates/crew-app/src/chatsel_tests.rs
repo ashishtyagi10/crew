@@ -12,7 +12,7 @@ fn a_selection_stays_on_its_text_through_the_wheel_and_a_new_reply() {
     let _g = guards();
     let mut app = setup();
     drag(&mut app, ("para 55", 0), ("para 56 end", 10), PLAIN);
-    let want = "para 55 end\n\n para 56 end";
+    let want = "para 55 end\n\npara 56 end";
     assert_eq!(copied(), want);
     assert_eq!(washed(&mut app), "para55endpara56end");
     app.scroll_at_cursor(3, true);
@@ -26,7 +26,7 @@ fn a_selection_stays_on_its_text_through_the_wheel_and_a_new_reply() {
     click(&mut app, "tell me", 0, SHIFT);
     let text = copied();
     assert!(text.starts_with("tell me"), "{text:?}");
-    assert!(text.ends_with("para 54 end\n\n p"), "{text:?}");
+    assert!(text.ends_with("para 54 end\n\np"), "{text:?}");
 }
 
 #[test]
@@ -82,14 +82,14 @@ fn words_and_lines_stay_whole_across_the_edge() {
     point(&mut app, "para 58 end", 1);
     app.selection_drag();
     release(&mut app);
-    assert_eq!(copied(), "para 58 end\n\n para 59 end");
+    assert_eq!(copied(), "para 58 end\n\npara 59 end");
     // A third press takes the line, and a pull past the top more of them.
     app.last_click = None;
     for _ in 0..2 {
         click(&mut app, "para 59 end", 6, PLAIN);
     }
     press(&mut app, PLAIN);
-    assert_eq!(app.pane_selection_text(0).as_deref(), Some(" para 59 end"));
+    assert_eq!(app.pane_selection_text(0).as_deref(), Some("para 59 end"));
     at_row(&mut app, 0.0);
     app.selection_drag();
     ticks(&mut app, 1_000, 60);
@@ -157,8 +157,8 @@ fn the_wheel_under_a_held_double_click_carries_it_on() {
     assert_eq!(ticks(&mut app, 1_000, 3), 1, "once per scroll");
     release(&mut app);
     let text = copied();
-    let two_up = text.starts_with(" para 56") || text.starts_with("56 ");
-    assert!(two_up && text.ends_with(" para"), "{text:?}");
+    let two_up = text.starts_with("para 56") || text.starts_with("56 ");
+    assert!(two_up && text.ends_with("\npara"), "{text:?}");
 }
 
 #[test]

@@ -130,6 +130,7 @@ mod chatinput;
 mod chatkeys;
 mod chatkeystore;
 mod chatlaid;
+mod chatlay;
 mod chatlayout;
 mod chatlead;
 mod chatliveness;
@@ -540,6 +541,9 @@ mod barpopupshot_tests;
 #[path = "cardchartshot_tests.rs"]
 mod cardchartshot_tests;
 mod cardchrome;
+#[cfg(test)]
+#[path = "chatselshot_tests.rs"]
+mod chatselshot_tests;
 #[cfg(all(test, unix))]
 #[path = "copymodeshot_tests.rs"]
 mod copymodeshot_tests;

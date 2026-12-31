@@ -137,6 +137,9 @@ fn rows(f: &Finding, width: usize, fg: Color) -> Vec<CardLine> {
         for (a, b) in crate::chatlayout::wrap_indices(&words[s..], width - pad) {
             let mut row = vec![plain(' ', fg, false); 1 + pad];
             row.extend(cells[s + a..s + b].iter().cloned());
+            if let Some(cell) = row.get_mut(1 + pad) {
+                cell.lay = crate::chatlay::Lay::on(&words[..s + a]);
+            }
             out.push(row);
         }
     }

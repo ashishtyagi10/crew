@@ -18,6 +18,7 @@ pub(crate) const PAD: usize = 1;
 fn tinted(bg: (u8, u8, u8), fg: (u8, u8, u8)) -> CardCell {
     CardCell {
         bg: Some(bg),
+        lay: crate::chatlay::Lay::Chrome,
         ..crate::chatbody::plain(' ', fg, false)
     }
 }
@@ -74,6 +75,12 @@ pub(crate) fn fill(lines: &mut [CardLine], runs: &[(usize, usize)], width: usize
             }
             while inner_w(line, lead) < field {
                 line.push(tinted(bg, fg));
+            }
+        }
+        // The language's row and the closing one are no lines of the code.
+        for i in [start, end - 1] {
+            if let Some(cell) = lines[i].last_mut() {
+                cell.lay = crate::chatlay::Lay::Row;
             }
         }
     }

@@ -114,6 +114,9 @@ pub(crate) fn card_lines(
             let pad = if k == 0 { 1 } else { 1 + lead };
             let mut row: Vec<_> = (0..pad).map(|_| plain(' ')).collect();
             row.extend(chars[a..b].iter().map(|&c| plain(c)));
+            if let Some(cell) = row.get_mut(pad).filter(|_| k > 0) {
+                cell.lay = crate::chatlay::Lay::on(&chars[..a]);
+            }
             out.push(row);
         }
     }

@@ -763,6 +763,9 @@ and the pointer, on every row between them, from any corner. It is how one colum
 In a program that takes the mouse, add Shift.
 Shift+**drag** starts a new selection. A document being edited has a selection of its
 own, below.
+What you copy there is the message's text, not the way the pane laid it out: a line it
+wrapped is one line again, and the margin, the `↪`, a code block's label and padding are
+neither lit nor copied. A triple click takes the whole of a wrapped line.
 
 **Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
 stays on the nearest character the pane has. In a terminal, hold it above the first

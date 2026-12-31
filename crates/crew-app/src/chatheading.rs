@@ -31,6 +31,9 @@ pub(crate) fn badge_cells(fg: Color) -> Vec<CardCell> {
     let badge = crate::segment::badge_on(mark, accent, crate::segment::Caps::BOTH);
     let mut cells = crate::segment::to_card(&badge);
     cells.push(plain(' ', fg, false));
+    for cell in &mut cells {
+        cell.lay = crate::chatlay::Lay::Chrome;
+    }
     cells
 }
 
@@ -42,9 +45,11 @@ pub(crate) fn rule_row(above: &CardLine, muted: Color) -> CardLine {
         .skip(1)
         .map(|c| crate::chatwidth::char_w(c.c))
         .sum();
-    std::iter::once(plain(' ', muted, false))
+    let mut row: CardLine = std::iter::once(plain(' ', muted, false))
         .chain((0..width).map(|_| plain('\u{2500}', muted, false)))
-        .collect()
+        .collect();
+    row[width].lay = crate::chatlay::Lay::Row;
+    row
 }
 
 #[cfg(test)]

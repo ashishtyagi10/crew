@@ -116,6 +116,9 @@ pub(crate) struct MdStyle {
     /// task-list items: a checked ✓ carries `Added` (green), its text
     /// `Comment` (dim) — see `tasklist`.
     pub token: syntax::Token,
+    /// Whether a wrapped row goes on from the row above, on its first span of
+    /// text (see `chatlay`).
+    pub lay: crate::chatlay::Lay,
 }
 
 /// A run of text sharing one style, optionally linking to a URL.
