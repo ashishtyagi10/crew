@@ -79,7 +79,7 @@ fn a_drag_held_over_the_header_takes_the_reply_from_its_first_line() {
     release(&mut app);
     let text = copied();
     let lines = named(&text);
-    assert_eq!(lines.last(), Some(&" para 59 end"));
+    assert_eq!(lines.last(), Some(&"para 59 end"));
     for i in 0..60 {
         let want = format!("para {i:02} end");
         assert!(lines.iter().any(|l| l.trim() == want), "{want} in {text:?}");

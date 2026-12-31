@@ -79,14 +79,31 @@ impl ChatSel {
             return Some((from.min(to), from.max(to)));
         }
         // The widening every other pane does, over the two rows that matter.
-        let (a, b) = (from.0.min(to.0), from.0.max(to.0));
+        let (mut a, mut b) = (from.0.min(to.0), from.0.max(to.0));
+        let line = self.grain == Grain::Line;
+        let goes_on = |i: usize| lines.get(i).and_then(crate::chatlay::goes_on).is_some();
+        if line {
+            // A wrapped line is one line, as it is to a terminal.
+            while a > 0 && goes_on(a) {
+                a -= 1;
+            }
+            while goes_on(b + 1) {
+                b += 1;
+            }
+        }
         let mut cells = cells_of(lines.get(a)?, 0, l.cols);
         if b > a {
             cells.extend(cells_of(lines.get(b)?, 1, l.cols));
         }
         let cell = |s: Spot| (s.1, u16::from(s.0 > a));
-        let line = self.grain == Grain::Line;
-        let sel = crate::gridwiden::widen(&cells, 0, cell(from), cell(to), line)?;
+        let ends = match line {
+            // The press stays the origin: its line is there, the pointer's
+            // may be a blank one.
+            true if to.0 < from.0 => ((0, 1), (0, 0)),
+            true => ((0, 0), (0, u16::from(b > a))),
+            false => (cell(from), cell(to)),
+        };
+        let sel = crate::gridwiden::widen(&cells, 0, ends.0, ends.1, line)?;
         let spot = |(col, row): (u16, u16)| (if row == 0 { a } else { b }, col);
         let (x, y) = (spot(sel.anchor), spot(sel.cursor));
         Some((x.min(y), x.max(y)))
@@ -101,22 +118,25 @@ impl ChatSel {
         let bg = crate::gridsel::wash();
         let taken = lines.iter_mut().enumerate().take(last.0 + 1).skip(first.0);
         for (i, line) in taken {
-            let mut col = 0;
-            for cell in line.iter_mut() {
-                if (i, col) >= first && (i, col) <= last {
+            let cols = crate::chatlay::text_cols(line);
+            for (cell, col) in line.iter_mut().zip(cols) {
+                if col.is_some_and(|col| (i, col) >= first && (i, col) <= last) {
                     cell.bg = Some(bg);
                 }
-                col += crate::chatwidth::char_w(cell.c) as u16;
             }
         }
     }
 
-    /// The text it takes of `lines`; `None` when that is nothing.
+    /// The text it takes of `lines`, a wrapped line in one piece; `None` when
+    /// that is nothing.
     pub(crate) fn text(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<String> {
         let (first, last) = self.span(l, lines)?;
         let row = |i: usize| -> String {
             let cells = cells_of(&lines[i], 0, l.cols).into_iter();
-            let taken = cells.filter(|c| (i, c.col) >= first && (i, c.col) <= last);
+            let text = crate::chatlay::text_cols(&lines[i]);
+            let taken = cells
+                .filter(|c| (i, c.col) >= first && (i, c.col) <= last)
+                .filter(|c| text.contains(&Some(c.col)));
             let rows = crate::copytext::rows(taken.map(|c| (0, c.col, c.c, c.marks)));
             let ends = rows.get(&0).and_then(|r| {
                 let (from, _) = r.first_key_value()?;
@@ -127,7 +147,8 @@ impl ChatSel {
             })
         };
         let last = last.0.min(lines.len().checked_sub(1)?);
-        let text = (first.0..=last).map(row).collect::<Vec<_>>().join("\n");
+        let rows = (first.0..=last).map(|i| (crate::chatlay::goes_on(&lines[i]), row(i)));
+        let text = crate::chatlay::unwrapped(rows);
         (!text.is_empty()).then_some(text)
     }
 

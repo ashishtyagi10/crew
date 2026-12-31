@@ -10,7 +10,7 @@
 //! the drawn rows moves.
 use crate::chatbody::{plain, CardLine};
 
-const TRUNK: char = '\u{2502}';
+pub(crate) const TRUNK: char = '\u{2502}';
 
 /// Put the trunk in each of `body`'s indent cells (an empty row gets one).
 pub(crate) fn hang(body: &mut [CardLine]) {

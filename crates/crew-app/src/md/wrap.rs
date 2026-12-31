@@ -1,6 +1,7 @@
 //! Char-count word-wrap and hard-truncation primitives shared by prose,
 //! list and table layout. Split out of `layout.rs` to keep that file under
 //! its line budget.
+use crate::chatlay::Lay;
 use crate::md::{MdSpan, MdStyle};
 
 /// Below this width, wrapping degrades to a single hard-truncated line
@@ -31,15 +32,13 @@ pub(super) fn marker_span(text: String) -> MdSpan {
     }
 }
 
-/// Hard-truncates `spans` to the first `cols` chars, splitting the boundary
-/// span if needed. Used both as the narrow-column degrade path and to clip
-/// table lines that don't fit.
 /// Hard-clamp `spans` to `cols` DISPLAY columns (CJK/emoji count 2 — the
 /// unit every consumer renders against, and the unit the table's own
 /// padding math accumulates), AND to `cols` chars (combining marks are
 /// width 0, so a zero-width run must hit a bound too). A wide glyph
 /// straddling the boundary is dropped, never split: a clamped line may
-/// come up one column short, never land one over.
+/// come up one column short, never land one over. The narrow-column degrade
+/// path, and the clip for table lines that don't fit.
 pub(super) fn truncate_spans(spans: Vec<MdSpan>, cols: usize) -> Vec<MdSpan> {
     let mut out = Vec::new();
     let (mut used, mut kept) = (0usize, 0usize);
@@ -168,7 +167,7 @@ pub(super) fn spans_for_range(
 }
 
 /// Word-wraps one run of styled spans (no hard breaks inside) to `cols`,
-/// returning the spans for each output line.
+/// returning the spans for each output line; a wrapped one says so (`Lay`).
 pub(in crate::md) fn wrap_group(spans: &[MdSpan], cols: usize) -> Vec<Vec<MdSpan>> {
     if cols < MIN_WRAP_COLS {
         return vec![truncate_spans(spans.to_vec(), cols)];
@@ -177,12 +176,17 @@ pub(in crate::md) fn wrap_group(spans: &[MdSpan], cols: usize) -> Vec<Vec<MdSpan
     let bounds = span_bounds(spans);
     wrap_ranges(&full, cols)
         .into_iter()
-        .map(|(s, e)| spans_for_range(spans, &bounds, s, e))
+        .map(|(s, e)| {
+            let mut row = spans_for_range(spans, &bounds, s, e);
+            if let Some(head) = row.first_mut().filter(|_| s > 0) {
+                head.style.lay = Lay::on(&full[..s]);
+            }
+            row
+        })
         .collect()
 }
 
-/// Splits `spans` on hard-break markers (`text == "\n"`, never rendered)
-/// into the groups that must land on separate lines.
+/// Splits `spans` on hard-break markers (`"\n"`, never drawn) into lines.
 pub(super) fn split_hardbreaks(spans: Vec<MdSpan>) -> Vec<Vec<MdSpan>> {
     let mut groups = vec![Vec::new()];
     for s in spans {

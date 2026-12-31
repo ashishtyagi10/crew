@@ -36,6 +36,8 @@ pub(crate) struct CardCell {
     /// An inline code chip's cell: its wash is a capsule of its own on its
     /// row (`CellView::mark`) — `w` over `/` in a table read as one tall pill.
     pub mark: bool,
+    /// Whether this is the message's text or the layout's (see `chatlay`).
+    pub lay: crate::chatlay::Lay,
 }
 
 /// One rendered line of a message card.
@@ -54,6 +56,7 @@ pub(crate) fn plain(c: char, fg: Color, bold: bool) -> CardCell {
         src: None,
         pic: None,
         mark: false,
+        lay: Default::default(),
     }
 }
 
@@ -109,6 +112,9 @@ fn source_lines(text: &str, width: usize, fg: Color) -> Vec<CardLine> {
             line.push(plain(' ', fg, false)); // indentation
             for &c in &chars[start..end] {
                 line.push(plain(c, fg, false));
+            }
+            if let Some(cell) = line.get_mut(1).filter(|_| start > 0) {
+                cell.lay = crate::chatlay::Lay::on(&chars[..start]);
             }
             out.push(line);
         }

@@ -2,6 +2,7 @@
 //! span's cells, and the chunking of a row to the card's display width.
 //! Split from `chatmd` for the line cap.
 use crate::chatbody::{plain, CardCell, CardLine, Color};
+use crate::chatlay::Lay;
 use crate::md::{LineKind, MdSpan};
 
 /// Splits `cells` into rows of at most `width` DISPLAY columns (a wide glyph
@@ -22,6 +23,9 @@ pub(crate) fn push_chunked(
         let e = crate::chatwidth::fit_end(&full, s, width);
         let mut row = vec![plain(' ', line_fg, false)];
         row.extend(cells[s..e].iter().cloned());
+        if let Some(cell) = row.get_mut(1).filter(|_| s > 0) {
+            cell.lay = Lay::on(&full[..s]);
+        }
         out.push(row);
         s = e;
         if s >= full.len() {
@@ -39,7 +43,8 @@ pub(crate) fn span_cells(span: &MdSpan, kind: LineKind, fg: Color, muted: Color)
     let mut at = span.src;
     span.text
         .chars()
-        .map(|c| {
+        .enumerate()
+        .map(|(i, c)| {
             let src = at;
             at = at.map(|n| n + c.len_utf8() as u32);
             CardCell {
@@ -53,6 +58,11 @@ pub(crate) fn span_cells(span: &MdSpan, kind: LineKind, fg: Color, muted: Color)
                 src,
                 pic: None,
                 mark: ink.mark,
+                // Only a row's first character says that it goes on.
+                lay: match span.style.lay {
+                    Lay::On(_) if i > 0 => Lay::Text,
+                    lay => lay,
+                },
             }
         })
         .collect()

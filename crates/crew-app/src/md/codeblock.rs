@@ -15,6 +15,7 @@
 //! tinted field it is laid into, which is the one edge a code block has.
 use super::syntax::Token;
 use super::{LineKind, MdLine, MdSpan, MdStyle};
+use crate::chatlay::Lay;
 
 /// Columns the continuation marker and its space take from a wrapped row.
 const CONT_W: usize = 2;
@@ -28,6 +29,7 @@ fn cont_span() -> MdSpan {
         text: "\u{21aa} ".to_string(),
         style: MdStyle {
             token: Token::Comment,
+            lay: Lay::Chrome,
             ..MdStyle::default()
         },
         link: None,
@@ -172,7 +174,10 @@ fn rows(line: &str, start: Option<u32>, lang: &str, cw: usize) -> Vec<MdLine> {
         let take = fit(&chars[cursor..], room);
         let take = crate::chatwidth::soft_end(&chars[cursor..], 0, take);
         let mut spans = mark.then(cont_span).into_iter().collect::<Vec<_>>();
-        spans.extend(code_spans(&runs, &mut cursor, take, at));
+        let on = (!first).then(|| Lay::on(&chars[..cursor]));
+        let mut code = code_spans(&runs, &mut cursor, take, at);
+        code[0].style.lay = on.unwrap_or_default();
+        spans.append(&mut code);
         out.push(MdLine {
             spans,
             kind: LineKind::Code,

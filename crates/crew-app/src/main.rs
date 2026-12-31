@@ -130,6 +130,7 @@ mod chatinput;
 mod chatkeys;
 mod chatkeystore;
 mod chatlaid;
+mod chatlay;
 mod chatlayout;
 mod chatlead;
 mod chatliveness;
@@ -771,6 +772,9 @@ mod termfindshot_tests;
 mod testpane;
 // Only a Windows PowerShell pane starts oh-my-posh (a Mac zsh brings its own
 // prompt); the tests run everywhere.
+#[cfg(test)]
+#[path = "chatselshot_tests.rs"]
+mod chatselshot_tests;
 mod claudesessionfile;
 mod closeguard;
 mod focuspush;
