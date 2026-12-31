@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::mpsc::{sync_channel, Receiver};
 
 use crate::model::{GridSize, RenderCell, TermCore, TermModel};
+use crate::ptyhost::PaneEvent;
 
 /// Chunks buffered from the reader thread: at 8 KiB each, ~8 MiB. Past it a
 /// runaway program's `write` blocks, throttled to our drain rate instead of
@@ -23,7 +24,7 @@ pub struct PtyTerm {
     /// [`PtyTerm::writer`]) and `try_read`'s query replies (OSC color / DSR
     /// answers) — portable-pty only hands out one writer per master.
     input: ptywrite::Input,
-    rx: Receiver<Vec<u8>>,
+    rx: Receiver<PaneEvent>,
     wake: ptywake::Wake,
     exited: bool,
     /// `try_read` stopped at `READ_BUDGET` with bytes still queued.
@@ -91,25 +92,11 @@ impl PtyTerm {
                 break;
             }
             match self.rx.try_recv() {
-                Ok(chunk) => {
-                    total += chunk.len();
-                    self.core.feed(&chunk);
-                    // Per chunk, so a burst cannot outrun the sniffer's queue.
-                    self.take_resume_reports();
-                    self.tap.feed(&chunk);
-                    if !self.watch.is_empty() {
-                        for hit in scan(&mut self.scan_tail, &chunk, &self.watch) {
-                            if !self.hits.contains(&hit) {
-                                self.hits.push(hit);
-                            }
-                        }
-                    }
-                }
+                Ok(ev) => total += self.step(ev),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
                     // Reader thread ended → child exited and output is drained.
-                    self.exited = true;
-                    self.core.status_mut().forget_live();
+                    self.ended();
                     break;
                 }
             }
@@ -118,7 +105,9 @@ impl PtyTerm {
         // Queries parsed above (OSC color probes, DSR) owe the child an
         // answer on its input; unanswered probes make agent CLIs assume a
         // dark background and mis-pick their output palette.
-        if let Some(reply) = self.core.take_replies() {
+        // A hosted program's were answered where it runs (`ptyremote`).
+        let reply = self.core.take_replies();
+        if let Some(reply) = reply.filter(|_| !self.input.framed()) {
             let _ = std::io::Write::write_all(&mut self.input, reply.as_bytes());
         }
         total
@@ -162,6 +151,9 @@ mod promptmodes;
 pub(crate) mod ptyforeground;
 #[path = "ptyimage.rs"]
 mod ptyimage;
+#[cfg(unix)]
+#[path = "ptyremote.rs"]
+mod ptyremote;
 #[path = "ptyreport.rs"]
 mod ptyreport;
 #[path = "ptyresume.rs"]
@@ -176,6 +168,8 @@ mod ptysel;
 mod ptyspawn;
 #[path = "ptystatus.rs"]
 mod ptystatus;
+#[path = "ptystep.rs"]
+mod ptystep;
 #[path = "ptytap.rs"]
 mod ptytap;
 #[path = "ptyview.rs"]

@@ -121,6 +121,12 @@ impl Client {
         }
     }
 
+    /// The same connection as a terminal of the app's.
+    pub(super) fn terminal(self, pid: Option<u32>) -> PtyTerm {
+        let size = GridSize { cols: 60, rows: 12 };
+        PtyTerm::remote(self.from, self.to, size, pid).unwrap()
+    }
+
     pub(super) fn keys(&mut self, s: &str) {
         write_input(&mut self.to, &PaneInput::Keys(s.into())).unwrap();
     }

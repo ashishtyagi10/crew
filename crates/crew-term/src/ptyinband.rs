@@ -13,7 +13,12 @@ use super::super::PtyTerm;
 
 impl PtyTerm {
     /// Resize the grid and the pty, reporting the new size if it changed.
+    /// A hosted pane is only asked: its core changes size where the stream says
+    /// the program's did, or the lines between would wrap elsewhere.
     pub(super) fn resize_pty(&mut self, size: crate::GridSize) {
+        if self.input.framed() {
+            return self.input.resize(size.floored());
+        }
         let before = self.core.pty_size();
         self.core.resize(size);
         let _ = self.master.resize(self.core.pty_size());

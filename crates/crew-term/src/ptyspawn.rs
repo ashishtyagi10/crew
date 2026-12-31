@@ -76,7 +76,7 @@ impl PtyTerm {
         // a full queue blocks the reader (and in turn the child) until the main
         // thread drains it.
         let mut reader = pair.master.try_clone_reader()?;
-        let (tx, rx) = sync_channel::<Vec<u8>>(CHANNEL_CAP);
+        let (tx, rx) = sync_channel(CHANNEL_CAP);
         let wake = ptywake::Wake::default();
         let bell = wake.clone();
         std::thread::spawn(move || {
@@ -85,7 +85,7 @@ impl PtyTerm {
                 match std::io::Read::read(&mut reader, &mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
-                        if tx.send(buf[..n].to_vec()).is_err() {
+                        if tx.send(PaneEvent::Output(buf[..n].into())).is_err() {
                             break;
                         }
                         bell.ring();
@@ -98,10 +98,24 @@ impl PtyTerm {
         });
 
         let input = pair.master.take_writer()?;
-        Ok(Self {
+        let input = ptywrite::start(input);
+        Ok(Self::over(size, pair.master, child, input, rx, wake, token))
+    }
+
+    /// A terminal of `size` over whatever `master` and `child` are, fed by `rx`.
+    pub(super) fn over(
+        size: GridSize,
+        master: Box<dyn portable_pty::MasterPty + Send>,
+        child: Box<dyn portable_pty::Child + Send + Sync>,
+        input: ptywrite::Input,
+        rx: Receiver<PaneEvent>,
+        wake: ptywake::Wake,
+        token: Option<crate::ptytoken::Token>,
+    ) -> Self {
+        Self {
             core: TermCore::new(size),
-            master: pair.master,
-            input: ptywrite::start(input),
+            master,
+            input,
             rx,
             wake,
             exited: false,
@@ -115,6 +129,6 @@ impl PtyTerm {
             fg_last: Default::default(),
             token,
             resume: Default::default(),
-        })
+        }
     }
 }

@@ -48,6 +48,23 @@ impl TermCore {
         Snapshot { bytes, trimmed }
     }
 
+    /// Start over from a snapshot of a terminal of `size`: a fresh core, since
+    /// this one may have stopped inside a sequence. The app's scrollback, cell
+    /// size, run watch and blink stay; what the program told crew beside the
+    /// screen (its folder, status, prompt marks) is not in a snapshot, and goes.
+    /// So does the count of lines: the new ones are numbered after all the old
+    /// ones, so a number the app still holds names a line that is gone, never
+    /// some other line. (The reset a snapshot begins with drops the pictures.)
+    pub(crate) fn restart(&mut self, size: GridSize, snapshot: &[u8]) {
+        let was = std::mem::replace(self, TermCore::new(size));
+        self.evicted = was.shell_lines();
+        self.osc7.run = was.osc7.run;
+        self.cursor_lit = was.cursor_lit;
+        self.set_cell_px(was.cell_px.0, was.cell_px.1);
+        self.set_scrollback(was.history_cap);
+        self.feed(snapshot);
+    }
+
     /// The primary grid: the one under the alt screen while that is up.
     fn primary(&self) -> &alacritty_terminal::grid::Grid<Cell> {
         match self.term.mode().contains(TermMode::ALT_SCREEN) {

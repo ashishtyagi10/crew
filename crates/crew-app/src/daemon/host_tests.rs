@@ -1,7 +1,9 @@
 //! Real programs behind a real endpoint, with a client that has nothing else.
-use super::rig::{rig, running, wait_for};
+use super::rig::{rig, running, wait_for, LONG};
 use crate::ipc_types::Reply;
-use crew_term::{write_input, PaneEvent, PaneInput, PANE_STREAM_V};
+use crew_term::{write_input, GridSize, PaneEvent, PaneInput, PtyTerm, TermModel, PANE_STREAM_V};
+use std::io::Write;
+use std::time::{Duration, Instant};
 
 #[test]
 fn a_terminal_outlives_its_client_and_the_next_one_finds_it_as_it_is() {
@@ -34,6 +36,37 @@ fn a_terminal_outlives_its_client_and_the_next_one_finds_it_as_it_is() {
     assert_eq!(r.close(&pane), ended);
     assert_eq!(r.list(), []);
     assert!(matches!(r.close(&pane), Reply::Failed { .. }));
+}
+
+/// The app's own kind of terminal on the daemon's own door (step 4a).
+#[test]
+fn a_terminal_of_the_app_shows_a_hosted_program_and_leaves_it_running() {
+    let r = rig("term");
+    let pane = r.sh("echo up; read a; echo got-$a-$(stty size | tr ' ' x); read b");
+    let pid = r.list()[0].pid;
+    let shows = |t: &mut PtyTerm, want: &str| {
+        let end = Instant::now() + LONG;
+        loop {
+            t.try_read();
+            let mut cells = t.cells(false);
+            cells.sort_by_key(|c| (c.row, c.col));
+            let screen: String = cells.iter().map(|c| c.c).collect();
+            if screen.contains(want) {
+                return;
+            }
+            assert!(Instant::now() < end, "no {want:?} in {screen:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let mut one = r.attach(&pane, b"").terminal(pid);
+    shows(&mut one, "up");
+    one.resize(GridSize { cols: 44, rows: 9 });
+    one.writer().write_all(b"it\n").unwrap();
+    shows(&mut one, "got-it-9x44");
+    drop(one);
+    assert!(r.list()[0].alive && running(pid.unwrap()));
+    shows(&mut r.attach(&pane, b"").terminal(pid), "got-it-9x44");
+    r.close(&pane);
 }
 
 /// The line reader that takes the hello may take what follows it as well.

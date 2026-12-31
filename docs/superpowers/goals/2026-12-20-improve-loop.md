@@ -249,6 +249,11 @@ Now a wrapped row knows it is one (`chatlay.rs`: the blanks the wrap took out tr
 A triple click takes the whole wrapped line, as in a terminal. Not in it: viewers and documents, tool output, thoughts, and a selection made of cells (find or a popup open).
 Measured: a fixture reply (paragraph, list, quote, indented and over-long code), selected whole: lines of the clipboard that are not lines of the source, before → after; a shot of the wash. Rows on screen: none. Cut line: three red gates, then the margin alone.
 
+**Round 53 (crew 1, the user's ask: pane server, step 4a): a terminal in the app can be a view of one the daemon hosts.** The user confirmed one stream per pane on 2026-12-31. `PtyTerm::remote` (crew-term, unix) is a `PtyTerm` whose bytes come from an attach stream:
+keys, focus reports and resizes leave as whole frames through the one input queue; the core resizes where the stream says `Resized`, not when asked; a `Snapshot` is a fresh core that keeps the app's settings (scrollback, cell size, run watch) and goes on counting lines, so what the app holds in old line numbers reads as scrolled away, never as other text;
+the server's core answers the program, so this one's answers are dropped; dropping it leaves the program running. What the user sees: nothing yet. No `pane_server` knob until the app uses it (4b), as in 3a and 3b.
+Measured: the two cores level after output, a resize and a queue overrun; `ESC[6n` answered once; what an attach costs with a full scrollback; a key's way there and back. Rows on screen: none. Cut line: three red gates, then nothing merges.
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |
