@@ -3,7 +3,8 @@
 //! `crew exec … > out.txt` captures only the answer.
 //!
 //! Exit codes: 0 task finished ok; 1 task failed, errored or the broker died; 2 usage error
-//! (no prompt); 3 the run needed an approval and none was granted (re-run with `--yes`).
+//! (no prompt); 3 the run needed an approval and none was granted (re-run with `--yes`);
+//! 4 the task finished but the project's own check fails.
 use crate::execevent::{EXIT_OK, EXIT_USAGE};
 use std::io::{IsTerminal, Read};
 
@@ -11,7 +12,8 @@ const USAGE: &str =
     "usage: crew exec [--yes] [--timeout SECS] \"<prompt>\"   (or pipe it: echo … | crew exec)\n\
   --yes, --allow-edits   allow the approvals the run asks for (default: refuse them)\n\
   --timeout SECS         give up after SECS seconds (exit 1); default: no limit\n\
-exit: 0 ok, 1 failed, 2 usage, 3 an approval was refused";
+exit: 0 ok, 1 failed, 2 usage, 3 an approval was refused,\n\
+      4 finished, but the project's check fails";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq)]

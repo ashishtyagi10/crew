@@ -61,10 +61,12 @@ pub(crate) fn detected_at(base: &Path) -> Option<&'static str> {
 
 /// How a check ended. `sys:run` answers `Ok("exit 3\n…")` for a command that
 /// RAN and failed, and `Err(…)` only for one that could not run at all — so
-/// the verdict is the exit line, not the Result.
+/// the verdict is the exit line, not the Result, and an `Err` is none.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Outcome {
     pub ok: bool,
+    /// It ran to its end, so `ok` is a verdict.
+    pub ran: bool,
     pub text: String,
 }
 
@@ -72,9 +74,14 @@ pub(crate) fn outcome(result: Result<String, String>) -> Outcome {
     match result {
         Ok(text) => Outcome {
             ok: text.starts_with("exit 0\n") || text.trim() == "exit 0",
+            ran: true,
             text,
         },
-        Err(e) => Outcome { ok: false, text: e },
+        Err(e) => Outcome {
+            ok: false,
+            ran: false,
+            text: e,
+        },
     }
 }
 
@@ -92,11 +99,12 @@ pub(crate) fn named(cmd: &str, from: Option<&str>) -> String {
 /// that name the first error and the summary (`failexcerpt`), wherever in
 /// the output they were. The head of a build is its progress.
 pub(crate) fn line(cmd: &str, o: &Outcome) -> String {
+    let head = super::checkverdict::head(cmd, o);
     if o.ok {
-        return format!("check: {cmd} \u{2014} passed");
+        return head;
     }
     let said = crew_hive::failexcerpt::headline(&o.text, FAIL_LINES);
-    format!("check: {cmd} \u{2014} FAILED\n{}", said.join("\n"))
+    format!("{head}\n{}", said.join("\n"))
 }
 
 /// The whole verdict: how the run went, and — only on a repeat — what the
@@ -116,6 +124,14 @@ pub(crate) fn note(cmd: &str) -> String {
     )
 }
 
+/// What the graph keeps of a run: its verdict. One that did not finish has none.
+pub(crate) fn remembered(o: &Outcome) -> Option<String> {
+    o.ran.then(|| match o.ok {
+        true => "passed".to_string(),
+        false => format!("failed: {}", super::recall::failure_digest(&o.text)),
+    })
+}
+
 /// Run the declared check after a task that changed files, and say how it
 /// went. Nothing declared, nothing changed, or no shell (Windows): silent.
 pub(crate) fn after_task(
@@ -124,10 +140,7 @@ pub(crate) fn after_task(
     repair: super::selfrepair::Repair<'_>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
-    if !changed {
-        return Ok(());
-    }
-    if !super::checkcmd::enabled() {
+    if !changed || !cfg!(unix) || !super::checkcmd::enabled() {
         return Ok(());
     }
     let base = base_dir();
@@ -147,10 +160,9 @@ pub(crate) fn after_task(
     let o = outcome(run(&cmd));
     // Asked BEFORE the verdict is written, or this failure would find itself
     // in the graph and report that it has happened before.
-    let seen = match o.ok {
-        true => None,
-        false => super::recall::seen_failing(&session.recall, &cmd, &o.text),
-    };
+    let seen = (o.ran && !o.ok)
+        .then(|| super::recall::seen_failing(&session.recall, &cmd, &o.text))
+        .flatten();
     let passed_before = !o.ok && super::recall::lock(&session.recall).passed_last(&cmd);
     // What the check said, into the graph: "the tests fail on this" is a
     // fact about this project, and the next session should not have to
@@ -158,11 +170,7 @@ pub(crate) fn after_task(
     super::recall::record(
         &session.recall,
         &format!("check: {cmd}"),
-        Some(match o.ok {
-            true => "passed".to_string(),
-            false => format!("failed: {}", super::recall::failure_digest(&o.text)),
-        })
-        .as_deref(),
+        remembered(&o).as_deref(),
     );
     emit(msg("agent smith", said(&said_as, &o, seen.as_deref())))?;
     if o.ok {
@@ -181,13 +189,6 @@ pub(crate) fn after_task(
     super::selfrepair::take_one_pass(session, &failure, repair, emit)
 }
 
-#[cfg(unix)]
-pub(crate) fn run(cmd: &str) -> Result<String, String> {
-    super::sysrun::run(cmd)
-}
-
-/// No `/bin/sh`, no check — `sys:run` says the same on Windows.
-#[cfg(not(unix))]
 pub(crate) fn run(cmd: &str) -> Result<String, String> {
     super::sysrun::run(cmd)
 }

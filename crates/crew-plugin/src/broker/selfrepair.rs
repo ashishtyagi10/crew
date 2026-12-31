@@ -71,17 +71,22 @@ pub(crate) fn take_one_pass(
     // Taken after the gate: a pass the user turned off costs no git at all.
     let change = f.dir.and_then(|d| change_of(d, session));
     let asked = repair(&repair_task(f, change.as_deref()));
+    session.repairing.store(false, Ordering::Relaxed);
+    // Stopped in the middle of the pass: a stop starts no second check either.
+    if session.cancelled() {
+        return asked;
+    }
     let cmd = f.cmd;
     let after = outcome(run(cmd));
-    session.repairing.store(false, Ordering::Relaxed);
-    asked?;
+    // Said also when the pass itself ended in an error: the verdict before it is out of date.
     emit(msg(
         "agent smith",
         match after.ok {
-            true => format!("check: {cmd} \u{2014} passed after one pass"),
+            true => super::checkverdict::repaired(cmd),
             false => format!("{}\n(one pass was not enough)", line(cmd, &after)),
         },
-    ))
+    ))?;
+    asked
 }
 
 /// The prompt the repair pass gets: the command, the part of its output that

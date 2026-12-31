@@ -47,5 +47,48 @@ fn how_the_task_ended_is_logged_and_the_repair_pass_is_not_the_answer() {
     assert!(r.log.is_empty(), "not smith's: {r:?}");
     run.absorb(task(1, false));
     assert_eq!(run.answer.as_deref(), Some("wrote a.rs"));
-    assert_eq!(run.exit_code(), EXIT_OK);
+    assert_eq!(
+        run.exit_code(),
+        EXIT_CHECK,
+        "the check failed, not the task"
+    );
+}
+
+/// A run that answered, then heard `notes` from smith.
+fn after(notes: &[&str]) -> Run {
+    let mut run = Run::new(false);
+    run.absorb(task(1, true));
+    run.absorb(msg("smith \u{2192} user", "wrote a.rs", "task:1"));
+    for n in notes {
+        run.absorb(msg("agent smith", n, ""));
+    }
+    run
+}
+
+#[test]
+fn the_last_verdict_of_the_check_decides_the_exit_code() {
+    let failed = "check: make \u{2014} FAILED\nboom";
+    let green = "check: make \u{2014} passed after one pass";
+    let hung = "check: make \u{2014} did not finish\ntimed out after 120s";
+    let pass = "taking one pass at it";
+    for (notes, code) in [
+        (&["check: make \u{2014} passed"][..], EXIT_OK),
+        (&[failed, pass, green], EXIT_OK),
+        (&[failed, pass, failed], EXIT_CHECK),
+        (&[hung], EXIT_OK),
+        (&[hung, pass, failed], EXIT_CHECK),
+        // Nothing says the failure is gone.
+        (&[failed, pass, hung], EXIT_CHECK),
+    ] {
+        assert_eq!(after(notes).exit_code(), code, "{notes:?}");
+    }
+}
+
+#[test]
+fn a_failed_task_and_a_refusal_outrank_a_failing_check() {
+    let failed = "check: make \u{2014} FAILED\nboom";
+    let mut run = after(&["task #1 failed \u{b7} 1 file changed: a.rs", failed]);
+    assert_eq!(run.exit_code(), EXIT_FAILED);
+    run.refused = true;
+    assert_eq!(run.exit_code(), EXIT_REFUSED);
 }
