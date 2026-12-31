@@ -13,10 +13,9 @@
 //! the mock provider — leaves the pre-router behavior: the swarm. One that
 //! runs and stumbles — a failed call, a reply off-grammar twice — lands on a
 //! single agent's reply, the cheap common case (`decision::Routing`).
-//! Whatever it decides, the pane is told (see `decision`). The
-//! model also sizes the work (`hints`: rounds, a fan subset) and sees the
-//! room it routes in (`world`: roster, dirty tree, tools); the round
-//! constants here and in `constructs` are backstops, not the drivers.
+//! Whatever it decides, the pane is told. The model also sizes the work
+//! (`hints`) and sees the room it routes in (`world`: roster, dirty tree,
+//! tools); the round constants here and in `constructs` are backstops.
 use std::sync::Arc;
 
 use crew_hive::Spent;
@@ -32,6 +31,7 @@ mod fanout;
 pub(crate) mod gate;
 mod hints;
 mod judge;
+mod router;
 pub(crate) mod shapeguard;
 mod skillhint;
 mod world;
@@ -104,7 +104,7 @@ pub(crate) fn route(
     tick_emit: &Arc<dyn Fn(PluginEvent) + Send + Sync>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
-    let router = classify::live_router();
+    let router = router::live_router();
     let router = router.as_ref().map(|c| c as SpentClassifier);
     route_counted(task, router, session, tick_emit, emit)
 }

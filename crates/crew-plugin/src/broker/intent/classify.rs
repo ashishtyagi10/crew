@@ -9,7 +9,7 @@ use crew_hive::Spent;
 /// Output-token ceiling for the classification call: the grammar is five
 /// short lines at most (a shape, an optional one-clause reason, the
 /// optional sizing lines, and the optional verify line).
-const INTENT_MAX_TOKENS: u32 = 128;
+pub(super) const INTENT_MAX_TOKENS: u32 = 128;
 
 /// Round-trip ceiling for the ROUTER's call. It answers in about a second
 /// (measured on qwen-flash, DashScope's cheap tier), so 12 s is over ten
@@ -25,20 +25,6 @@ pub(super) const CLASSIFY_TIMEOUT: Duration = Duration::from_secs(12);
 /// answer write paragraphs, and a bound sized for five short lines would
 /// fail them on an ordinary day.
 pub(crate) const ONESHOT_TIMEOUT: Duration = Duration::from_secs(30);
-
-/// The router's own call: the grammar's output ceiling on the cheap tier,
-/// under [`CLASSIFY_TIMEOUT`]. `pub(super)` so the tighter bound stays the
-/// router's — nothing outside `intent` can pick it up by accident. Its cost
-/// comes back with the reply: the router is a call of the turn it routes,
-/// and the turn's total must count it (`turnspent`).
-pub(super) fn live_router() -> Option<impl Fn(&str) -> Result<(String, Spent), String>> {
-    live_bounded(
-        INTENT_MAX_TOKENS,
-        crew_hive::ModelTier::Cheap,
-        CLASSIFY_TIMEOUT,
-        false,
-    )
-}
 
 /// A grammar-sized call at the one-shot bound, when one may run: `None`
 /// under `CREW_INTENT=0`, with no resolvable provider, or under the mock
@@ -86,14 +72,25 @@ pub(crate) fn live_provider_at(
 }
 
 /// Every call here, with its round-trip bound stated: the gates live once,
-/// and only the router passes its tighter bound. The reply comes with its
-/// cost, billed the way a swarm worker's round is (`Spent::billed`).
+/// and only the router passes its tighter bound (`router`). The reply comes
+/// with its cost, billed the way a swarm worker's round is (`Spent::billed`).
 pub(super) fn live_bounded(
     max_tokens: u32,
     tier: crew_hive::ModelTier,
     timeout: Duration,
     capped: bool,
 ) -> Option<impl Fn(&str) -> Result<(String, Spent), String>> {
+    let call = live_reply(max_tokens, tier, timeout, capped)?;
+    Some(move |p: &str| call(p).map(|(c, spent)| (c.text, spent)))
+}
+
+/// [`live_bounded`] with the whole reply, for a caller that reads how it ended.
+pub(super) fn live_reply(
+    max_tokens: u32,
+    tier: crew_hive::ModelTier,
+    timeout: Duration,
+    capped: bool,
+) -> Option<impl Fn(&str) -> Result<(crew_hive::Completion, Spent), String>> {
     let (provider, model) = live_provider_at(tier)?;
     // A judge is held at the task's cap, asked before the one-shot bound
     // starts (`spendgate`); the cheap routing calls are not.
@@ -107,7 +104,7 @@ pub(super) fn live_bounded(
         if let Some(g) = &gate {
             g.after(spent.micros_usd);
         }
-        Ok((c.text, spent))
+        Ok((c, spent))
     })
 }
 
