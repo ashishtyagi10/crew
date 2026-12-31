@@ -1,6 +1,6 @@
 # Improve loop — from 2026-12-20, unattended rounds
 
-**Status: fourth run, `scripts/improve-loop.sh 50`, began 2026-12-30 at round 27.** Rounds 1–26 are released (the last five in v0.30.49). A second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
+**Status: fourth run, `scripts/improve-loop.sh 50`, began 2026-12-30 at round 27.** Rounds 1–31 are released (the last five in v0.30.50). A second run, `scripts/improve-loop.sh 5`, began 2026-12-25 and stopped in round 16 (its gate ran in the background and print mode killed it; run every gate in the FOREGROUND); a third, `scripts/improve-loop.sh 10`, began 2026-12-28 at round 17; the first was `scripts/improve-loop.sh 10` (user, 2026-12-20: "release a new version
 after every 5 iterations"). Each round is a fresh headless `/crew <lane> one` session; it merges
 and pushes, never bumps, tags or releases — the harness cuts the release after every 5 counted
 rounds (`SAME_DAY=1 scripts/daily-release.sh`, notes written from `git log`).
@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 31:** the same.
+**2026-12-30, rounds 28 to 32:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -163,7 +163,40 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 ## Design notes
 
-(Rounds 1–26's notes are under "Archive", at the bottom.)
+(Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 32 (ui 7, the rest of round 28): Shift+click extends the selection in every pane selected by screen cell.**
+Agent transcripts, Far, the inbox, usage, dash, the viewer. There a Shift+click is a plain click: it clears what was
+selected and starts nothing. A press now leaves a mark (`gridmark.rs`): the pressed cell and whether the
+click run made it a cell, a word or a line. The extension is rebuilt from the mark, never from the old
+selection's ends, so going back past a double-clicked word keeps that word. Nothing moves a screen cell with
+its text, so the mark carries a witness, the glyphs of its row and the nearest rows with text round it, checked
+when it is used: a new row, a fold, a keyboard scroll or a new width make the Shift+click a plain one.
+An inbox keeps to its card. The click that extends does not toggle the fold it lands on. Terminals: unchanged.
+Out: a document being edited (its clicks place a caret, `viewedit.rs`). Measured through the calls the events
+make, on built frames. Rows on screen: none.
+
+## Log
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+
+## Pending release
+
+(Rounds since v0.30.50. The harness writes the CHANGELOG from `git log`; these paragraphs are the
+house-voice draft for it.)
+
+## Archive
+
+### Shipped in v0.30.50 (rounds 27–31)
+
+| Round | Lane | Merge | Title | Before → after |
+|---|---|---|---|---|
+| 27 | smith | 95e744bf | A turn whose model died says `failed` on its receipt (v0.30.50) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. CI went red on the first push: on Linux the broker writes its credential store into the e2e test's project mid-task and the receipt counted it; the test keeps the store in its own home now. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
+| 28 | ui | 91b2a06a | Shift+click extends the selection to the click, in a terminal (v0.30.50) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
+| 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (v0.30.50) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. A second Sonnet read of the fixes found no panic and no lost text; two small things queued (crew 5). One case looks worse: a command half typed on the pane's TOP row in zsh now shows its stale first copy while the pane is narrow (it used to go into the history); one row down, and in bash, the copy was on screen before too. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
+| 30 | ai | 3c6788a5 | A spent free day stops at the first refusal and says when it ends (v0.30.50) | the real spent allowance, one question through `crew exec`: 26.8 s, router timed out at 12 s, "wait a minute" → 1.9 s, "today's free requests are spent until 00:00 UTC; /model picks another provider". On a loopback stub with four free models: 23 requests in 24.6 s → 2 in 0.9 s (one for the route, one for the turn). A paid model later in the chain is still asked, a busy minute still retried. The refusal's body was captured live first, which spent the key's free requests of 2026-12-30 (UTC). 9 new tests, 17 mutants red. A Sonnet review found two faults, both fixed: a busy PAID model followed by the spent day lost its second run in a swarm, and a paid model that failed for good hid when the day turns; the walk now reports the failure that may pass, else the day. Only the free-only chain was run live (the key has no credit); mixed chains are proved on loopback. Gate 9968 passed / 0 failed, 0 warnings |
+| 31 | smith | 922f31e4 | A spent budget whose last word fails ends the turn as failed (v0.30.50) | `crew exec` against a stub that refuses the last word (HTTP 400), v0.30.49 → built branch, relay and swarm: exit 0 with `Now let me run the tests: [tool budget spent …]` on stdout → exit 1, stdout empty, the reason on stderr; requests unchanged (19 and 16). In the pane: receipt `task #1: 1 file changed` → `task #1 failed · 1 file changed`, plus one error card. An empty last word, or one that only asks for another tool, counts as none too. 11 new tests (3 end to end), 22 mutants: 21 red, the last was a clause that did nothing, removed. A Sonnet review found the re-plan rule too wide (it held back a merge step that needs no tools), a CLI agent's old error shown as the reason, and three old tests that had stopped testing their names: all fixed. Four tests of the removed text fallback went with it. `sys:explore` now returns an error in this case, not a bare note. Not measured: the second run a task gets when the refusal passes and the pool has rounds left (unit test only), and a swarm of several tasks losing one this way (existing `swarmgap` code, not run). No live model run; GUI not driven (denied), nothing drawn changed. Gate 9975 passed / 0 failed, 0 warnings; run in two groups at once (crew-app, the rest), each with its own TMPDIR |
 
 **Round 27 (smith 7): a turn whose model died says `failed` on its receipt.** The relay keeps what an
 agent had written when its model dies after a tool ran, and a swarm whose worker died returns `Ok` too, so the receipt of a
@@ -219,21 +252,6 @@ swarm planned such a task again on an empty tool pool, 10 more requests for a wo
 when nothing else was waiting. Measured on the built broker with a stub:
 receipt head, reply, requests. Rows: +1 (the error card) on such a turn, 0 on any other.
 
-## Log
-
-| Round | Lane | Merge | Title | Before → after |
-|---|---|---|---|---|
-| 31 | smith | 922f31e4 | A spent budget whose last word fails ends the turn as failed (unreleased) | `crew exec` against a stub that refuses the last word (HTTP 400), v0.30.49 → built branch, relay and swarm: exit 0 with `Now let me run the tests: [tool budget spent …]` on stdout → exit 1, stdout empty, the reason on stderr; requests unchanged (19 and 16). In the pane: receipt `task #1: 1 file changed` → `task #1 failed · 1 file changed`, plus one error card. An empty last word, or one that only asks for another tool, counts as none too. 11 new tests (3 end to end), 22 mutants: 21 red, the last was a clause that did nothing, removed. A Sonnet review found the re-plan rule too wide (it held back a merge step that needs no tools), a CLI agent's old error shown as the reason, and three old tests that had stopped testing their names: all fixed. Four tests of the removed text fallback went with it. `sys:explore` now returns an error in this case, not a bare note. Not measured: the second run a task gets when the refusal passes and the pool has rounds left (unit test only), and a swarm of several tasks losing one this way (existing `swarmgap` code, not run). No live model run; GUI not driven (denied), nothing drawn changed. Gate 9975 passed / 0 failed, 0 warnings; run in two groups at once (crew-app, the rest), each with its own TMPDIR |
-| 30 | ai | 3c6788a5 | A spent free day stops at the first refusal and says when it ends (unreleased) | the real spent allowance, one question through `crew exec`: 26.8 s, router timed out at 12 s, "wait a minute" → 1.9 s, "today's free requests are spent until 00:00 UTC; /model picks another provider". On a loopback stub with four free models: 23 requests in 24.6 s → 2 in 0.9 s (one for the route, one for the turn). A paid model later in the chain is still asked, a busy minute still retried. The refusal's body was captured live first, which spent the key's free requests of 2026-12-30 (UTC). 9 new tests, 17 mutants red. A Sonnet review found two faults, both fixed: a busy PAID model followed by the spent day lost its second run in a swarm, and a paid model that failed for good hid when the day turns; the walk now reports the failure that may pass, else the day. Only the free-only chain was run live (the key has no credit); mixed chains are proved on loopback. Gate 9968 passed / 0 failed, 0 warnings |
-| 29 | crew | 4960ba7f | A narrower pane wraps into its blank rows, not off the top (unreleased) | real shells in a pty pane, 100x16 → 45 columns after four long lines of output: zsh 5 lines off the top with 9 rows blank → 0; bash 7 with 5 blank → 2, the two that do not fit; back at 100 both are as they were. Core: a typed line longer than the narrow width left a blank screen on the way back → there, cursor on it (a shell's redraw hid that one). 19 new tests, two of them randomised (1000 texts), 26 mutants red. A Sonnet review found two faults, both fixed: widening a FULL screen cut a line off the bottom to follow the cursor (upstream's, which the first draft had widened), and a scrolled-back view lost its first line when the history in it wrapped; a cursor sent off the top of the screen was found by both of us. alacritty's own 132 tests pass on the patched crate. A second Sonnet read of the fixes found no panic and no lost text; two small things queued (crew 5). One case looks worse: a command half typed on the pane's TOP row in zsh now shows its stale first copy while the pane is narrow (it used to go into the history); one row down, and in bash, the copy was on screen before too. GUI not driven (denied); nothing drawn changed. Gate 9959 passed / 0 failed, 0 warnings |
-| 28 | ui | 91b2a06a | Shift+click extends the selection to the click, in a terminal (unreleased) | on a real pty pane through the calls the events make: click `beta`, Shift+click the end of `gamma` → nothing selected, nothing copied → `beta gamma` lit and copied; after a double click whole words, either way. A press of Shift reported to a program (kitty flag 8) cleared the selection and snapped a scrolled-back view → neither. Two quick clicks 2+ cells apart selected a word → two clicks. A line printed between a press and its first move put the start a line low → on its text. 14 new tests, 16 mutants red; one survives: no test sends a real key event, so that `keyroute` calls the new write path for a bare Shift is read in the code, not proved. A Sonnet review found the kitty hole, a mark whose text had left a full scrollback (it would have copied the whole history) and two untrue doc lines: all fixed. `/keys` row folded, none added (shot looked at). Built binary run in its own HOME: starts, runs a command, exits 0; the gesture itself NOT driven live (events denied). Gate 9940 passed / 0 failed, 0 warnings |
-| 27 | smith | 95e744bf | A turn whose model died says `failed` on its receipt (unreleased) | built broker on a stub (one `sys:write_file`, then HTTP 400): receipt headed `task #1: …`, the same as a finished turn's → `task #1 failed · 1 file changed (+1 −0): + hi.txt — … “undo that” puts them back`; a finished turn's head is unchanged, and a cut turn that changed no file adds no line. The pane and `crew exec` now share one rule (`turnend.rs`). 8 new tests (4 end to end), 9 mutants red. A Sonnet review found the swarm route, the default for a plain task, still headed clean: fixed here (one worker, an edit, a 400: `task #1: …` → `task #1 failed · …`; `crew exec` on the built binary: exit 0 with `✗ failed: …` on stdout as the answer → exit 1, stdout empty); two narrower leftovers queued (smith 7). Gate 9926 passed / 0 failed, 0 warnings. CI went red on the first push: on Linux the broker writes its credential store into the e2e test's project mid-task and the receipt counted it; the test keeps the store in its own home now. A `/loop` cut in its last round is covered by the rule's unit test only, not driven. GUI not driven (denied); the pane drew `failed ·` heads already, nothing drawn changed |
-
-## Pending release
-
-(Rounds since v0.30.49. The harness writes the CHANGELOG from `git log`; these paragraphs are the
-house-voice draft for it.)
-
 - When the model dies halfway through a job, the receipt now says so. If smith had already changed a file when
   the model stopped answering (a rate limit, an outage), the card of what changed was headed exactly like a
   finished job's, and the reason sat in the reply above it. It now reads `failed · 1 file changed` and tells you
@@ -266,8 +284,6 @@ house-voice draft for it.)
   last, often `Now let me run the tests:`, under a plain receipt, and `crew exec` printed it and exited 0. The reply now says
   `tool budget spent (8 rounds), then …` with the reason, the receipt reads `failed`, and `crew exec` exits 1. A swarm names the part
   it lost instead of building on it. Costs one card on such a turn and nothing on any other.
-
-## Archive
 
 ### Shipped in v0.30.49 (rounds 22–26)
 
@@ -476,7 +492,7 @@ read the stream from byte 0 and disagreed with the parser. Measured by real `/bi
 pid, identical core), cuts at every byte of 18 awkward streams, and mutants. Rows: none; nothing
 uses it until 3b/4.
 
-## Log
+### Log of rounds 1–15
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
@@ -523,7 +539,7 @@ CLI despite `CREW_SUBSCRIPTIONS=0`, and that run wrote memory into `~/.claude/pr
 An old unmerged `feat/sys-know` (517253ce, 2026-11-30, prunable worktree `../crew-close`) was the
 base of this round; it can be deleted once the worktree entry is pruned.
 
-## Pending release
+### Drafts of rounds 11–15
 
 (Rounds since v0.30.44, which shipped rounds 6–10. The harness writes the CHANGELOG from `git log`;
 these paragraphs are the house-voice draft for it.)
@@ -561,7 +577,7 @@ these paragraphs are the house-voice draft for it.)
   a program redefined keep their colour, and bold-and-dim stays dim. Off by default, as everywhere
   else; it costs nothing either way. (Ghostty's `bold-is-bright`, Alacritty, WezTerm, iTerm2.)
 
-## Archive
+### Design notes of rounds 1–15
 
 Design notes of rounds 1–15, moved here to keep the head short.
 

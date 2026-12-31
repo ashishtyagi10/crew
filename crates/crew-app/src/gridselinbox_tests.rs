@@ -70,7 +70,7 @@ fn what_a_drag_lights_is_what_it_copies_inside_its_card() {
     let lit = (1, 2, 3);
     let mut cells = pane.cells(false);
     highlight(&mut cells, &sel, lit, &pane);
-    let keep = keeps(&pane, &sel);
+    let keep = keeps(&pane, sel.anchor);
     for c in cells.iter().filter(|c| c.bg == lit) {
         assert!(keep(c.col, c.row), "lit and kept: {} {}", c.row, c.col);
         assert!(c.c != '\u{2502}', "no edge is lit");

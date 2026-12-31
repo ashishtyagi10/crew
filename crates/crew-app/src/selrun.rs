@@ -7,6 +7,7 @@
 use std::time::{Duration, Instant};
 
 use crate::app::CrewApp;
+use crate::gridmark::Grain;
 use crate::gridsel::CellSel;
 use crate::pane::PaneContent;
 use crate::select::Drag;
@@ -125,7 +126,7 @@ impl CrewApp {
                 t.pty.sel_word(col, row);
             }
         } else {
-            let cells = pane.cells(false);
+            let cells = crate::gridsel::own_cells(pane, (col, row));
             let span = if line {
                 crate::gridsel::line_span(&cells, row)
             } else {
@@ -140,6 +141,8 @@ impl CrewApp {
                 anchor: (lo, row),
                 cursor: (hi, row),
             });
+            let grain = if line { Grain::Line } else { Grain::Word };
+            self.grid_mark_at(i, (col, row), grain);
         }
         if let Some(text) = self.pane_selection_text(i) {
             self.copy_text(text);

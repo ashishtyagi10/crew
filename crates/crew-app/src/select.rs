@@ -4,7 +4,7 @@
 //! [`crate::gridsel`] path, which works off the rendered cell grid.
 
 use crate::app::CrewApp;
-use crate::gridsel::CellSel;
+use crate::gridmark::Grain;
 use crate::pane::PaneContent;
 
 /// An in-progress drag selection. `anchor` is the cell where the press landed;
@@ -34,13 +34,22 @@ pub(crate) struct Drag {
     pub(crate) at: (u16, u16),
     /// The last beat (ms): a scroll, or a tick inside the pane. 0 until a tick.
     pub(crate) beat: u64,
-    /// A Shift press on a terminal holding a selection or a mark ([`crate::shiftclick`]).
+    /// A Shift press on a pane holding a selection or a mark ([`crate::shiftclick`]).
     pub(crate) extend: bool,
     /// The terminal's scroll offset the selection's end was last set at.
     pub(crate) off: usize,
 }
 
 impl Drag {
+    /// What it selects by: whole words or lines once a click run armed it.
+    pub(crate) fn grain(&self) -> Grain {
+        match (self.widened, self.line) {
+            (false, _) => Grain::Cell,
+            (true, false) => Grain::Word,
+            (true, true) => Grain::Line,
+        }
+    }
+
     /// The drag a double/triple click leaves armed on pane `pane`.
     pub(crate) fn widened((pane, uid): (usize, u32), anchor: (u16, u16), line: bool) -> Self {
         Self {
@@ -78,13 +87,14 @@ impl CrewApp {
 
     /// On left-press: focus whatever is under the cursor and arm a drag
     /// selection from this cell, clearing any prior selection (terminal or
-    /// generic; a terminal keeps its own under Shift). Returns the focused pane index, for double-click handling.
+    /// generic; under Shift the one to extend stays). Returns the focused pane index, for double-click handling.
     pub(crate) fn selection_press(&mut self) -> Option<usize> {
         let focused = self.focus_at_cursor();
-        self.cell_sel = None;
+        let kept = self.cell_sel.take();
         if let Some((pane, col, row)) = self.cursor_any_cell() {
             let block = self.mods.state().alt_key();
             let extend = self.mark_press(pane, (col, row), block);
+            self.cell_sel = kept.filter(|s| extend && s.pane == pane);
             self.drag = Some(Drag {
                 pane,
                 uid: self.panes[pane].uid,
@@ -121,23 +131,8 @@ impl CrewApp {
                 t.pty.sel_start(drag.anchor.0, drag.anchor.1, drag.block);
             }
             t.pty.sel_update(col, row);
-        } else if drag.widened {
-            // Snap both ends to whole words (lines), as the terminal does.
-            // A double click on blank selected nothing and stays inert.
-            let cells = p.cells(false);
-            let Some(sel) =
-                crate::gridwiden::widen(&cells, drag.pane, drag.anchor, (col, row), drag.line)
-            else {
-                return;
-            };
-            self.cell_sel = Some(sel);
-        } else {
-            // Non-terminal pane: track a generic grid selection it can render.
-            self.cell_sel = Some(CellSel {
-                pane: drag.pane,
-                anchor: drag.anchor,
-                cursor: (col, row),
-            });
+        } else if !self.grid_drag(&drag, (col, row)) {
+            return;
         }
         if let Some(d) = self.drag.as_mut() {
             d.moved = true;
@@ -180,9 +175,7 @@ impl CrewApp {
         }
         let sel = self.cell_sel.as_ref().filter(|s| s.pane == i)?;
         // An inbox's cards: only the inside of the one the drag began in.
-        let keep = crate::gridsel::keeps(pane, sel);
-        let mut cells = pane.cells(false);
-        cells.retain(|c| keep(c.col, c.row));
+        let cells = crate::gridsel::own_cells(pane, sel.anchor);
         let text = crate::gridsel::selection_text(&cells, sel);
         (!text.is_empty()).then_some(text)
     }

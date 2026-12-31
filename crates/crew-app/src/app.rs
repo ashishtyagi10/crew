@@ -224,6 +224,8 @@ pub struct CrewApp {
     /// Text selected over a non-terminal pane (no alacritty grid there), kept
     /// for `Cmd+C`; cleared by the next press or a scroll ([`crate::gridsel`]).
     pub(crate) cell_sel: Option<crate::gridsel::CellSel>,
+    /// Where it began, for a Shift+click to extend from.
+    pub(crate) grid_mark: Option<crate::gridmark::GridMark>,
     /// Last `/find` term, and its hit's row above the view's bottom: a repeat walks on.
     pub(crate) last_find: Option<String>,
     pub(crate) find_hit: Option<usize>,

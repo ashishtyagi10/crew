@@ -141,7 +141,10 @@ impl CrewApp {
     /// first), so both may run unconditionally.
     pub(crate) fn click_release(&mut self, dragged: bool) {
         self.plan_release(dragged);
-        self.fold_release(dragged);
+        // The rows under a fold move: a Shift+click has nothing to extend from.
+        if self.fold_release(dragged) {
+            self.grid_mark = None;
+        }
     }
 
     /// Re-publish the hovered plan button on every chat pane. `true` when any

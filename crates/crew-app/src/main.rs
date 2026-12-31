@@ -421,6 +421,7 @@ mod goalshot_tests;
 mod gradientcmd;
 mod gradientlvl;
 pub(crate) mod grid;
+mod gridmark;
 mod gridrows;
 mod gridsel;
 mod gridwiden;
