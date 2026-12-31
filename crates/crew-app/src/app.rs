@@ -222,8 +222,10 @@ pub struct CrewApp {
     /// the one row of a card that holds nothing to select.
     pub(crate) card_drag: Option<crate::panedrag::CardDrag>,
     /// Text selected over a non-terminal pane (no alacritty grid there), kept
-    /// for `Cmd+C`; cleared by the next press or a scroll ([`crate::gridsel`]).
+    /// for `Cmd+C`; cleared by a scroll or the next press but one that extends it ([`crate::gridsel`]).
     pub(crate) cell_sel: Option<crate::gridsel::CellSel>,
+    /// Where it began, for a Shift+click to extend from.
+    pub(crate) grid_mark: Option<crate::gridmark::GridMark>,
     /// Last `/find` term, and its hit's row above the view's bottom: a repeat walks on.
     pub(crate) last_find: Option<String>,
     pub(crate) find_hit: Option<usize>,

@@ -53,7 +53,7 @@ pub(crate) fn wash() -> (u8, u8, u8) {
 }
 
 pub(crate) fn highlight(cells: &mut [CellView], sel: &CellSel, bg: (u8, u8, u8), pane: &Pane) {
-    light(cells, sel, bg, keeps(pane, sel));
+    light(cells, sel, bg, keeps(pane, sel.anchor));
 }
 
 /// [`highlight`], lighting only the cells `keep` keeps.
@@ -70,15 +70,23 @@ pub(crate) fn light(
     }
 }
 
-/// Whether a selection begun at `sel.anchor` may take `pane`'s cell at
+/// Whether a selection begun at `anchor` may take `pane`'s cell at
 /// `(col, row)`: an inbox keeps to the card the drag began in
 /// (`InboxPane::drag_card`), every other pane takes all of it.
-pub(crate) fn keeps(pane: &Pane, sel: &CellSel) -> impl Fn(u16, u16) -> bool {
+pub(crate) fn keeps(pane: &Pane, anchor: (u16, u16)) -> impl Fn(u16, u16) -> bool {
     let card = match &pane.content {
-        PaneContent::Inbox(p) => p.drag_card(pane.grid.cols, pane.grid.rows, sel.anchor),
+        PaneContent::Inbox(p) => p.drag_card(pane.grid.cols, pane.grid.rows, anchor),
         _ => None,
     };
     move |col, row| card.is_none_or(|b| b.local(row, col).is_some())
+}
+
+/// The cells `pane` draws that a selection begun at `anchor` may take.
+pub(crate) fn own_cells(pane: &Pane, anchor: (u16, u16)) -> Vec<CellView> {
+    let keep = keeps(pane, anchor);
+    let mut cells = pane.cells(false);
+    cells.retain(|c| keep(c.col, c.row));
+    cells
 }
 
 /// Extract the selected text from `cells`: each selected row from its first to

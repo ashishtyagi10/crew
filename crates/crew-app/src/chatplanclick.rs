@@ -136,12 +136,21 @@ impl CrewApp {
             .is_some()
     }
 
+    /// Whether the press now held armed a plan button on pane `i`: the
+    /// button's, whatever Shift would have made of it elsewhere.
+    pub(crate) fn plan_armed(&self, i: usize) -> bool {
+        matches!(self.panes.get(i).map(|p| &p.content), Some(PaneContent::Chat(c)) if c.press_btn.is_some())
+    }
+
     /// The one left-release hook for chat-pane clicks: the plan buttons, then
     /// the card folds. A plan press never arms a fold (`events` tries it
     /// first), so both may run unconditionally.
     pub(crate) fn click_release(&mut self, dragged: bool) {
         self.plan_release(dragged);
-        self.fold_release(dragged);
+        // The rows under a fold move: a Shift+click has nothing to extend from.
+        if self.fold_release(dragged) {
+            self.grid_mark = None;
+        }
     }
 
     /// Re-publish the hovered plan button on every chat pane. `true` when any

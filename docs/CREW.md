@@ -733,11 +733,15 @@ and drag: the selection grows by whole words (lines) either way. It works on
 any pane kind: the transcript in an agent pane selects by word exactly as a
 shell does. Two quick clicks in different places are two clicks.
 
-**Shift+click** in a terminal extends the selection to the click and copies it: from
-the last click when nothing is selected, by whole words after a double click, by
-lines after a triple. Typing, a new width, or the program clearing that text forgets
+**Shift+click** extends the selection to the click and copies it: from the last click
+when nothing is selected, by whole words after a double click, by lines after a
+triple. In a terminal, typing, a new width, or the program clearing that text forgets
 where it began; a click the program took for itself is not one crew extends from.
-Shift+**drag** starts a new selection. Other panes do not extend yet.
+In any other pane (an agent's transcript, Far, the inbox) it holds while that text
+stays where it was on screen: a scroll, a new reply or a fold that moves it forgets it. A
+click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
+pane acts on (a button, a list row, a document being edited) does what it always does.
+Shift+**drag** starts a new selection.
 
 **Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
 stays on the nearest character the pane has. In a terminal, hold it above the first
