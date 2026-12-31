@@ -17,7 +17,8 @@ pub(crate) struct Reaction {
 }
 
 /// The run so far. The answer is the LAST reply the task produced (a swarm's merge step speaks
-/// last), because stdout must hold exactly one thing a script can use.
+/// last), because stdout must hold exactly one thing a script can use; when no one reply is the
+/// answer (a fan, a swarm nobody merged) the broker says what is (`PluginEvent::Answer`).
 pub(crate) struct Run {
     /// `--yes`: answer approvals with allow instead of deny.
     pub allow: bool,
@@ -69,20 +70,27 @@ impl Run {
                     r.log.push(text); // routing / plan notes: progress, not the answer
                 } else if crew_plugin::metatag::has(&meta, crew_plugin::metatag::SUB) {
                     // One sub-agent's card, "not the answer to the user" (metatag::SUB).
-                    r.log.push(format!("[{sender}] {}", first_line(&text)));
+                    r.log.push(format!("[{sender}] {}", said(&text)));
                 } else {
                     // A provider that refused comes as a reply too (`[error] HTTP 400 …`), and
                     // so does what an agent had written when its model died or was stopped after
                     // a tool ran: on stdout with exit 0 a script took it for the answer.
-                    let cut = crew_plugin::cut_short(&text);
                     self.failed = crew_plugin::unanswered(&text);
-                    // The reason is a cut reply's LAST line, so stderr gets all of it.
-                    let said = if cut { &text } else { first_line(&text) };
-                    r.log.push(format!("[{sender}] {said}"));
+                    r.log.push(format!("[{sender}] {}", said(&text)));
                     if !self.failed {
                         self.answer = Some(text);
                     }
                 }
+            }
+            // In place of the last card, one worker's part. With a part missing there is no answer
+            // for stdout; what finished was only named by its first line, so stderr gets all of it.
+            // No task tag: the repair pass's own swarm, not ours.
+            PluginEvent::Answer { text, whole, meta } if meta.starts_with("task:") => {
+                self.failed = !whole;
+                if !whole && !text.is_empty() {
+                    r.log.push(format!("not the whole answer:\n{text}"));
+                }
+                self.answer = whole.then_some(text);
             }
             // How the task ended: the broker says it in smith's bare words, with no task tag — the
             // changed-files receipt, the check's verdict, a `✗` line, a hook's refusal. This broker
@@ -160,6 +168,14 @@ fn ended_badly(text: &str) -> bool {
             let r = r.trim_start_matches(|c: char| c.is_ascii_digit());
             r.starts_with(" failed \u{b7}") || r.starts_with(" stopped \u{b7}")
         })
+}
+
+/// A reply as stderr names it: its first line, or all of a cut one, whose reason is its LAST line.
+fn said(text: &str) -> &str {
+    match crew_plugin::cut_short(text) {
+        true => text,
+        false => first_line(text),
+    }
 }
 
 fn first_line(s: &str) -> &str {

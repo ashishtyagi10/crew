@@ -202,6 +202,13 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 42 (ai, left by round 34, widened): `crew exec` prints the whole answer when several agents gave it.** The last card a task
+shows is taken for its answer. A swarm with no merge step ends on one worker's part when the closing call is cut, refused or not made at all (keyless, `CREW_INTENT=0`): stdout held that
+part alone and the exit code was 0, also when another worker had failed. A fan marks every card as a sub-agent's, so it had no answer at all: exit 1 with everybody's reply in. crew's own thread
+already says what the answer is there, every closing part under its title. Now the broker says so on the wire (`PluginEvent::Answer`), only when no one card is the answer: whole → stdout, exit 0;
+a part missing → exit 1, stdout empty, what finished is on stderr. The receipt's head reads the same event. The pane draws nothing for it.
+Not done: failing a clean run whose merge failed, since every part is there. Measured: real binary on a stub, before → after. Rows on screen: none.
+
 **Round 41 (ui 7, left by round 28): a block is the same rectangle from any corner.** Option+drag selects columns. alacritty trims a cell off an end by its
 side, and for a block it orders the ends by column, not by reading order, which is how `sel_update` picked the sides. So two of the four directions, up-right and down-left, lost a column at each side,
 and a block two columns wide was nothing at all. Now a block's sides go by column, then line, in one function (`modelsel::span`) for the mouse and for copy mode's Ctrl+V, which had the

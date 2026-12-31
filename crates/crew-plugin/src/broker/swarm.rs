@@ -277,7 +277,7 @@ pub(crate) fn run_with_synth(
     let cancelled = cancel.load(std::sync::atomic::Ordering::Relaxed);
     let gap = lost.gap(&graph, &outcome.failed);
     let mut revise = None;
-    let mut reply = None;
+    let (mut reply, mut unmerged) = (None, None);
     if !cancelled && (gap.is_empty() || !outcome.done.is_empty()) {
         let results = rt.block_on(board.gather(&outcome.done));
         let (answer, spent) = swarmanswer::combine(task, &graph, &results, &gap, synth, emit)?;
@@ -290,6 +290,7 @@ pub(crate) fn run_with_synth(
             tally.spend(spent);
             revise = next;
         }
+        unmerged = swarmturn::unmerged(answer.as_deref(), &graph, &results, &gap);
         reply = swarmturn::reply(answer, &graph, &results, &gap);
     }
     let summary = swarmanswer::closing_line(&outcome, cancelled);
@@ -313,6 +314,10 @@ pub(crate) fn run_with_synth(
         return run_with_synth(
             &revised, planner, factory, budget, model, cancel, replan, synth, verify, emit,
         );
+    }
+    // The last card is one worker's part: what the whole answer is goes to whoever wants one.
+    if let Some(answer) = unmerged {
+        emit(answer)?;
     }
     emit(PluginEvent::Activity {
         agent: String::new(),

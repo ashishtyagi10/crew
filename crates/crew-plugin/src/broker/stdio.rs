@@ -454,7 +454,9 @@ fn send(
                 if let PluginEvent::Stats { tokens: t, .. } = &ev {
                     tokens.fetch_add(*t, Ordering::Relaxed);
                 }
-                if let PluginEvent::Message { meta, .. } = &mut ev {
+                if let PluginEvent::Message { meta, .. } | PluginEvent::Answer { meta, .. } =
+                    &mut ev
+                {
                     // Combine the task id with any existing `meta` (the hop latency,
                     // e.g. "0.0s", which the app also renders as the log-line
                     // latency) — an `if meta.is_empty()` guard would skip exactly

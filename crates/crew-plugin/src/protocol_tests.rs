@@ -453,3 +453,10 @@ fn steered_roundtrips_under_its_own_tag() {
         other => panic!("wrong variant: {other:?}"),
     }
 }
+
+#[test]
+fn answer_roundtrips_under_its_own_tag() {
+    let line = r#"{"type":"answer","text":"both","whole":true,"meta":"task:1"}"#;
+    let ev: PluginEvent = serde_json::from_str(line).unwrap();
+    assert_eq!(serde_json::to_string(&ev).unwrap(), line);
+}

@@ -21,6 +21,9 @@ fn fan_shape_fans_to_every_agent() {
     let _g = testenv::mock_with_specialists("ok\n@done", testenv::TRIO);
     let (evs, _) = dispatch_collect(Shape::Fan, "compare approaches");
     assert!(any_text(&evs, "fanning out to 3 agents"), "{evs:?}");
+    // Every card is a sub-agent's, so the answer to the user is said beside them.
+    let whole = |e: &&PluginEvent| matches!(e, PluginEvent::Answer { whole: true, .. });
+    assert_eq!(evs.iter().filter(whole).count(), 1, "{evs:?}");
 }
 
 #[test]

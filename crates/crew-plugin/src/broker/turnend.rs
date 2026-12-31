@@ -32,15 +32,17 @@ pub(crate) struct LastReply(Cell<bool>);
 
 impl LastReply {
     /// Take in one event. Smith's own notes are not replies, and neither is one sub-agent's card
-    /// in a larger turn (`metatag::SUB`), so a fan, which is nothing but those, never fails here.
+    /// in a larger turn (`metatag::SUB`): a fan is nothing but those, and a swarm nobody merged
+    /// ends on one worker's, so both say how they stand themselves (`wholeanswer`).
     pub(crate) fn hear(&self, ev: &PluginEvent) {
-        if let PluginEvent::Message {
-            sender, text, meta, ..
-        } = ev
-        {
-            if sender != "agent smith" && !crate::metatag::has(meta, crate::metatag::SUB) {
+        match ev {
+            PluginEvent::Message {
+                sender, text, meta, ..
+            } if sender != "agent smith" && !crate::metatag::has(meta, crate::metatag::SUB) => {
                 self.0.set(unanswered(text));
             }
+            PluginEvent::Answer { whole, .. } => self.0.set(!whole),
+            _ => {}
         }
     }
 

@@ -75,3 +75,20 @@ fn the_tasks_own_ending_comes_first() {
     let cut = heard(&[("smith \u{2192} user", CUT, "task:1")]);
     assert_eq!(cut.heads(Some("stopped")), Some("stopped"));
 }
+
+/// A fan is all sub cards and a swarm nobody merged ends on one worker's: the broker says how
+/// each stands, over whatever the last card was.
+#[test]
+fn the_brokers_own_word_on_the_answer_decides() {
+    let answer = |whole| PluginEvent::Answer {
+        text: "2 calls".into(),
+        whole,
+        meta: String::new(),
+    };
+    let part = heard(&[("docs-reader", "2 calls", "task:1")]);
+    part.hear(&answer(false));
+    assert_eq!(part.heads(None), Some("failed"));
+    let lost = heard(&[("docs-reader", CUT, "task:1")]);
+    lost.hear(&answer(true));
+    assert_eq!(lost.heads(None), None);
+}

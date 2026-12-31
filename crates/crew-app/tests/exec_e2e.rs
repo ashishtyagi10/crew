@@ -9,7 +9,7 @@ mod execstub;
 #[path = "../../crew-plugin/tests/common/oauthstub.rs"]
 mod oauthstub;
 #[cfg(unix)]
-use execstub::{edits, exec, write_call, writes};
+use execstub::{edits, exec, exec_as, write_call, writes};
 
 fn crew(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_crew"))
@@ -139,4 +139,33 @@ fn a_timed_out_run_says_what_it_left_changed() {
     );
     assert!(!err.contains("check:"), "a stop starts nothing: {err}");
     assert!(err.trim_end().ends_with("timed out (--timeout)"), "{err}");
+}
+
+/// Two workers, and a closing call cut before a word: stdout held the last worker's part alone.
+/// And a fan, whose every card is a sub-agent's: it had no answer at all, exit 1.
+#[cfg(unix)]
+#[test]
+fn an_answer_no_one_card_holds_is_printed_whole() {
+    let (code, out, err) = exec_as("swarm", "parts", "true", &["compare"], |body| {
+        let part = |p: &str| body.contains(p);
+        match (part("PART-A"), part("PART-B")) {
+            _ if part("You lead a crew of workers") => serde_json::json!({
+                "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}]
+            })
+            .to_string(),
+            (true, false) => oauthstub::chat_reply("3 calls\nin the api"),
+            (false, true) => oauthstub::chat_reply("2 calls\nin the docs"),
+            _ => oauthstub::chat_reply(
+                r#"[{"id":0,"title":"Read the API","prompt":"PART-A","deps":[],"specialty":"api"},
+                    {"id":1,"title":"Read the docs","prompt":"PART-B","deps":[],"specialty":"docs"}]"#,
+            ),
+        }
+    });
+    let both = "## Read the API\n3 calls\nin the api\n\n## Read the docs\n2 calls\nin the docs";
+    assert_eq!((code, out.trim()), (Some(0), both), "{err}");
+    assert!(err.contains("could not combine"), "{err}");
+    let (code, out, err) = exec_as("fan", "fan", "true", &["everyone, name it"], |_| {
+        oauthstub::chat_reply("call it crew")
+    });
+    assert_eq!((code, out.trim()), (Some(0), "call it crew"), "{err}");
 }
