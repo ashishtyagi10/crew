@@ -32,6 +32,7 @@ mod event;
 pub(crate) mod keys;
 pub(crate) mod legend;
 pub(crate) mod linkedit;
+pub(crate) mod mouse;
 pub(crate) mod reread;
 
 /// The margin, in cells, between the window's edge and the document's frame —
@@ -56,6 +57,8 @@ pub(crate) struct DocWindow {
     /// Last pointer position, in this window's physical pixels — winit
     /// reports the position and the button press as separate events.
     pub pointer: (f32, f32),
+    /// The button's side of it: the click run, and a drag under way.
+    pub mouse: mouse::Mouse,
     /// The URL field, while it is open (Cmd+K).
     pub link: Option<linkedit::UrlEdit>,
     /// One line the window has to say for itself, shown on the frame until the next key. A
@@ -96,6 +99,7 @@ impl DocWindow {
             mods: Default::default(),
             warned: false,
             pointer: (0.0, 0.0),
+            mouse: Default::default(),
             link: None,
             hint: None,
             grid: GridSize { cols: 80, rows: 40 },
@@ -108,19 +112,26 @@ impl DocWindow {
     /// it is on the frame rather than in the text.
     pub(crate) fn cell_at(&self, (x, y): (f32, f32)) -> Option<(usize, u16)> {
         let (cw, ch) = self.renderer.cell_size();
-        let scale = self.window.scale_factor() as f32;
-        // The document starts one cell inside the frame, which itself starts
-        // `MARGIN` from the window's edge (see `draw`).
-        let (x0, y0) = (
-            MARGIN * scale + cw * f32::from(1 + PAD),
-            MARGIN * scale + ch,
-        );
+        let (x0, y0) = self.text_origin();
         if x < x0 || y < y0 || cw <= 0.0 || ch <= 0.0 {
             return None;
         }
         let col = ((x - x0) / cw) as u16;
         let row = ((y - y0) / ch) as usize;
         (col < self.grid.cols && row < usize::from(self.grid.rows)).then_some((row, col))
+    }
+
+    /// Where the text's first cell is drawn, in pixels: one cell inside the
+    /// frame, which itself starts `MARGIN` from the window's edge (`draw`).
+    fn text_origin(&self) -> (f32, f32) {
+        let (cw, ch) = self.renderer.cell_size();
+        let edge = MARGIN * self.window.scale_factor() as f32;
+        (edge + cw * f32::from(1 + PAD), edge + ch)
+    }
+
+    /// [`Self::cell_at`] for a drag: the nearest cell, wherever it is.
+    pub(crate) fn cell_near(&self, at: (f32, f32)) -> (usize, u16) {
+        mouse::near(at, self.text_origin(), self.renderer.cell_size(), self.grid)
     }
 
     pub(crate) fn id(&self) -> WindowId {

@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 39:** the same.
+**2026-12-30, rounds 28 to 40:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -135,8 +135,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    returns; a press on the bottom rule pulled further down selects in a scrolled-back pane; the real
    wheel + glide path under a held drag has no test. S each.
 7. ~~Shift+click extends the selection~~ terminals round 28, every pane made of screen cells round 32.
-   Left (round 32): a document being edited places its caret and drops the selection on a Shift+click (`viewedit.rs`,
-   `docwin/event.rs`: keep the anchor, move the caret); a finished selection stays lit on its CELLS when a reply, a fold or
+   ~~A document being edited drops the selection on a Shift+click~~ DONE round 40, with drag, double and triple click (it had none).
+   Left (round 40): a drag past the edge of a document WINDOW does not scroll it (a pane's does; `docwin/mouse.rs` has no tick; the wheel works), S.
+   A Shift+click after a double click goes by cells, not words, S. The selection is lit in a hidden marker's place only once the button is up, by design.
+   Left (round 32): a finished selection stays lit on its CELLS when a reply, a fold or
    a keyboard scroll moves the text (older; `gridmark::Witness` can tell, and what is lit is still what is copied);
    identical rows one after another can fool the witness; Ctrl+C clears the selection and leaves the mark, so the next
    Shift+click still runs from the old click; a plain press builds the pane's cells once more (a chat's build ticks its readouts). S each.
@@ -191,6 +193,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 40 (ui 7, left by round 32, widened): the mouse selects in a document being edited.** Found while reading for the Shift+click row: a viewer pane
+being edited and a document window take the press for the caret and arm nothing, so a drag, a double click and a triple click select nothing at all; only Shift+arrows do.
+Now a drag selects, a double click takes the word, a triple the line, held they grow by words and lines, and Shift+click carries the selection. One set of rules in the pane
+(`viewpane/mousesel.rs`) for both hosts; the grid pane rides the drag it already has, so the text scrolls under a pointer past its edge. The markers of the caret's block are shown on
+RELEASE: shown on the press they moved the text under a held pointer. The view waits too: a press on the last row scrolled it. A caret can now stand after a table cell's last
+letter and before a soft break, so a drag ends there and not past the pipe. Nothing is copied: in an editor a selection is often about to be pasted over (Shift+arrows copy nothing there either).
+Out: scrolling past the edge in a document window. Measured: clicks through the real press, move and release calls, before → after. Rows on screen: none.
+
 **Round 39 (smith 7, left by round 35): a check that still fails after the repair pass gives `crew exec` its own exit code, 4.** A script read exit 0
 over a red project. The last verdict of the task decides, so a repair that worked is a 0. The question the row left open, a check that was red before the task:
 history must not answer it. The graph's last verdict would excuse a failure the run before made, so a plain retry would go green, and a CI runner has no graph;
@@ -228,6 +238,13 @@ stub, at once and after an edit, before → after. Rows on screen: the error car
 
 (Rounds since v0.30.51. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- The mouse selects in a document you are editing. In a viewer pane being edited and in a document window a click placed the caret and that was all: a
+  drag, a double click and a Shift+click selected nothing, and only Shift+arrows did. Now a drag selects, a double click takes the word, a triple the line
+  (held, they grow by words and lines), and Shift+click carries the selection to the pointer. Type or paste over it, cut it, make it bold. Selecting here
+  copies nothing, so what you were about to paste is still on the clipboard; Cmd+C copies. The `**` and `#` of the block you press in wait until you let go, as in Obsidian, so
+  the text holds still under your hand, and a drag over a **bold** word takes the word without its markers. Past a pane's edge the document scrolls. Costs nothing
+  while the button is up.
 
 - `crew exec` tells a script when the project is left broken. crew runs the project's own check after a task that changed files, and takes one
   pass at a failure, but a check that still failed exited 0. Now it exits 4: the task finished, its answer is on stdout, and the check

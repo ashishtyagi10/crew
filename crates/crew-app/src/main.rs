@@ -968,6 +968,7 @@ mod usageledger;
 mod usagepane;
 mod verbs;
 mod viewedit;
+mod viewmouse;
 mod viewpane;
 mod viewrecent;
 #[cfg(test)]

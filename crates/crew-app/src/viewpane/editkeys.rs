@@ -54,7 +54,9 @@ impl ViewPane {
                 .map(|r| r - self.scroll)
         };
         if let Some(r) = to {
-            self.click_caret(r, 0, cols, rows);
+            self.click_caret(r, 0, cols);
+            // The top row may be under the heading drawn over it.
+            self.scroll_to_caret(rows);
         }
     }
 
@@ -77,10 +79,12 @@ impl ViewPane {
         self.caret = None;
         self.caret_at = None;
         self.anchor = None;
+        self.mouse_held = false;
     }
 
     /// Apply one editing key.
     pub(crate) fn apply_edit(&mut self, e: Edit, cols: u16, rows: u16) -> EditDone {
+        self.mouse_settle(cols, rows);
         if e.changes_text() {
             self.warned = false;
         }

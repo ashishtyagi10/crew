@@ -35,7 +35,7 @@ pub(crate) struct Click {
 /// Whether two presses are on one spot. A hand slips a cell between the clicks
 /// of a double click; a Shift+click a cell along (`exact`) is a new end for
 /// the selection, not a second click.
-fn same_spot(a: Option<(u16, u16)>, b: Option<(u16, u16)>, exact: bool) -> bool {
+pub(crate) fn same_spot(a: Option<(u16, u16)>, b: Option<(u16, u16)>, exact: bool) -> bool {
     match (a, b) {
         (Some(a), Some(b)) if !exact => a.0.abs_diff(b.0) <= 1 && a.1.abs_diff(b.1) <= 1,
         _ => a == b,
@@ -56,6 +56,25 @@ fn next_run(last: Option<Click>, now: Click, exact: bool) -> u8 {
         }
         _ => 1,
     }
+}
+
+/// The run a press on `cell` of `pane` reaches now, and the press kept in
+/// `last` for the next one.
+pub(crate) fn run_on(
+    last: &mut Option<Click>,
+    pane: usize,
+    cell: Option<(u16, u16)>,
+    exact: bool,
+) -> u8 {
+    let mut click = Click {
+        at: Instant::now(),
+        pane,
+        cell,
+        run: 1,
+    };
+    click.run = next_run(*last, click, exact);
+    *last = Some(click);
+    click.run
 }
 
 impl CrewApp {
@@ -83,15 +102,7 @@ impl CrewApp {
         // `selection_press` arms a drag exactly when the press found a content
         // cell, so this is also the answer to "was that the border?".
         let cell = self.drag.map(|d| d.anchor);
-        let mut click = Click {
-            at: Instant::now(),
-            pane: i,
-            cell,
-            run: 1,
-        };
-        click.run = next_run(self.last_click, click, self.mods.state().shift_key());
-        let run = click.run;
-        self.last_click = Some(click);
+        let run = run_on(&mut self.last_click, i, cell, self.mods.state().shift_key());
         let Some(cell) = cell else {
             if run == 2 {
                 self.toggle_zoom();

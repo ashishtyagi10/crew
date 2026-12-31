@@ -23,6 +23,11 @@ impl ViewPane {
         if self.raw {
             return None;
         }
+        // Text that moves under a held button is text the hand misses: what is shown stays
+        // shown until it comes up (see [`super::mousesel`]).
+        if self.mouse_held {
+            return self.cache.borrow().as_ref().and_then(|c| c.reveal);
+        }
         if let Some(c) = self.cache.borrow().as_ref() {
             // Asked for this very byte already — the answer may be "no block", which has no
             // range to test the fast path below against, and must not re-parse every frame.

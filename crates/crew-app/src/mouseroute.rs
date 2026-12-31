@@ -64,7 +64,7 @@ impl CrewApp {
         }
         let code = code | mod_bits(mods.alt_key(), mods.control_key());
         self.focus_at_cursor();
-        self.drag = None;
+        self.drop_drag();
         let bytes = report_for(&m, code, (col, row), self.pane_px(i), true);
         crate::scroll::forward_to_program(&mut self.panes[i], &bytes);
         self.mouse.held = Some(Held {

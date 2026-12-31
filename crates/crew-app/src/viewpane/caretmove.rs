@@ -31,8 +31,10 @@ impl ViewPane {
         None
     }
 
-    /// Put the caret where a click landed, in rendered rows and columns.
-    pub(crate) fn click_caret(&mut self, row: usize, col: u16, cols: u16, rows: u16) {
+    /// Put the caret where a click landed, in rendered rows and columns. The
+    /// view stays: a click is on a row in view, and one that scrolled put
+    /// another line under a pointer about to drag.
+    pub(crate) fn click_caret(&mut self, row: usize, col: u16, cols: u16) {
         if self.caret.is_none() {
             return;
         }
@@ -46,7 +48,6 @@ impl ViewPane {
             // Moving the caret by hand ends the run of typing: what is typed
             // next is a separate thing you did.
             self.history.breaks();
-            self.scroll_to_caret(rows);
         }
     }
 
@@ -83,20 +84,29 @@ impl ViewPane {
     /// by its byte in the layout the move produced, and the view scrolled by however far its row
     /// moved — the line being edited stays where the eye already is.
     fn set_caret(&mut self, to: Option<super::caret::Caret>, cols: u16) {
-        let at = to.and_then(|c| {
+        // Where this layout has the byte, not where the step went: the end of a wrapped row and the
+        // start of the next are one byte, and that is no shift.
+        let (at, was) = {
             let cache = self.lines_for(cols);
-            super::caret::offset_at(&cache.lines, c)
-        });
+            let at = to.and_then(|c| super::caret::offset_at(&cache.lines, c));
+            let was = at.and_then(|at| super::caretfind::find(&cache.lines, at));
+            (at, was.map(|c| c.row))
+        };
         self.caret = to;
         self.caret_at = at;
-        let (Some(c), Some(at)) = (to, at) else {
-            return;
-        };
+        if let (Some(at), Some(was)) = (at, was) {
+            self.reseat(at, was, cols);
+        }
+    }
+
+    /// Find the caret by its byte `at` in the layout there is now, and scroll by however far that
+    /// is from row `was`, which held the byte in the layout before.
+    pub(super) fn reseat(&mut self, at: u32, was: usize, cols: u16) {
         let found = {
             let cache = self.lines_for(cols);
             super::caretfind::find(&cache.lines, at)
         };
-        let Some(f) = found.filter(|f| (f.row, f.col) != (c.row, c.col)) else {
+        let (Some(c), Some(f)) = (self.caret, found) else {
             return;
         };
         // A sideways step aims where it landed; a vertical one keeps aiming where it started.
@@ -105,7 +115,7 @@ impl ViewPane {
             false => c.want,
         };
         self.caret = Some(super::caret::Caret { want, ..f });
-        let shift = f.row as isize - c.row as isize;
+        let shift = f.row as isize - was as isize;
         self.scroll = (self.scroll as isize + shift).max(0) as usize;
     }
 
@@ -134,7 +144,7 @@ impl ViewPane {
 
     /// Scroll the least that puts the caret back in view. A caret you cannot
     /// see is a caret you cannot type at.
-    fn scroll_to_caret(&mut self, rows: u16) {
+    pub(super) fn scroll_to_caret(&mut self, rows: u16) {
         let Some(c) = self.caret else { return };
         let rows = usize::from(rows).max(1);
         // One row of slack at each edge, so the line being typed on is never
@@ -145,6 +155,17 @@ impl ViewPane {
         } else if c.row + margin >= self.scroll + rows {
             self.scroll = c.row + margin + 1 - rows;
         }
+    }
+
+    /// `(rows below the view, rows that do not fit in it)`: how far back from its end the
+    /// document is scrolled, and how far it can be.
+    pub(crate) fn scrollback(&self, cols: u16, rows: u16) -> (usize, usize) {
+        let max = self
+            .lines_for(cols)
+            .lines
+            .len()
+            .saturating_sub(usize::from(rows));
+        (max.saturating_sub(self.scroll), max)
     }
 
     /// Cap the stored offset to the last full page — not merely the drawn

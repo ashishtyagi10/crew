@@ -54,6 +54,7 @@ impl CrewApp {
         if matches!(key, Key::Named(NamedKey::Escape)) {
             v.stop_editing();
             let dirty = v.dirty;
+            self.drop_drag();
             self.set_status(match dirty {
                 true => crate::chordglyph::shown_ctrl("reading — unsaved edits, Cmd+S to save"),
                 false => "reading — i to edit",
@@ -94,28 +95,6 @@ impl CrewApp {
         true
     }
 
-    /// A plain click in a viewer pane being edited puts the caret there.
-    pub(crate) fn view_edit_click(&mut self) -> bool {
-        let Some(i) = self.pane_at_cursor() else {
-            return false;
-        };
-        let Some((row, col)) = self.cursor_rowcol(i) else {
-            return false;
-        };
-        let pane = &mut self.panes[i];
-        let (cols, rows) = (pane.grid.cols, pane.grid.rows);
-        let PaneContent::View(v) = &mut pane.content else {
-            return false;
-        };
-        if v.caret.is_none() || row < 0 || col < 0 {
-            return false;
-        }
-        v.click_caret(row as usize, col as u16, cols, rows);
-        self.focused = i;
-        self.input.focused = false;
-        true
-    }
-
     /// Cmd+S in a pane: write the file, and say so.
     pub(crate) fn save_view(&mut self, i: usize) {
         let Some(PaneContent::View(v)) = self.panes.get_mut(i).map(|p| &mut p.content) else {
@@ -132,6 +111,7 @@ impl CrewApp {
 
     /// Re-read a pane's file, dropping its edits — the caller has already asked.
     pub(crate) fn reread_view(&mut self, i: usize) {
+        self.drop_drag();
         if let Some(PaneContent::View(v)) = self.panes.get_mut(i).map(|p| &mut p.content) {
             v.warned = false;
             v.stop_editing();

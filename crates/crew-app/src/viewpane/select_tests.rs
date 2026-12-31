@@ -221,7 +221,7 @@ fn a_click_clears_the_selection() {
     let mut p = doc("hello world\n");
     select(&mut p, 5);
     assert!(range(&p).is_some());
-    p.click_caret(0, 2, 60, 20);
+    p.click_caret(0, 2, 60);
     assert_eq!(range(&p), None);
 }
 

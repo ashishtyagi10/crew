@@ -121,7 +121,6 @@ src/update.rs 295
 src/usageledger.rs 260
 src/usagepane.rs 289
 src/usagepane_tests.rs 293
-src/viewpane/caret.rs 219
 src/viewpane/edit.rs 236
 src/viewpane/edit_tests.rs 364
 src/viewpane/keys.rs 217

@@ -744,8 +744,9 @@ where it began; a click the program took for itself is not one crew extends from
 In any other pane (an agent's transcript, Far, the inbox) it holds while that text
 stays where it was on screen: a scroll, a new reply or a fold that moves it forgets it. A
 click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
-pane acts on (a button, a list row, a document being edited) does what it always does.
-Shift+**drag** starts a new selection.
+pane acts on (a button, a list row) does what it always does.
+Shift+**drag** starts a new selection. A document being edited has a selection of its
+own, below.
 
 **Dragging past the edge.** A drag that leaves its pane keeps selecting: the end
 stays on the nearest character the pane has. In a terminal, hold it above the first
@@ -1799,6 +1800,14 @@ longer aim at.
   rather than dropping them. While a pane is being edited its keys are the
   editor's — a letter is a letter, Cmd+Z undoes, Cmd+S saves — and Cmd+arrows
   still walk the grid.
+- **The mouse selects in a document you are editing**, in a pane or in a window:
+  drag, double-click for the word, triple-click for the line (hold and drag to
+  grow it by words or lines), **Shift+click** or Shift+drag to carry the selection
+  to the pointer. It is the selection Shift+arrows make: type or paste over it,
+  Cmd+B it, cut it. Selecting there does **not** copy, so what you were about to
+  paste over it is still on the clipboard; **Cmd+C** copies. The markers of the
+  block you press in show when the button comes up, so the text holds still
+  under your hand. Dragged past a pane's edge, the document scrolls.
 - **A markdown document in a window is an EDITOR.** It opens rendered, with a
   cursor already in it — that is the difference between reading a file and
   writing one, and it is what "preview mode" means here: the state you arrive
