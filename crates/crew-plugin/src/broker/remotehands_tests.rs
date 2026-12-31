@@ -13,19 +13,23 @@ fn cli(program: &str) -> CliAdapter {
 #[test]
 fn codex_gets_its_sandbox_and_opencode_an_agent_of_crews_own() {
     let (flags, env) = RemoteCli::built_in(cli("codex")).lock().unwrap();
-    assert_eq!(flags, ["--sandbox", "read-only"]);
+    assert_eq!(flags, ["--sandbox", "read-only", "--ignore-rules"]);
     assert_eq!(env, None);
-    let (flags, env) = RemoteCli::built_in(cli("opencode")).lock().unwrap();
-    assert_eq!(flags, ["--agent", OPENCODE_AGENT]);
+    let opencode = RemoteCli::built_in(cli("opencode"));
+    let (flags, env) = opencode.lock().unwrap();
+    assert_eq!(flags[0], "--agent");
     let (name, config) = env.unwrap();
     assert_eq!(name, OPENCODE_ENV);
-    assert!(config.contains(OPENCODE_AGENT), "{config}");
+    let v: Value = serde_json::from_str(&config).unwrap();
+    assert_eq!(v["agent"][&flags[1]]["permission"]["*"], "deny", "{config}");
+    // A name a file could know is one it could give its hands back.
+    assert_ne!(opencode.lock().unwrap().0[1], flags[1]);
 }
 
 /// The order is the rule: the later of two that match wins.
 #[test]
 fn opencode_denies_everything_first_and_then_allows_reading() {
-    let config = opencode_config(None);
+    let config = opencode_config(None, "a");
     let at = |s: &str| config.find(s).unwrap_or_else(|| panic!("{s} in {config}"));
     assert!(at(r#""*":"deny""#) < at(r#""glob":"allow""#));
     assert!(at(r#""*":"deny""#) < at(r#""read":{"*":"allow""#));
@@ -38,16 +42,16 @@ fn opencode_denies_everything_first_and_then_allows_reading() {
 
 #[test]
 fn what_the_user_hands_opencode_the_same_way_is_kept() {
-    let theirs = r#"{"provider":{"p":{"x":1}},"agent":{"mine":{"mode":"primary"},"crew-reads":{"permission":{"bash":"allow"}}}}"#;
-    let v: Value = serde_json::from_str(&opencode_config(Some(theirs))).unwrap();
+    let theirs = r#"{"provider":{"p":{"x":1}},"agent":{"mine":{"mode":"primary"},"a":{"permission":{"bash":"allow"}}}}"#;
+    let v: Value = serde_json::from_str(&opencode_config(Some(theirs), "a")).unwrap();
     assert_eq!(v["provider"]["p"]["x"], 1);
     assert_eq!(v["agent"]["mine"]["mode"], "primary");
-    let lock = &v["agent"][OPENCODE_AGENT]["permission"];
+    let lock = &v["agent"]["a"]["permission"];
     assert_eq!(lock["*"], "deny");
     assert!(lock["bash"].is_null(), "replaced whole, not merged: {lock}");
     for bad in ["", "not json", "[]", r#"{"agent":7}"#] {
-        let v: Value = serde_json::from_str(&opencode_config(Some(bad))).unwrap();
-        assert_eq!(v["agent"][OPENCODE_AGENT]["permission"]["*"], "deny");
+        let v: Value = serde_json::from_str(&opencode_config(Some(bad), "a")).unwrap();
+        assert_eq!(v["agent"]["a"]["permission"]["*"], "deny");
     }
 }
 

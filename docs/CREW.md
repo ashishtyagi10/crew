@@ -5031,8 +5031,8 @@ tools by its own rules, and at crew's window it still does. For a phone or a
 schedule it is started with the tools that read and no others: Claude Code with
 Read, Grep and Glob and no MCP server, opencode with its read, grep, glob and list
 tools, codex in its read-only sandbox (it can still run a command there, one that
-writes nothing and has no network; an MCP server you told codex to approve by
-itself still answers). To change a file it uses crew's own tools, so the rules below
+writes nothing and has no network, and an MCP server you told codex to approve by
+itself may still answer). To change a file it uses crew's own tools, so the rules below
 hold for it too, and the answer says what it could not do. An agent of your own from
 `~/.config/crew/agents` or `.crew/agents` is not started for them at all, since crew
 cannot say what its command does.
@@ -5040,9 +5040,9 @@ cannot say what its command does.
 What crew's agents may still do from a phone or a schedule is write files, since a
 write can be undone. Not the files something runs or obeys by itself, because
 writing one is running a command a step later: `.crew/`, `.git/`, `.husky/`,
-`.githooks/`, `.claude/`, `.codex/`, `.agents/`, `.opencode/`, `opencode.json`,
-`.mcp.json`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` in any folder; a file called `HEAD` and anything in a
-bare repository; crew's own config folder; the hidden files and folders at the top
+`.githooks/`, `.claude/`, `.codex/`, `.agents/`, `.opencode/`, `opencode.json`
+(and `.jsonc`), `.mcp.json`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` in any
+folder; a file called `HEAD` and anything in a bare repository; crew's own config folder; the hidden files and folders at the top
 of your home folder (`~/.zshrc`, `~/.gitconfig`, `~/.ssh`), and the startup folders
 there (`~/Library/LaunchAgents`, `AppData\Roaming`, PowerShell's profile). A link is
 judged by its name and by where it leads, so the `~/dotfiles/zshrc` behind

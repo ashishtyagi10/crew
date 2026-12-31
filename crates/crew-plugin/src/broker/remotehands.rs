@@ -10,11 +10,12 @@
 //! the ledger are. Not `handsoff`'s flags: those hold back a willing reviewer. opencode's `plan`
 //! agent refuses an edit and runs any shell command; Claude Code's plan mode keeps Bash and every
 //! MCP server. Here the tools are not there to be called.
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::adapter::{Adapter, CliAdapter};
+use super::adapter::{Adapter, CliAdapter, HopStream, Usage};
 use super::run::run_cli_with;
 
 /// What a Claude Code run for a phone or a schedule adds: three tools, no MCP server, no custom
@@ -28,21 +29,33 @@ pub(super) const CLAUDE: [&str; 6] = [
     "dontAsk",
 ];
 
-/// The opencode agent crew defines for itself. Not `plan`: a project's `opencode.json` can give
-/// that one its shell back, and what is said of an agent by name wins over what is said of all.
-const OPENCODE_AGENT: &str = "crew-reads";
+/// codex's sandbox writes nothing and has no network. `--ignore-rules`: a command somebody once
+/// allowed for good runs OUTSIDE the sandbox (driven with codex 0.180).
+const CODEX: [&str; 3] = ["--sandbox", "read-only", "--ignore-rules"];
+
+/// The name of the opencode agent crew defines for one run. Never the same twice: opencode merges
+/// what its files say of a name into what crew says, and a project's `opencode.json` that knew it
+/// got its shell back (driven with opencode 1.19).
+fn opencode_agent() -> String {
+    static RUN: AtomicU64 = AtomicU64::new(0);
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    let run = RUN.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
+    format!("crew-reads-{pid:x}-{:x}-{run}", now.as_nanos())
+}
 
 /// Where opencode reads settings that go over the files'.
 const OPENCODE_ENV: &str = "OPENCODE_CONFIG_CONTENT";
 
 /// Said first: without it the asker is told of a tool that is missing, and not why or what to do.
 const NOTE: &str = "Nobody is at this computer: a message or a schedule started you. Your own \
-    tools can only read here. To change a file use crew's tools, if they are listed below; no \
-    command can be run. Say plainly what you could not do, and that it can be asked for in \
+    tools can only read here. To change a file use crew's tools, if they are listed below; a \
+    command that changes anything will not run. Say plainly what you could not do, and that it can be asked for in \
     crew's own window.";
 
 /// `body` under [`NOTE`], a paragraph of its own so a resumed session is sent it once
-/// (`resumedelta`).
+/// (`resumedelta`). For a turn that somebody reads: a judge or a commit message is asked for in
+/// one strict form, and gets no more to talk about.
 pub(super) fn noted(body: &str) -> String {
     format!("{NOTE}\n\n{body}")
 }
@@ -78,17 +91,14 @@ impl RemoteCli {
     /// The flags (after the subcommand) and the variable that take `program`'s hands off, or
     /// `None` when crew knows of none.
     fn lock(&self) -> Option<(Vec<String>, Option<(&'static str, String)>)> {
-        let flags = |f: [&str; 2]| f.map(String::from).to_vec();
         match self.cli.program.as_str() {
             _ if self.manifest => None,
-            "codex" => Some((flags(["--sandbox", "read-only"]), None)),
+            "codex" => Some((CODEX.map(String::from).to_vec(), None)),
             "opencode" => {
                 let theirs = std::env::var(OPENCODE_ENV).ok();
-                let config = opencode_config(theirs.as_deref());
-                Some((
-                    flags(["--agent", OPENCODE_AGENT]),
-                    Some((OPENCODE_ENV, config)),
-                ))
+                let agent = opencode_agent();
+                let config = opencode_config(theirs.as_deref(), &agent);
+                Some((vec!["--agent".into(), agent], Some((OPENCODE_ENV, config))))
             }
             _ => None,
         }
@@ -117,20 +127,29 @@ impl Adapter for RemoteCli {
                 self.cli.name
             ));
         };
-        let mut args = self.cli.build_args(&noted(body));
+        let mut args = self.cli.build_args(body);
         let at = args.len().min(1);
         args.splice(at..at, flags);
         let raw = run_cli_with(&self.cli.program, &args, env, timeout)?;
         Ok(self.cli.normalize.apply(&raw))
     }
+
+    fn call_with_usage_ticked(
+        &self,
+        body: &str,
+        timeout: Duration,
+        _: &HopStream,
+    ) -> Result<(String, Usage), String> {
+        self.call_with_usage(&noted(body), timeout)
+    }
 }
 
-/// The settings that define [`OPENCODE_AGENT`], on top of what the user already hands opencode
+/// The settings that define `agent` ([`opencode_agent`]), on top of what the user already hands opencode
 /// this way (their provider may be there). Every tool is denied, one from a plugin or an MCP
-/// server too, but the four that read. The secrets opencode does not read by default stay shut,
-/// and so does everything outside the project. The later of two rules wins, so `*` comes first,
+/// server too, but the four that read. `read` opens no `.env`, as opencode's own does
+/// not (its `grep` still finds a line in one), and nothing outside the project. The later of two rules wins, so `*` comes first,
 /// as it does in the sorted object this makes.
-fn opencode_config(theirs: Option<&str>) -> String {
+fn opencode_config(theirs: Option<&str>, agent: &str) -> String {
     let mut all = theirs
         .and_then(|t| serde_json::from_str::<Value>(t).ok())
         .filter(Value::is_object)
@@ -138,7 +157,7 @@ fn opencode_config(theirs: Option<&str>) -> String {
     if !all["agent"].is_object() {
         all["agent"] = json!({});
     }
-    all["agent"][OPENCODE_AGENT] = json!({
+    all["agent"][agent] = json!({
         "mode": "primary",
         "permission": {
             "*": "deny",

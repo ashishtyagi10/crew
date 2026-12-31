@@ -89,6 +89,19 @@ impl Resume {
 }
 
 impl ClaudeAgent {
+    /// A turn of the relay: [`ClaudeAgent::run`], told so when its hands are off.
+    pub(super) fn turn(
+        &self,
+        body: &str,
+        t: Duration,
+        s: &HopStream,
+    ) -> Result<(String, Usage), String> {
+        match self.hands {
+            Hands::Remote => self.run(&super::remotehands::noted(body), t, s),
+            _ => self.run(body, t, s),
+        }
+    }
+
     /// One message's run: the pane's last session continued when there is
     /// one to continue, and run again fresh when Claude Code refuses it.
     pub(super) fn run(
@@ -97,8 +110,6 @@ impl ClaudeAgent {
         t: Duration,
         s: &HopStream,
     ) -> Result<(String, Usage), String> {
-        let noted = (self.hands == Hands::Remote).then(|| super::remotehands::noted(body));
-        let body = noted.as_deref().unwrap_or(body);
         let task = super::cancelscope::current();
         let fresh = || seen_with(Seen::new(), body);
         let got = match self.resume.take_for(&task) {

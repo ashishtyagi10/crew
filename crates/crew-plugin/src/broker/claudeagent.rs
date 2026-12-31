@@ -186,7 +186,7 @@ impl Adapter for ClaudeAgent {
         timeout: Duration,
         stream: &HopStream,
     ) -> Result<(String, Usage), String> {
-        self.run(body, timeout, stream)
+        self.turn(body, timeout, stream)
     }
 }
 
