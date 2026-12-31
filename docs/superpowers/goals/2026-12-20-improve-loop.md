@@ -167,8 +167,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    A command typed ahead, started before the poll saw the one before it end, starts at the cursor (`cmd` is still set). An unread
    count and the gist use `lines_seen` and stand still until a pane scrolls (read, not driven).
    `/dump` and the whole-scrollback copy still page the terminal cell by cell on the window's thread: 9.3 s for 10 000 lines in a DEBUG build; `output_text` reads rows in place.
-11. **A transcript you scrolled back in slides away while smith writes** (found round 44, read then driven; taken before row 10: it is on every long answer, row 10 needs a clipboard that refuses).
 10. Ctrl+C on a selection clears it even when the clipboard refused the copy; copy mode's `y` keeps it. S.
+11. ~~A transcript you scrolled back in slides away while smith writes~~ DONE round 44 (found then, by reading; `chathold.rs`). Left (review, read in the code; S each): a stream that ends
+   while you stand one or two lines over the bottom gives its two tail rows back, so the live bottom is drawn and `scroll` is still 1 or 2: the pill stays and the next
+   long reply is not followed until one more scroll down (Ctrl+O and a taller pane can do the same). Cards alike in name and stamp are told apart by where they stood, which the
+   500-card fold shifts. A new pane WIDTH rewraps the card being read, and the hold counts its lines, so the text moves as far as the wrapping above it changed. A finished
+   selection now stays on its text in a scrolled-back chat; at the live bottom it is still lit on its cells (row 7). Row 6 can use `Hold` as the content line it asks for. M.
 
 ### crew (terminal)
 1. ~~Pane server 3b-ii~~ DONE round 21. Next: step 4 (user's ask), the app shows a hosted pane; what 3b-ii left is listed in
@@ -214,7 +218,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 **Round 44 (ui 11): a transcript you scrolled back in stays where you are reading.** `ChatPane::scroll` counts lines up from the live bottom and nothing corrects it when the bottom
 moves: each new line pushes the text you are reading up a row, and a stream's two-row tail takes two more. Now a scrolled-back pane remembers the message and line at the top of its window
 (`chathold.rs`) and the window starts there, whatever grew, settled or was typed below; `scroll > 0` still means "scrolled back". Anchored on the message, not on the growth of the total: a settling
-reply takes its tool block from under it to above it, and parallel cards change places. User sees: the text stands still, the thumb and the `↓ N new` pill move. Measured: rows the top line moves
+reply takes its tool block from under it to above it, and parallel cards change places. User sees: the text stands still, the thumb and the `↓ N new` pill move. Measured: the line on the top row
 while a reply streams and settles, before → after. Rows on screen: none. At the live bottom nothing runs. Not in it: selecting by content line (row 6), which this makes possible.
 
 **Round 43 (smith 7, left by round 39): `crew exec` ends when what it was given starts no task.** `/help`, any other command, a `#note` and `!cmd` are answered on the
@@ -237,6 +241,7 @@ Not done: failing a clean run whose merge failed, since every part is there. Mea
 |---|---|---|---|---|
 | 42 | ai | d31c622f | `crew exec` prints the whole answer when several agents gave it (unreleased) | real binary on a stub, main → this build. Two workers, the closing call cut or refused: exit 0 with the last worker's part alone on stdout → exit 0 with both, each under its title, whole. One worker failed as well: exit 0 with the other's part → exit 1, stdout empty, what finished on stderr in full. A fan (one agent on the stub's roster): exit 1, "ended with no answer", with its reply in → exit 0 and the reply. Merged and gap-named answers: unchanged; the same calls in all six. The receipt of an edit in a run that lost a part now reads `failed` (unit test). 14 new tests, 19 mutants: 18 red (one only after a test was added), one equivalent. A Sonnet review found a revision that finishes nothing leaving the first pass's card on stdout, and stale comments and docs: fixed; the older ones queued. Not seen on a live provider; the app starts in its own HOME, and the pane has no arm for the event (read in the code). Gate 10119 passed / 0 failed, 0 warnings, three groups at once (174 s) |
 | 43 | smith | 857ae053 | `crew exec` ends when its prompt starts no task: commands, notes, `!cmd` (unreleased) | real binary, 16 prompts, main → this build. The 15 that start no task: all hung until `--timeout` (exit 1, stdout empty) → all end in about 2 s, 16 at once: `/help`, `/diff`, `/doctor`, `/model`, `/logout`, `/clear`, `/stop`, `#note` exit 0 with their words alone on stdout; `/goal …`, `/clear now`, a path as first word exit 1 with the reason on stderr. A markdown prompt (`# Task` and more lines): the whole of it in `.crew/memory.md`, no task → the task runs, nothing kept. `!echo hi`: `--yes` not asked → refused, exit 3; with `--yes` exit 0, and `!exit 3` exit 1. 12 new tests (5 end to end), 11 mutants red in two batches (one survived until a test was added). A Sonnet review found new tests sharing a process-wide inbox and the real home, and a manual line that promised too much: fixed; the older ones queued, the daemon's `!` first. Not driven: the pane, whose drain has no arm for the event (read), and a live provider. Gate 10131 passed / 0 failed, 0 warnings, three groups at once (174 s with the build); after it one line of test environment was added and `exec_e2e` re-run |
+| 44 | ui | MERGESHA | a transcript you scrolled back in stays where you are reading (unreleased) | in process, 60×24 chat, 12 lines back, a 20-paragraph reply streaming then settling. Line on the top row: `old 25` → `old 28` after one delta, `old 37` after ten, `new 6` after twenty (all that was being read is gone) → `old 25` throughout. Drawing a frame: 0.48 ms → 0.42 ms, debug build, the same within noise; at the live bottom nothing is looked up. The thumb, the click, the find wash and a find jump read the same function. 16 new tests, 19 mutants, all red (8 survived the first tests, and one of them led to a fault: a card landing over the blocks that stand after the last one moved them). A Sonnet review found two more: a find jump landed off the match while a reply was being typed, and `Esc` on the reply being read left the text sliding; both fixed. Not driven in the real window (no assistive access). Gate 10147 passed / 0 failed, 0 warnings, three groups at once (166 s with the build) |
 
 ## Pending release
 
@@ -253,6 +258,11 @@ house-voice draft for it.)
   reason on stderr when nothing was done (a command crew does not have, `/diff` outside a git repository). Two things that hang had hidden are closed. A markdown prompt that starts with
   `# Title` was kept whole as a note for every later task, and never run: now it is the task, in the pane too, and a note is one line. A prompt that starts with `!` is
   a shell command, and it ran without asking: now it takes `--yes`. Costs no model call; the pane looks as it did, and is sent such an answer's words twice.
+
+- A chat you scrolled back in stays where you are reading. The place was kept as a distance from the live end, so each line smith wrote pushed the text up a row, and a
+  reply starting out of view took two more: a twenty-paragraph answer carried off the whole page you were on. Now the line at the top of the window stays there while replies stream,
+  settle and change places below, as in every terminal. The scrollbar moves and `↓ N new` counts what landed; scroll to the bottom, or send, to follow again. A find jump stays
+  on its match too. Costs nothing at the live end, and no more per frame when scrolled back.
 
 ## Archive
 

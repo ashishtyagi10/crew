@@ -2,7 +2,6 @@
 //! folds, moves or goes away.
 use super::tests::{paras, reading, rows, say, top, COLS, ROWS};
 use crate::chat::tests::pane;
-use crate::chat::ChatPane;
 use crate::motion::{set_level, MotionLevel};
 
 /// The gap over a card, a block above its header, and the blocks after the
@@ -78,40 +77,6 @@ fn opening_a_block_leaves_the_top_row_alone() {
     assert_eq!(top(&p), held, "the block opened above the window");
 }
 
-/// The transcript's cap folds the oldest cards away in one batch.
-#[test]
-fn the_cap_leaves_a_kept_card_in_place_and_a_folded_one_at_its_heir() {
-    let _g = crate::app::motion_test_guard();
-    set_level(MotionLevel::Off);
-    let fill = |back: i32| {
-        let mut p = pane();
-        let more = |p: &mut ChatPane, from: usize, to: usize| {
-            for i in from..to {
-                say(p, "user", &format!("m{i}."), &format!("{}", 1000 + i));
-            }
-        };
-        more(&mut p, 0, ChatPane::TRANSCRIPT_CAP - 100);
-        p.scroll(back, COLS, ROWS);
-        let held = top(&p);
-        more(
-            &mut p,
-            ChatPane::TRANSCRIPT_CAP - 100,
-            ChatPane::TRANSCRIPT_CAP + 1,
-        );
-        assert!(p.folded > 40, "{}", p.folded);
-        (held, top(&p), p.folded)
-    };
-    let (held, now, _) = fill(30);
-    assert_eq!(now, held, "a card the fold kept");
-    let (held, now, folded) = fill(1_000_000);
-    assert!(held.iter().any(|(_, t)| t.contains("m0.")), "{held:?}");
-    let first = format!("m{folded}.");
-    assert!(
-        now.iter().any(|(_, t)| t.contains(&first)),
-        "{first} {now:?}"
-    );
-}
-
 /// Notes carry no stamp, so one is told from another by where it stood.
 #[test]
 fn cards_alike_in_name_and_stamp_are_told_apart() {
@@ -150,7 +115,7 @@ fn a_card_that_shrinks_keeps_the_reader() {
 
 #[test]
 fn a_find_jump_is_held_too() {
-    let _g = crate::app::motion_test_guard();
+    let _g = crate::app::theme_test_guard();
     set_level(MotionLevel::Off);
     let mut p = reading(12);
     p.find = Some(crate::chatfind::ChatFind {

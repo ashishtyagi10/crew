@@ -87,7 +87,7 @@ impl Laid<'_> {
             .filter(same)
             .min_by_key(|i| i.abs_diff(h.at))
         else {
-            return self.heir(h);
+            return Some(self.heir(h));
         };
         let span = &self.spans[i];
         Some(match h.line {
@@ -97,13 +97,18 @@ impl Laid<'_> {
         })
     }
 
-    /// The card is gone (the transcript's cap folded it away, or a watchdog
-    /// note was withdrawn): the first one from its time on takes its place.
-    fn heir(&self, h: &Hold) -> Option<usize> {
-        let was: u64 = h.ts.parse().ok()?;
-        let later = |m: &&Message| m.ts.parse::<u64>().is_ok_and(|t| t >= was);
-        let i = self.messages.iter().position(later)?;
-        self.spans.get(i).map(|s| s.start)
+    /// The card is gone: the transcript's cap folded it away, `Esc` dropped it
+    /// half said, or a note was withdrawn. The first card from its time on
+    /// (one with no stamp, from its place on) stands in for it, and with none
+    /// there yet that is the live bottom.
+    fn heir(&self, h: &Hold) -> usize {
+        let later = |was: u64| {
+            let from = |m: &&Message| m.ts.parse::<u64>().is_ok_and(|t| t >= was);
+            self.messages.iter().position(from)
+        };
+        let i = h.ts.parse().map_or(Some(h.at), later);
+        let span = i.and_then(|i| self.spans.get(i));
+        span.map_or(self.total, |s| s.start)
     }
 
     /// The hold that keeps line `start` at the top.
@@ -149,19 +154,23 @@ impl ChatPane {
     pub(crate) fn scroll_held(&mut self, delta: i32, cols: u16, budget: usize) {
         // The draw's own clock: a card still typing is shorter on screen
         // than its text, and the step is from where the reader sees it.
-        let now = crate::chattime::unix_now_ms();
+        self.hold_at(delta, cols, budget, crate::chattime::unix_now_ms());
+    }
+
+    /// Hold the window where [`ChatPane::scroll`] was just put by hand, by a
+    /// count of the whole text (clock 0).
+    pub(crate) fn hold_here(&mut self, cols: u16, budget: usize) {
+        self.hold = None;
+        self.hold_at(0, cols, budget, 0);
+    }
+
+    fn hold_at(&mut self, delta: i32, cols: u16, budget: usize, now: u64) {
         (self.scroll, self.hold) = self.laid(cols, now, |l| {
             let last = l.total.saturating_sub(budget);
             let next = l.back(budget, self.scroll) as i64 + i64::from(delta);
             let back = next.clamp(0, last as i64) as usize;
             (back, (back > 0).then(|| l.hold(last - back)).flatten())
         });
-    }
-
-    /// Hold the window where [`ChatPane::scroll`] was just put by hand.
-    pub(crate) fn hold_here(&mut self, cols: u16, budget: usize) {
-        self.hold = None;
-        self.scroll_held(0, cols, budget);
     }
 
     /// `sender`'s streaming card settled as the message stamped `ts`: a
@@ -184,3 +193,7 @@ mod tests;
 #[cfg(test)]
 #[path = "chatholdedge_tests.rs"]
 mod edge_tests;
+
+#[cfg(test)]
+#[path = "chatholdgone_tests.rs"]
+mod gone_tests;
