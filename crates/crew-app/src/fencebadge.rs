@@ -16,12 +16,7 @@ use crate::segment::{self, Caps};
 pub(crate) fn cells(label: &str) -> Vec<CardCell> {
     let bg = crate::chathue::lang_hue(lang_of(label));
     let field = crate::chatink::code_bg();
-    let mut cells = segment::to_card(&segment::badge_on(label, bg, Caps::on(field)));
-    // A name for the block, not a line of it: code is copied without it.
-    for cell in &mut cells {
-        cell.lay = crate::chatlay::Lay::Chrome;
-    }
-    cells
+    segment::to_card(&segment::badge_on(label, bg, Caps::on(field)))
 }
 
 /// The language word of a header label: the first word that is not an

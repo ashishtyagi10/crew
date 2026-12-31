@@ -77,6 +77,12 @@ pub(crate) fn fill(lines: &mut [CardLine], runs: &[(usize, usize)], width: usize
                 line.push(tinted(bg, fg));
             }
         }
+        // The language's row and the closing one are no lines of the code.
+        for i in [start, end - 1] {
+            if let Some(cell) = lines[i].last_mut() {
+                cell.lay = crate::chatlay::Lay::Row;
+            }
+        }
     }
 }
 

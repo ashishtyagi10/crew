@@ -3,7 +3,7 @@
 use super::{unwrapped, Lay};
 use crate::app::CrewApp;
 use crate::chatmsgs::tests::msg;
-use crate::gridmark::tests::{click, copied, drag, washed, with, PLAIN};
+use crate::gridmark::tests::{click, copied, drag, point, press, release, washed, with, PLAIN};
 use crate::pane::PaneContent;
 use crate::pointer::prog::app_tests::app_with;
 
@@ -12,7 +12,7 @@ narrow could hold on one row, so it goes on and on until it gets to its omega.";
 const CODE: &str = "    cargo test --workspace --no-fail-fast --package crew-app --package \
 crew-term -- --nocapture --test-threads 1  # done";
 
-fn guards() -> impl Sized {
+pub(super) fn guards() -> impl Sized {
     let g = (
         crate::app::theme_test_guard(),
         crate::linkhover::test_guard(),
@@ -22,7 +22,7 @@ fn guards() -> impl Sized {
 }
 
 /// A window with one chat, narrow enough to wrap, that was told `text`.
-fn told(text: &str) -> CrewApp {
+pub(super) fn told(text: &str) -> CrewApp {
     let mut chat = crate::chat::tests::pane();
     chat.push_capped(msg("coder", text));
     let beside = (0..2).map(|_| with(PaneContent::Chat(crate::chat::tests::pane())));
@@ -34,7 +34,7 @@ fn told(text: &str) -> CrewApp {
 }
 
 /// `text` dragged over from the start of `from` to the end of `to`.
-fn dragged(text: &str, from: &str, to: &str) -> String {
+pub(super) fn dragged(text: &str, from: &str, to: &str) -> String {
     let mut app = told(text);
     let end = to.chars().count() - 1;
     drag(&mut app, (from, 0), (to, end), PLAIN);
@@ -104,10 +104,64 @@ fn what_is_lit_is_what_is_copied() {
 fn a_triple_click_takes_the_whole_of_a_wrapped_line() {
     let _g = guards();
     let mut app = told(&format!("one\n{PROSE}\nend."));
-    for _ in 0..3 {
-        click(&mut app, "omega.", 1, PLAIN);
+    // From its last row, and from its first.
+    for word in ["omega.", "Alpha"] {
+        // Off the last run: a press here would be a fourth of it.
+        click(&mut app, "end.", 0, PLAIN);
+        for _ in 0..3 {
+            click(&mut app, word, 1, PLAIN);
+        }
+        assert_eq!(copied(), PROSE, "{word}");
     }
-    assert_eq!(copied(), PROSE);
+}
+
+#[test]
+fn a_line_drag_up_onto_a_blank_row_keeps_the_line_it_began_on() {
+    let _g = guards();
+    let mut app = told("zulu");
+    let PaneContent::Chat(c) = &mut app.panes[0].content else {
+        unreachable!()
+    };
+    c.push_capped(msg("planner", PROSE));
+    app.build_frame();
+    click(&mut app, "Alpha", 1, PLAIN);
+    click(&mut app, "Alpha", 1, PLAIN);
+    press(&mut app, PLAIN);
+    point(&mut app, "Alpha", 1);
+    let (.., ch) = app.content_px(0).unwrap();
+    // Over the card's header, on the gap between the two cards.
+    app.cursor.1 -= 2.0 * ch;
+    app.selection_drag();
+    release(&mut app);
+    let text = copied();
+    assert!(text.ends_with(PROSE), "{text:?}");
+    assert!(!text.contains("zulu"), "{text:?}");
+}
+
+#[test]
+fn wide_characters_and_cards_with_a_wrap_of_their_own_are_one_line_too() {
+    let _g = guards();
+    // No space to break at: cut by display width, twice over.
+    let wide = "\u{65e5}\u{672c}\u{8a9e}".repeat(20);
+    let text = format!("top\n{wide}\nend.");
+    assert_eq!(dragged(&text, "top", "end."), text);
+    let swarm = "swarm \u{b7} 1 task \u{b7} 1 done\n 1 \u{2713} coder  ".to_string() + PROSE;
+    let got = dragged(&swarm, "swarm", "omega.");
+    assert_eq!(got.lines().count(), 2, "{got}");
+    assert!(got.ends_with(PROSE), "{got}");
+    let review = crate::reviewshot_tests::REVIEW;
+    let rows = crate::chatbody::body_lines(review, 40, (1, 2, 3), false);
+    let on = rows.iter().filter(|r| super::goes_on(r).is_some()).count();
+    let told = rows.iter().map(|r| {
+        let cols = super::text_cols(r);
+        let text = r.iter().zip(cols).filter(|(_, c)| c.is_some());
+        let text: String = text.map(|(c, _)| c.c).collect();
+        (super::goes_on(r), text.trim_end().to_string())
+    });
+    let text = unwrapped(told);
+    assert!(on > 0);
+    let one = |l: &str| l.contains("swaps r and b, so every derived ink is wrong on a warm page");
+    assert!(text.lines().any(one), "{text}");
 }
 
 #[test]

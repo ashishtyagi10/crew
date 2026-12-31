@@ -43,8 +43,7 @@ pub(crate) fn span_cells(span: &MdSpan, kind: LineKind, fg: Color, muted: Color)
     let mut at = span.src;
     span.text
         .chars()
-        .enumerate()
-        .map(|(i, c)| {
+        .map(|c| {
             let src = at;
             at = at.map(|n| n + c.len_utf8() as u32);
             CardCell {
@@ -58,11 +57,7 @@ pub(crate) fn span_cells(span: &MdSpan, kind: LineKind, fg: Color, muted: Color)
                 src,
                 pic: None,
                 mark: ink.mark,
-                // Only a row's first character says that it goes on.
-                lay: match span.style.lay {
-                    Lay::On(_) if i > 0 => Lay::Text,
-                    lay => lay,
-                },
+                lay: span.style.lay,
             }
         })
         .collect()

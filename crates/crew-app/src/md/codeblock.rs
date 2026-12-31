@@ -29,7 +29,6 @@ fn cont_span() -> MdSpan {
         text: "\u{21aa} ".to_string(),
         style: MdStyle {
             token: Token::Comment,
-            lay: Lay::Chrome,
             ..MdStyle::default()
         },
         link: None,

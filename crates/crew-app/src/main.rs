@@ -541,6 +541,9 @@ mod barpopupshot_tests;
 #[path = "cardchartshot_tests.rs"]
 mod cardchartshot_tests;
 mod cardchrome;
+#[cfg(test)]
+#[path = "chatselshot_tests.rs"]
+mod chatselshot_tests;
 #[cfg(all(test, unix))]
 #[path = "copymodeshot_tests.rs"]
 mod copymodeshot_tests;
@@ -772,9 +775,6 @@ mod termfindshot_tests;
 mod testpane;
 // Only a Windows PowerShell pane starts oh-my-posh (a Mac zsh brings its own
 // prompt); the tests run everywhere.
-#[cfg(test)]
-#[path = "chatselshot_tests.rs"]
-mod chatselshot_tests;
 mod claudesessionfile;
 mod closeguard;
 mod focuspush;
