@@ -30,6 +30,8 @@ fn key(s: &RunSpec, p: &FontParams, room: f32) -> u64 {
     )
         .hash(&mut h);
     (&p.family, p.smooth).hash(&mut h);
+    // Its columns say which font an emoji is shaped in.
+    (s.emoji, s.cols).hash(&mut h);
     h.finish()
 }
 

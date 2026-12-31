@@ -140,3 +140,24 @@ fn an_emoji_is_drawn_at_its_first_cell_in_the_emoji_font() {
     let image = drawn.and_then(|(_, i)| i.as_ref()).expect("rasterised");
     assert_eq!(image.content, glyphon::SwashContent::Color);
 }
+
+/// One text in one column and in two is two shapes: whichever pane draws
+/// first must not answer for the other.
+#[test]
+fn a_run_is_shaped_for_the_columns_it_has() {
+    let (p, mut fs) = (params(), crate::embedfont::font_system());
+    let mut font = |wide| {
+        let mut row = cells("⚠\u{fe0f}", 0);
+        row[0].marks = row[0].marks.wide(wide);
+        let (_, specs) = build_pane_text(&mut fs, &row, 24, 1, 400.0, 30.0, &p);
+        let (buf, _) = crate::scriptshape::shaped(&mut fs, &specs[0], &p, f32::INFINITY);
+        let id = buf.layout_runs().next().unwrap().glyphs[0].font_id;
+        fs.db().face(id).unwrap().families[0].0.clone()
+    };
+    let (narrow, wide) = (font(false), font(true));
+    let mut faces = fs.db().faces();
+    if faces.any(|f| f.families[0].0.ends_with("Color Emoji")) {
+        assert!(wide.ends_with("Color Emoji"), "{wide}");
+        assert_ne!(narrow, wide, "the embedded face has a `⚠` of its own");
+    }
+}

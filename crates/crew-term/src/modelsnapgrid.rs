@@ -103,14 +103,7 @@ fn rows(o: &mut String, g: &Grid<Cell>, from: i32, to: i32) {
             if c.c == '\t' {
                 o.push_str(&format!("\x1b[{}G", j + 2));
             }
-            // The rows are written with mode 2027 off, so characters laid out one by one stay so.
-            // What a two-column cell holds past its character may be an emoji of its own, or be
-            // what made it two: those go in with the mode on (`term/cluster.rs`).
-            let marks = c.zerowidth().unwrap_or(&[]);
-            let whole = !marks.is_empty() && c.flags.contains(Flags::WIDE_CHAR);
-            o.push_str(if whole { "\x1b[?2027h" } else { "" });
-            o.extend(marks);
-            o.push_str(if whole { "\x1b[?2027l" } else { "" });
+            marks_out(o, c);
         }
         if l < bottom && !wraps {
             pen(o, &cur, &plain());
@@ -119,6 +112,18 @@ fn rows(o: &mut String, g: &Grid<Cell>, from: i32, to: i32) {
         }
     }
     pen(o, &cur, &plain());
+}
+
+/// What cell `c` holds past its character. The rows are written with mode 2027
+/// off, so characters laid out one by one stay so. In a two-column cell it may
+/// be an emoji of its own, or be what made the cell two: those go in with the
+/// mode on (`term/cluster.rs`).
+fn marks_out(o: &mut String, c: &Cell) {
+    let marks = c.zerowidth().unwrap_or(&[]);
+    let whole = !marks.is_empty() && c.flags.contains(Flags::WIDE_CHAR);
+    o.push_str(if whole { "\x1b[?2027h" } else { "" });
+    o.extend(marks);
+    o.push_str(if whole { "\x1b[?2027l" } else { "" });
 }
 
 /// Grid `g` from the top-left corner: `history`'s rows, then every row from
@@ -130,16 +135,21 @@ pub(super) fn grid_out(o: &mut String, g: &Grid<Cell>, history: &History) {
 }
 
 /// Put the cursor `c` of grid `g` back: position, a pending wrap (by
-/// writing its cell again, in ASCII so nothing is remapped), pen, then
-/// the G0–G3 charsets.
+/// writing its character again, in ASCII so nothing is remapped, from the
+/// first of its columns), pen, then the G0–G3 charsets. Mode 2027 is off.
 pub(super) fn cursor_out(o: &mut String, g: &Grid<Cell>, c: &Cursor<Cell>, top: i32) {
     o.push_str("\x1b(B\x0f\x1b[0m\x1b]8;;\x1b\\");
-    let (line, col) = (c.point.line.0 - top + 1, c.point.column.0 + 1);
+    let mut at = c.point;
+    if c.input_needs_wrap && g[at].flags.contains(Flags::WIDE_CHAR_SPACER) {
+        at.column -= 1;
+    }
+    let (line, col) = (at.line.0 - top + 1, at.column.0 + 1);
     o.push_str(&format!("\x1b[{line};{col}H"));
     if c.input_needs_wrap {
-        let cell = &g[c.point.line][c.point.column];
+        let cell = &g[at];
         pen(o, &plain(), &pen_of(cell));
         o.push(cell.c);
+        marks_out(o, cell);
         pen(o, &pen_of(cell), &plain());
     }
     pen(o, &plain(), &pen_of(&c.template));

@@ -28,7 +28,7 @@ pub(crate) fn line(row: &Row, from: u16, to: u16) -> String {
             Some(&(c, marks)) => {
                 out.push(c);
                 out.extend(marks.chars());
-                tail = crate::chatwidth::char_w(c) == 2;
+                tail = marks.is_wide() || crate::chatwidth::char_w(c) == 2;
             }
             None if std::mem::take(&mut tail) => {}
             None => out.push(' '),

@@ -51,7 +51,7 @@ impl<T: EventListener> Term<T> {
             text.push(EMOJI_STYLE);
         }
         let wide = cell.flags.contains(Flags::WIDE_CHAR);
-        if text.width() != 2 || (c == EMOJI_STYLE && wide) {
+        if text.width() != 2 || (c == EMOJI_STYLE && wide) || (!wide && !self.has_room(at)) {
             return false;
         }
         self.grid[at.line][at.column].push_zerowidth(c);
@@ -73,16 +73,20 @@ impl<T: EventListener> Term<T> {
         Some(at)
     }
 
+    /// Whether the character at `at` can have a second column. Without line wrap one in the last
+    /// column cannot: it stays as it is, and what would have joined it is treated as upstream
+    /// treats anything past the row's end.
+    fn has_room(&self, at: Point) -> bool {
+        let columns = self.columns();
+        at.column.0 + 1 < columns || (columns > 1 && self.mode.contains(TermMode::LINE_WRAP))
+    }
+
     /// Give the one-column character at `at`, just before the cursor, its second column. In the
-    /// row's last column it moves to the next row, as a wide character that does not fit does;
-    /// without line wrap there is nowhere to go and it stays narrow.
+    /// row's last column it moves to the next row, as a wide character that does not fit does.
     fn widen(&mut self, at: Point) {
         let columns = self.columns();
         let mut cell = self.grid[at.line][at.column].clone();
         if at.column.0 + 1 >= columns {
-            if !self.mode.contains(TermMode::LINE_WRAP) || columns < 2 {
-                return;
-            }
             let template = self.grid.cursor.template.clone();
             self.grid.cursor.template.flags.insert(Flags::LEADING_WIDE_CHAR_SPACER);
             self.write_at_cursor(' ');

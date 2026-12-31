@@ -64,3 +64,27 @@ fn all_text(t: &HeadlessTerm) -> String {
     }
     out.trim_end().to_string()
 }
+
+/// A row that ends in a two-column character, the next one still to wrap; and
+/// one with no room for a second column: a snapshot gives both back.
+#[test]
+fn the_end_of_a_row_survives_a_snapshot() {
+    for s in [
+        "ab漢",
+        "ab⚠\u{fe0f}",
+        "ab👍🏽",
+        "\x1b[?7labc⚠\u{fe0f}",
+        "\x1b[?7labc☝🏽",
+        "\x1b[?7labc❤\u{200d}🔥",
+    ] {
+        let (mut a, mut b) = (term(4, 3, true), term(4, 3, false));
+        a.feed(s.as_bytes());
+        b.feed(&a.snapshot(usize::MAX, &[]).bytes);
+        for t in [&mut a, &mut b] {
+            t.feed(b"z");
+        }
+        for y in 0..3 {
+            assert_eq!(row(&a, y), row(&b, y), "{s:?}, row {y}");
+        }
+    }
+}
