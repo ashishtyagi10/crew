@@ -5,12 +5,27 @@
 //! constructor here and push it into [`known_adapters`] — the broker is
 //! untouched.
 use super::adapter::{Adapter, CliAdapter, Normalize};
+use super::approval::Requester;
 use super::claudeagent::ClaudeAgent;
+use super::handsoff::Hands;
+use super::remotehands::RemoteCli;
 
 /// Every agent the broker knows how to drive. Discovery keeps only the ones
 /// whose CLI is actually installed (see [`append_installed`]).
 pub fn known_adapters() -> Vec<Box<dyn Adapter>> {
     vec![Box::new(claude()), Box::new(codex()), Box::new(opencode())]
+}
+
+/// [`known_adapters`] as `who` gets them: with their hands, for the person at the pane, and with
+/// tools that only read for a phone or a schedule (`remotehands`).
+fn adapters_for(who: &Requester) -> Vec<Box<dyn Adapter>> {
+    if who.is_present_human() {
+        return known_adapters();
+    }
+    let mut c = claude();
+    c.hands = Hands::Remote;
+    let cli = |a| Box::new(RemoteCli::built_in(a));
+    vec![Box::new(c), cli(codex()), cli(opencode())]
 }
 
 /// Append every known CLI agent that is actually installed on this machine.
@@ -25,14 +40,18 @@ pub fn known_adapters() -> Vec<Box<dyn Adapter>> {
 ///
 /// Runs AFTER manifest plugin agents so a user's own `.crew/agents/` manifest
 /// wins the name: an explicit local declaration should always beat a built-in.
-pub(crate) fn append_installed(agents: &mut Vec<Box<dyn Adapter>>) {
-    append_where(agents, |a| a.probe());
+pub(crate) fn append_installed(agents: &mut Vec<Box<dyn Adapter>>, who: &Requester) {
+    append_where(agents, adapters_for(who), |a| a.probe());
 }
 
 /// [`append_installed`] with the installed-check injected, so the dedupe rule
 /// is testable on a machine regardless of which CLIs it happens to have.
-fn append_where(agents: &mut Vec<Box<dyn Adapter>>, installed: impl Fn(&dyn Adapter) -> bool) {
-    for a in known_adapters() {
+fn append_where(
+    agents: &mut Vec<Box<dyn Adapter>>,
+    known: Vec<Box<dyn Adapter>>,
+    installed: impl Fn(&dyn Adapter) -> bool,
+) {
+    for a in known {
         let taken = agents
             .iter()
             .any(|x| x.name().eq_ignore_ascii_case(a.name()));

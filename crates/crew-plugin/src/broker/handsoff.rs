@@ -10,8 +10,26 @@
 //! read-only sandbox. Each was checked against its CLI by asking it to append
 //! a line to a file: the file stayed as it was.
 
-/// Claude Code's read-only mode: it reads and reasons, and refuses edits.
-pub(crate) const CLAUDE: [&str; 2] = ["--permission-mode", "plan"];
+/// How much of Claude Code's own tools a run gets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hands {
+    /// All of them: an agent working in the pane's directory.
+    Own,
+    /// Plan mode, for a review: it reads and reasons, and refuses edits.
+    Plan,
+    /// The ones that read, for a phone or a schedule (`remotehands`).
+    Remote,
+}
+
+impl Hands {
+    pub(super) fn flags(self) -> &'static [&'static str] {
+        match self {
+            Hands::Own => &[],
+            Hands::Plan => &["--permission-mode", "plan"],
+            Hands::Remote => &super::remotehands::CLAUDE,
+        }
+    }
+}
 
 /// The flags that keep `program` (a CLI crew drives, by its file name) from
 /// writing, placed after its subcommand, which is where both CLIs read them.
@@ -46,7 +64,8 @@ pub(crate) fn cli_args(program: &str, mut args: Vec<String>) -> Vec<String> {
 }
 
 /// One Claude Code call in plan mode, on a fresh session: a review must not
-/// take the pane's session, nor leave it continuing in plan mode.
+/// take the pane's session, nor leave it continuing in plan mode. A run for a
+/// phone keeps the tighter flags it has.
 pub(crate) fn claude(
     a: &super::claudeagent::ClaudeAgent,
     body: &str,
@@ -58,7 +77,10 @@ pub(crate) fn claude(
         model: a.model.clone(),
         idle_floor: a.idle_floor,
         resume: Default::default(),
-        read_only: true,
+        hands: match a.hands {
+            Hands::Remote => Hands::Remote,
+            _ => Hands::Plan,
+        },
     };
     me.call(body, timeout)
 }

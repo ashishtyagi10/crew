@@ -152,14 +152,26 @@ pub(crate) fn load_at(base: &Path) -> Vec<PluginAgent> {
 }
 
 /// Append every installed plugin agent to `agents`, skipping names the
-/// roster already has (a manifest can't shadow an inbuilt agent).
-pub(crate) fn append(agents: &mut Vec<Box<dyn Adapter>>) {
-    for p in load() {
+/// roster already has (a manifest can't shadow an inbuilt agent). For anyone but the person at
+/// the pane it is there and says why it does not start (`remotehands`).
+pub(crate) fn append(agents: &mut Vec<Box<dyn Adapter>>, who: &super::approval::Requester) {
+    append_from(load(), agents, who);
+}
+
+fn append_from(
+    found: Vec<PluginAgent>,
+    agents: &mut Vec<Box<dyn Adapter>>,
+    who: &super::approval::Requester,
+) {
+    for p in found {
         let taken = agents
             .iter()
             .any(|a| a.name().eq_ignore_ascii_case(p.name()));
         if !taken && p.probe() {
-            agents.push(Box::new(p));
+            agents.push(match who.is_present_human() {
+                true => Box::new(p),
+                false => Box::new(super::remotehands::RemoteCli::manifest(p.cli)),
+            });
         }
     }
 }

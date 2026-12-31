@@ -53,7 +53,7 @@ fn names(agents: &[Box<dyn Adapter>]) -> Vec<String> {
 #[test]
 fn installed_clis_join_an_empty_roster() {
     let mut agents: Vec<Box<dyn Adapter>> = Vec::new();
-    append_where(&mut agents, |_| true);
+    append_where(&mut agents, known_adapters(), |_| true);
     assert_eq!(names(&agents), vec!["claude", "codex", "opencode"]);
 }
 
@@ -61,14 +61,14 @@ fn installed_clis_join_an_empty_roster() {
 #[test]
 fn only_installed_clis_are_added() {
     let mut agents: Vec<Box<dyn Adapter>> = Vec::new();
-    append_where(&mut agents, |a| a.name() == "codex");
+    append_where(&mut agents, known_adapters(), |a| a.name() == "codex");
     assert_eq!(names(&agents), vec!["codex"]);
 }
 
 #[test]
 fn no_installed_cli_leaves_the_roster_alone() {
     let mut agents: Vec<Box<dyn Adapter>> = Vec::new();
-    append_where(&mut agents, |_| false);
+    append_where(&mut agents, known_adapters(), |_| false);
     assert!(agents.is_empty());
 }
 
@@ -77,7 +77,7 @@ fn no_installed_cli_leaves_the_roster_alone() {
 #[test]
 fn an_existing_agent_keeps_its_name() {
     let mut agents: Vec<Box<dyn Adapter>> = vec![Box::new(Taken("claude"))];
-    append_where(&mut agents, |_| true);
+    append_where(&mut agents, known_adapters(), |_| true);
     assert_eq!(names(&agents), vec!["claude", "codex", "opencode"]);
     assert_eq!(agents[0].role(), "planning, analysis, prose");
     // …and it is still the caller's adapter, not a fresh CliAdapter.
@@ -87,7 +87,7 @@ fn an_existing_agent_keeps_its_name() {
 #[test]
 fn the_name_match_is_case_insensitive() {
     let mut agents: Vec<Box<dyn Adapter>> = vec![Box::new(Taken("Codex"))];
-    append_where(&mut agents, |_| true);
+    append_where(&mut agents, known_adapters(), |_| true);
     assert_eq!(names(&agents), vec!["Codex", "claude", "opencode"]);
 }
 
@@ -103,4 +103,23 @@ fn with_model_appends_only_when_set() {
         with_model(base.clone(), "--model", Some(String::new())),
         base
     );
+}
+
+/// Who the work is for decides what a CLI may do, and nothing but a pane gets its hands.
+#[test]
+fn only_the_person_at_the_pane_gets_a_cli_with_its_own_hands() {
+    let hands = |who: &str| -> Vec<bool> {
+        let who = Requester::parse(who);
+        adapters_for(&who).iter().map(|a| a.reads_files()).collect()
+    };
+    assert_eq!(hands("pane"), [true; 3]);
+    assert_eq!(hands(""), [true; 3]);
+    for who in ["channel:telegram:42", "trigger:w1", "chanel:x"] {
+        assert_eq!(hands(who), [false; 3], "{who}");
+        let names: Vec<String> = adapters_for(&Requester::parse(who))
+            .iter()
+            .map(|a| a.name().into())
+            .collect();
+        assert_eq!(names, ["claude", "codex", "opencode"]);
+    }
 }

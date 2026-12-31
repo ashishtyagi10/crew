@@ -417,8 +417,9 @@ pub(crate) fn roster_with(
         None => Vec::new(),
     };
     if !matches!(picked(&store), Some(ProviderKind::Mock)) {
-        super::plugins::append(&mut agents);
-        super::agents::append_installed(&mut agents);
+        let who = super::approval::Requester::from_env();
+        super::plugins::append(&mut agents, &who);
+        super::agents::append_installed(&mut agents, &who);
     }
     if let Some(served) = served {
         super::houseagent::fill(&mut agents, served, overrides);

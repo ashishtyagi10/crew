@@ -23,6 +23,7 @@ use super::adapter::{Adapter, HopStream, Usage};
 use super::claudelane::{finish, Lane};
 use super::clauderesume::{Resume, Task};
 use super::clistop::{end, Stop};
+use super::handsoff::Hands;
 use super::run::on_path;
 
 /// The least idle time a streaming agent is granted, whatever the call
@@ -36,8 +37,8 @@ pub struct ClaudeAgent {
     pub idle_floor: Duration,
     /// The session the next message continues (`clauderesume`).
     pub resume: Resume,
-    /// Plan mode: reads, never edits (`handsoff`), for a review.
-    pub read_only: bool,
+    /// Which of its own tools it gets (`handsoff`).
+    pub hands: Hands,
 }
 
 impl ClaudeAgent {
@@ -47,7 +48,7 @@ impl ClaudeAgent {
             model: model.filter(|m| !m.is_empty()),
             idle_floor: IDLE_FLOOR,
             resume: Resume::shared(),
-            read_only: false,
+            hands: Hands::Own,
         }
     }
 
@@ -68,9 +69,7 @@ impl ClaudeAgent {
         if let Some(m) = &self.model {
             v.extend(["--model".into(), m.clone()]);
         }
-        if self.read_only {
-            v.extend(super::handsoff::CLAUDE.map(String::from));
-        }
+        v.extend(self.hands.flags().iter().map(|f| f.to_string()));
         if let Some(id) = resume {
             v.extend(["--resume".into(), id.to_string()]);
         }
@@ -166,7 +165,7 @@ impl Adapter for ClaudeAgent {
     }
 
     fn reads_files(&self) -> bool {
-        true
+        self.hands != Hands::Remote
     }
 
     fn call(&self, body: &str, timeout: Duration) -> Result<String, String> {

@@ -8,6 +8,7 @@ use super::Resume;
 use crate::broker::adapter::{Adapter, HopStream};
 use crate::broker::cancelscope;
 use crate::broker::claudeagent::ClaudeAgent;
+use crate::broker::handsoff::Hands;
 use crate::broker::resumedelta::Seen;
 
 #[test]
@@ -71,13 +72,22 @@ fn second_message(refuse: bool) -> (Result<String, String>, String) {
 
 /// `one` then `two`, each its own task: the reply to `two` and every argv.
 fn messages(refuse: bool, one: &str, two: &str) -> (Result<String, String>, String) {
+    messages_for(Hands::Own, refuse, one, two)
+}
+
+fn messages_for(
+    hands: Hands,
+    refuse: bool,
+    one: &str,
+    two: &str,
+) -> (Result<String, String>, String) {
     let (path, log) = fake(refuse);
     let agent = ClaudeAgent {
         program: path.to_str().unwrap().into(),
         model: None,
         idle_floor: Duration::from_secs(30),
         resume: Resume::default(),
-        read_only: false,
+        hands,
     };
     let dial = |agent: &ClaudeAgent, body: &str| {
         let _scope = cancelscope::enter(Arc::new(AtomicBool::new(false)));
@@ -86,6 +96,12 @@ fn messages(refuse: bool, one: &str, two: &str) -> (Result<String, String>, Stri
     };
     dial(&agent, one).unwrap();
     let got = dial(&agent, two);
+    if hands == Hands::Remote {
+        // A review: its own plan mode would hand Bash back.
+        agent
+            .call_read_only("rev", Duration::from_secs(30))
+            .unwrap();
+    }
     (got, std::fs::read_to_string(log).unwrap())
 }
 
@@ -137,4 +153,18 @@ fn a_refused_resume_sends_the_whole_frame_again() {
         "{argv}"
     );
     assert!(runs[2].starts_with("-p You are claude."), "{argv}");
+}
+
+/// A phone's follow-up: both runs keep to the tools that read, and the note on why is sent once.
+#[test]
+fn for_a_phone_every_run_of_a_session_is_held_to_reading() {
+    let (got, argv) = messages_for(Hands::Remote, false, &frame("", "one"), &frame("", "two"));
+    assert_eq!(got.as_deref(), Ok("done"));
+    let runs: Vec<&str> = argv.lines().collect();
+    assert_eq!(runs.len(), 3, "two messages and a review: {argv}");
+    for r in &runs {
+        assert!(r.contains("--tools Read,Grep,Glob"), "{r}");
+    }
+    let note = "Nobody is at this computer";
+    assert!(runs[0].contains(note) && !runs[1].contains(note), "{argv}");
 }

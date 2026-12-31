@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 
 use super::adapter::{HopStream, Usage};
 use super::claudeagent::ClaudeAgent;
+use super::handsoff::Hands;
 use super::resumedelta::{news, seen_with, Seen};
 
 /// How long a session stays worth continuing.
@@ -96,6 +97,8 @@ impl ClaudeAgent {
         t: Duration,
         s: &HopStream,
     ) -> Result<(String, Usage), String> {
+        let noted = (self.hands == Hands::Remote).then(|| super::remotehands::noted(body));
+        let body = noted.as_deref().unwrap_or(body);
         let task = super::cancelscope::current();
         let fresh = || seen_with(Seen::new(), body);
         let got = match self.resume.take_for(&task) {

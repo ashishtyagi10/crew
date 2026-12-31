@@ -38,8 +38,24 @@ fn a_manifest_agent_is_left_as_its_author_wrote_it() {
 fn claude_code_reviews_in_plan_mode_and_works_with_its_hands_otherwise() {
     let mut a = ClaudeAgent::new(None);
     assert!(!a.args("b", None).iter().any(|x| x == "plan"));
-    a.read_only = true;
+    a.hands = Hands::Plan;
     let v = a.args("b", None);
     let at = v.iter().position(|x| x == "--permission-mode").unwrap();
     assert_eq!(v[at + 1], "plan", "{v:?}");
+}
+
+#[test]
+fn claude_code_for_a_phone_is_given_only_tools_that_read() {
+    let mut a = ClaudeAgent::new(None);
+    a.hands = Hands::Remote;
+    let v = a.args("b", Some("id")).join(" ");
+    for f in [
+        "--tools Read,Grep,Glob",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--permission-mode dontAsk",
+        "--resume id",
+    ] {
+        assert!(v.contains(f), "{f} in {v}");
+    }
 }

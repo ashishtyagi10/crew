@@ -164,7 +164,7 @@ pub struct CliAdapter {
 }
 
 impl CliAdapter {
-    fn build_args(&self, body: &str) -> Vec<String> {
+    pub(super) fn build_args(&self, body: &str) -> Vec<String> {
         self.args.iter().map(|a| a.replace("{}", body)).collect()
     }
 }
