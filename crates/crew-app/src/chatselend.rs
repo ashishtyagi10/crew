@@ -46,17 +46,26 @@ impl End {
         })
     }
 
-    /// Where it is now; `None` when its card or its words are gone.
-    pub(crate) fn spot(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<Spot> {
+    /// Where it is now; `None` when its card or its words are gone. With the
+    /// button still down (`held`) its place will do for its words: a line
+    /// being worked on redraws itself (a thought counts its seconds) under a
+    /// pointer that is on it.
+    pub(crate) fn spot(&self, l: &Laid<'_>, lines: &[CardLine], held: bool) -> Option<Spot> {
         let at = l.line_of(&self.hold)?;
+        let line = lines.get(at)?;
+        let own = || self.told(l, lines, at, &words(line, u16::MAX));
+        own().or(held.then_some((at, self.col)))
+    }
+
+    /// [`End::spot`] by its words, `now` being what line `at` says.
+    fn told(&self, l: &Laid<'_>, lines: &[CardLine], at: usize, now: &str) -> Option<Spot> {
         let home = l.home(&self.hold)?;
-        let now = words(lines.get(at)?, u16::MAX);
         let is = |now: &str| now.starts_with(&self.words);
         // A header's clock ticks and a blank line is like any other: those
         // are held by their place. The last word of a line still being typed
         // may have wrapped off its end.
-        let cut = !now.is_empty() && self.words.starts_with(&now);
-        if self.hold.is_header() || self.words.is_empty() || is(&now) || cut {
+        let cut = !now.is_empty() && self.words.starts_with(now);
+        if self.hold.is_header() || self.words.is_empty() || is(now) || cut {
             return Some((at, self.col));
         }
         home.filter(|&i| lines.get(i).is_some_and(|line| is(&words(line, u16::MAX))))
@@ -64,3 +73,7 @@ impl End {
             .map(|i| (i, self.col))
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "chatselend_tests.rs"]
+mod tests;

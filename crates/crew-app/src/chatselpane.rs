@@ -97,6 +97,14 @@ impl ChatPane {
         }
     }
 
+    /// The button came up, wherever the pointer is.
+    pub(crate) fn sel_release(&mut self, cols: u16) {
+        let now = crate::chattime::unix_now_ms();
+        if let Some(s) = &self.sel {
+            self.sel = self.laid_lines(cols, now, |l, lines| s.let_go(l, lines));
+        }
+    }
+
     /// `(rows scrolled back, rows of history)`, for a drag past the edge.
     pub(crate) fn sel_scrollback(&self, g: Grid) -> Option<(usize, usize)> {
         let window = usize::from(self.sel_rows(g)?.1);

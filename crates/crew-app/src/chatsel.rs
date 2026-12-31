@@ -44,6 +44,8 @@ pub(crate) struct ChatSel {
     pub(crate) to: Option<End>,
     /// Whole words or lines at both ends, after a click run.
     pub(crate) grain: Grain,
+    /// The button that is making it is still down.
+    held: bool,
     shape: Shape,
 }
 
@@ -54,6 +56,7 @@ impl ChatSel {
             from,
             to: None,
             grain: Grain::Cell,
+            held: true,
             shape: Shape::of(view, cols),
         }
     }
@@ -63,7 +66,7 @@ impl ChatSel {
         if self.shape != Shape::of(l.view, l.cols) {
             return None;
         }
-        let spot = |e: &End| e.spot(l, lines);
+        let spot = |e: &End| e.spot(l, lines, self.held);
         let from = spot(&self.from)?;
         Some((from, self.to.as_ref().map_or(Some(from), spot)?))
     }
@@ -126,6 +129,18 @@ impl ChatSel {
         let last = last.0.min(lines.len().checked_sub(1)?);
         let text = (first.0..=last).map(row).collect::<Vec<_>>().join("\n");
         (!text.is_empty()).then_some(text)
+    }
+
+    /// The button came up: both ends, and from here on the words at them.
+    pub(crate) fn let_go(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<Self> {
+        let (from, to) = self.ends(l, lines)?;
+        let end = |(at, col): Spot| End::at(l, lines, at, col);
+        Some(Self {
+            from: end(from)?,
+            to: self.to.as_ref().and_then(|_| end(to)),
+            held: false,
+            ..self.clone()
+        })
     }
 
     /// The streaming card of `who` stamped `was` settled as `ts`.

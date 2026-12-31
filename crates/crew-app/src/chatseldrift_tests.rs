@@ -3,9 +3,8 @@
 use super::edge_tests::{at_row, chat, guards, setup, ticks};
 use crate::app::CrewApp;
 use crate::chatmsgs::tests::msg;
-use crate::chatselend::End;
 use crate::chattool::{ToolBlock, ToolDone, ToolLine};
-use crate::gridmark::tests::{click, copied, drag, press, release, washed, PLAIN, SHIFT};
+use crate::gridmark::tests::{click, copied, drag, point, press, release, washed, PLAIN, SHIFT};
 
 /// `agent` read a file, on a line of its own under its card.
 fn reads(app: &mut CrewApp, agent: &str) {
@@ -54,6 +53,30 @@ fn a_tool_line_stays_selected_while_the_reply_over_it_grows() {
     chat(&mut app).absorb_message("planner".into(), text, "7000".into(), String::new());
     assert_eq!(app.pane_selection_text(0), None);
     assert_eq!(washed(&mut app), "");
+}
+
+/// The tool line's words change while the drag is held: as a running call's
+/// seconds do, or a thought's.
+#[test]
+fn a_line_that_redraws_itself_under_a_held_drag_is_still_copied() {
+    let _g = guards();
+    let mut app = setup();
+    reads(&mut app, "scout");
+    let relabel = |app: &mut CrewApp, to: &str| {
+        chat(app).tools.blocks[0].lines[0].args_short = to.into();
+    };
+    point(&mut app, "para 59", 0);
+    press(&mut app, PLAIN);
+    point(&mut app, "apple", 4);
+    app.selection_drag();
+    relabel(&mut app, "pears");
+    assert!(washed(&mut app).ends_with("pears"), "lit all along");
+    release(&mut app);
+    assert!(copied().starts_with("para 59 end"), "{:?}", copied());
+    assert!(copied().ends_with("fs:read pears"), "{:?}", copied());
+    // Let go, it is of those words.
+    relabel(&mut app, "melon");
+    assert_eq!(app.pane_selection_text(0), None);
 }
 
 #[test]
@@ -158,20 +181,4 @@ fn a_press_on_a_card_still_sliding_in_is_on_the_line_drawn_there() {
     assert_eq!(off(5_000, 3, true), 0, "scrolled back nothing slides");
     assert_eq!(off(15_000, 0, true), 0, "in place");
     crate::motion::set_level(crate::motion::MotionLevel::Off);
-}
-
-#[test]
-fn an_end_on_a_header_outlives_its_clock() {
-    let _g = guards();
-    let mut p = crate::chat::tests::pane();
-    let mut m = msg("coder", "north");
-    m.ts = "1000".into();
-    p.push_capped(m);
-    let end = p.laid_lines(60, 200_000, |l, lines| End::at(l, lines, 0, 40));
-    let end = end.unwrap();
-    let words = |lines: &[crate::chatbody::CardLine]| lines[0].iter().map(|c| c.c).collect();
-    let said = |now| p.laid_lines(60, now, |_, lines| -> String { words(lines) });
-    assert_ne!(said(200_000), said(900_000), "the header says how long ago");
-    let now = p.laid_lines(60, 900_000, |l, lines| end.spot(l, lines));
-    assert_eq!(now, Some((0, 40)));
 }

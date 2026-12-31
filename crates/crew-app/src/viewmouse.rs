@@ -54,8 +54,10 @@ impl CrewApp {
     pub(crate) fn view_edit_release(&mut self, i: usize) {
         if let Some(p) = self.panes.get_mut(i) {
             let grid = p.grid;
-            if let PaneContent::View(v) = &mut p.content {
-                v.mouse_settle(grid.cols, grid.rows);
+            match &mut p.content {
+                PaneContent::View(v) => v.mouse_settle(grid.cols, grid.rows),
+                PaneContent::Chat(c) => c.sel_release(grid.cols),
+                _ => {}
             }
         }
     }
