@@ -65,7 +65,7 @@ pub(crate) fn take_one_pass(
     }
     emit(msg(
         "agent smith",
-        "taking one pass at it \u{2014} say \u{201c}don't fix it yourself\u{201d} to stop this",
+        format!("taking one pass at it{}", super::lognote::PASS_HINT),
     ))?;
     // Taken after the gate: a pass the user turned off costs no git at all.
     let change = f.dir.and_then(|d| change_of(d, session));

@@ -223,7 +223,9 @@ need no hook: Claude Code reports them itself with OSC 7501.
 `crew exec "fix the typo in README"` (or `echo "…" | crew exec`, or `crew exec -`) runs one
 agent smith task with no window, like `claude -p` or `codex exec`, so crew works from scripts,
 CI and cron. The final answer goes to **stdout** and progress (tool lines, status) to
-**stderr**, so `crew exec "…" > out.txt` captures only the answer.
+**stderr**, so `crew exec "…" > out.txt` captures only the answer. stderr ends with what the task
+did: the files it changed, and how the project's own check went if it has one (a failing check
+does not change the exit code). A run that `--timeout` stopped says what it left changed too.
 
 No human is there to approve anything: an approval the run asks for is refused, unless you pass
 `--yes` (alias `--allow-edits`), which allows them. `--timeout SECS` gives up after that many

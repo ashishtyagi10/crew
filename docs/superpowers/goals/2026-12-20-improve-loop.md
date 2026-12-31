@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/capture` against an isolated `HOME` does work, 
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 34:** the same.
+**2026-12-30, rounds 28 to 35:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -177,6 +177,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 35 (smith 7, found in round 27): `crew exec` hears how the task ended.** The broker sends smith's words about a task's end
+(the receipt, the check's verdict, the repair pass, a `✗` line, a hook's refusal) without the `task:` tag, and exec dropped
+every untagged message. So a CI log never said which files changed, nor that the project's check failed. Fixed on exec's side: one
+broker runs one task, so an untagged smith note between its start and its end is about it. Not by tagging in the broker: that redraws
+the pane (the receipt would chain under the reply) and the repair pass's own reply would become the answer. A log keeps
+the receipt's head, not its patch, and no hint that only a pane can follow. After `--timeout` the stop's receipt is waited for. Out, queued: the exit code
+of a check that still fails. Measured: real binary on a stub, before → after. Rows on screen: none.
 
 **Round 34 (ai, found in round 18): a model cut at its token limit before a word hands on to the next.** A reasoning model can
 spend its whole reply thinking. The host calls it a success, so the chain stopped and the answer was the bare cut-off

@@ -127,7 +127,7 @@ pub(crate) fn summary(changes: &[Change], hint: bool) -> Option<String> {
         line.push_str(&format!(", +{rest} more"));
     }
     if hint {
-        line.push_str(" \u{2014} /diff shows them; \u{201c}undo that\u{201d} puts them back");
+        line.push_str(super::lognote::UNDO_HINT);
     }
     Some(line)
 }

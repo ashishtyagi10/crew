@@ -645,13 +645,7 @@ fn auto_checkpoint(session: &Session, label: &str, id: u64, out: &Out) {
     // is nothing to restore and the note would be a promise; after it, a note
     // on every task would be the noise this feature stays silent to avoid.
     if matches!(took, Ok(Some(_))) && !announced(session) {
-        let _ = emit(
-            out,
-            &msg(
-                "agent smith",
-                "snapshot taken before this task \u{2014} say \u{201c}undo that\u{201d} to put it back",
-            ),
-        );
+        let _ = emit(out, &msg("agent smith", super::lognote::SNAPSHOT));
     }
 }
 
