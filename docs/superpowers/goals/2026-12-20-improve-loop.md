@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30 and 31, rounds 28 to 46:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46).
+**2026-12-30 and 31, rounds 28 to 47:** the same. `crew pane <verb> --instance ID` (the flag after the verb) drives an old build and a new one side by side, each in its own `HOME` (round 45). So does `crew daemon run` with a seeded `watchlist.jsonl` (`"repeat":{"every":"Once"}`, `fire_ms` now): a schedule fires in seconds (round 46).
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -242,6 +242,7 @@ Taken over row 3 (opening diet): this one is about edits the user cannot see.
 
 | Round | Lane | Merge | Title | Before → after |
 |---|---|---|---|---|
+| 47 | smith | ed8a9f78 | what the repair pass changed is said, and a repair that worked is remembered (unreleased) | real binary on a stub, main → this build, two tasks in a row that each break the check, one pass each. The file only the pass wrote: named nowhere → `task #1 repair pass · 1 file changed (+1 −0): + fir.ok`, between the two verdicts. The brief of the second failure: "This is the change the task made" → "The check passed before this change". Exit codes unchanged; no model call added. In the pane three rows more, only after a pass that changed something. 12 new tests, 15 mutants, all red in the end (2 survived until a test was added). A Sonnet review found a pass that died before an edit blamed on a "flaky" check, a stopped one that said nothing, an undo hint that promised less than undo does, and the whole turn's time worn as the pass's: all fixed; the older ones queued. Shots looked at on paper and glass for a finished pass only; the stopped and failed heads and the two "before it changed a file" lines were not. No live provider. Gate 10189 passed / 0 failed, 0 warnings, three groups at once; one earlier run hung on a test that reads the real stdin (queued) and was run again with `</dev/null` |
 
 ## Pending release
 
