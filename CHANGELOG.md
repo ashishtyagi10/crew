@@ -8,6 +8,38 @@ The top entry must always name the current version — `changelog_covers_the_
 current_version` in `crew-app` asserts it, so a release cannot ship without a
 line saying what it was.
 
+## 0.30.51
+
+**/out works in a fresh pane; Shift+click works beyond terminals.**
+
+Command output:
+- `/out` and `/copy out` now work in a pane that has not filled up yet, and after `clear`. They used to say nothing had run there. The marks on the pane's left border, including the red one on a failed command, now show up there too.
+- `??` and Cmd+; on a failed command now send that command's own output. In a fresh pane they used to send the output of other commands along with it.
+- On a full screen, `/out` no longer loses what a command printed in its first second. This needs a shell that marks its prompts, as zsh does in crew. Without those marks (bash, PowerShell, a shell over ssh), the lines printed before crew notices the command can still be missing.
+- `/out` no longer reads the whole scrollback to find one command's lines, so it opens without freezing the window when the history is long.
+- While vim or another full-screen program is up, no command marks are drawn over it, and `/out` says why it has nothing to show.
+
+Selecting with the mouse:
+- Shift+click now extends the selection in the other panes too: an agent's transcript, Far, the inbox, a document you are reading. It used to clear what you had selected. As in a terminal, it starts from your last click when nothing is selected, and grows by whole words after a double click or by lines after a triple click.
+- The click that extends does not open the fold it lands on, and a plan's buttons still work. If a scroll, a fold or a new reply has moved the text you started from, it counts as a plain click. In a document you are editing, Shift+click still just places the cursor.
+- A triple click in an open mail copies the line of the mail. It could copy a row from the list beside it.
+
+Keys in terminal programs:
+- vim now gets the modified keys it asks for: Ctrl+I is no longer the same as Tab, and maps on Ctrl+Enter, Ctrl+; and Ctrl+Shift+A work. tmux gets them too with `extended-keys` on, and emacs gets Ctrl+Enter and Ctrl+;. They ask in an older way (xterm's modifyOtherKeys) that crew used to ignore.
+- Capitals, Shift+Space, Shift+Tab and Backspace are sent as before, and programs that never ask see no change. Under `/broadcast`, each pane gets the form its own program asked for.
+- If vim is killed, the shell does not stay in that mode, as long as the shell marks its prompts.
+
+Agents:
+- When a model spends its whole reply thinking and is cut off before it says anything, crew now asks the next model in your list. The turn used to end with only "cut off at the token limit". The "fell back to" line says what happened, and the tokens of the skipped reply are counted. If every model is cut off, you still get that message.
+- If the model that decides how to handle your message is cut off like that, crew no longer asks the same models a second time, and the routing line gives the real reason.
+- When you stop a task, crew no longer runs your project's check on the half-done change or starts a repair.
+- Snapshots no longer need a name and email set in git. Without them a task had no undo, no list of changed files and no check. Snapshots are now recorded as crew's own commits.
+
+Scripts:
+- `crew exec` now says on stderr how the task ended: which files it changed, whether your project's check passed, and whether a repair was tried. A CI log used to show none of this. Standard output is still the answer alone.
+- A check that fails is reported but does not change the exit code. Outside a git repository there is no file list and no check.
+- A run stopped by `--timeout` now lists what it left changed.
+
 ## 0.30.50
 
 **Shift+click extends a selection; a job cut short says it failed.**
