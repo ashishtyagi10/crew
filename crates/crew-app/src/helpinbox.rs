@@ -42,8 +42,8 @@ pub(crate) const INBOX_BINDINGS: &[(&str, &str)] = &[
         "In the reply box: + attach picks files (or drop them); Enter opens one, Backspace takes it off",
     ),
     (
-        "c",
-        "In the list: write a new mail; Tab in its words: smith drafts it",
+        "c \u{b7} C",
+        "Write a new mail, a thread open or not; Tab in its words: smith drafts it",
     ),
     (
         "\u{2318}/Ctrl+S",
@@ -72,7 +72,7 @@ pub(crate) const INBOX_BINDINGS: &[(&str, &str)] = &[
     ("w", "In a thread: open it in a window of its own"),
     (
         "c",
-        "A meeting invite: add it to Google Calendar (after /inbox calendar), or your calendar app",
+        "On a meeting invite: add it to Google Calendar (after /inbox calendar), or your calendar app",
     ),
     (
         "y",

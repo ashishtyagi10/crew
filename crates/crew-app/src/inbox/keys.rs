@@ -118,7 +118,7 @@ impl InboxPane {
             if !self.open_at(self.sel) {
                 return None;
             }
-        } else if ch == "c" {
+        } else if matches!(ch, "c" | "C") {
             self.open_new();
         } else if ch == "D" {
             self.search("in:drafts");
@@ -145,6 +145,7 @@ impl InboxPane {
         let named = |n: NamedKey| matches!(key, Key::Named(k) if *k == n);
         let page = self.reader_rows(cols, rows).saturating_sub(1).max(1) as usize;
         let (_, width) = self.reader_box(cols);
+        let invited = self.invite().is_some();
         let r = self.reading.as_mut()?;
         let last = super::reader::height(r, width).saturating_sub(page);
         let older = matches!(ch, "n" | "J") || named(NamedKey::ArrowDown);
@@ -165,6 +166,8 @@ impl InboxPane {
             self.note = self.next_thread(older).into();
         } else if ch == "x" {
             self.note = r.fold_all().into();
+        } else if ch == "C" || (ch == "c" && !invited) {
+            self.open_new();
         } else if ch == "c" || ch == "y" {
             self.note = self.invite_key(ch);
         } else if ch == "w" {
