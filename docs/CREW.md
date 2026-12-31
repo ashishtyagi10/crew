@@ -233,6 +233,12 @@ No human is there to approve anything: an approval the run asks for is refused, 
 seconds (exit 1), so a cron job never hangs on a stuck provider; there is no limit by default.
 The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 
+A prompt that needs no agent is answered at once: a command (`crew exec /diff`, `/doctor`,
+`/help`) prints its words on stdout (not `/model <name>`, which may sign in: use the pane), and `#always use pnpm` keeps the note. A command crew does
+not have, or one that did nothing (`/diff` outside a git repository), exits 1 with the reason on
+stderr. A prompt that starts with `!` is a shell command, which asks nobody, so without `--yes` it is refused
+(exit 3): the prompt may come from a file. A markdown prompt that starts with `# Title` is a task; only a single `#` line is a note.
+
 When several agents answer and nobody merges what they said (every agent takes a crack at it, or
 a swarm whose closing call failed), stdout holds every part, each under a `## name` heading; one
 part alone is printed as it is. An agent of the first kind that got no answer is left out, and
@@ -241,9 +247,9 @@ stderr says why.
 | exit | meaning |
 | --- | --- |
 | 0 | the task finished ok |
-| 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer (every model hitting its token limit before a word is none), lost a part of it (a worker failed or was cut short, and no closing answer says so; stderr has what finished), timed out, or the broker died |
+| 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer (every model hitting its token limit before a word is none), lost a part of it (a worker failed or was cut short, and no closing answer says so; stderr has what finished), timed out, was a command crew does not have or could not carry out, or the broker died |
 | 2 | usage error (no prompt) |
-| 3 | the run needed an approval that was refused (re-run with `--yes`) |
+| 3 | the run needed an approval that was refused, or the prompt is a `!` shell command (re-run with `--yes`) |
 | 4 | the task finished and its answer is on stdout, but the project's own check fails. The check runs only after a task that changed files. If it failed before the task too, the code is still 4: crew does not know whose failure it is, so a script that expects one accepts 4. A check that did not finish (its limit is 120 s, `CREW_SYS_TIMEOUT_MS` raises it) does not count; `CREW_CHECK=0` runs none |
 
 ## Autopilot: answering a pane's agent while you are away

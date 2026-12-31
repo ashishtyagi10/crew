@@ -34,6 +34,7 @@ fn a_command_runs_and_joins_the_thread() {
     let sink = Arc::clone(&got);
     spawn(
         "echo crew-bang-test".into(),
+        0,
         Arc::clone(&thread),
         Arc::new(move |ev| sink.lock().unwrap().push(ev)),
     );

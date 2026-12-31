@@ -180,7 +180,7 @@ pub(crate) fn logout_cmd(
             ),
             None => format!("no stored sign-in for {name}"),
         };
-        return emit(msg("agent smith", note));
+        return super::inline::refuse(note);
     }
     super::auth::tokens::clear(&name);
     emit(super::rosterev::roster(session.registry().infos()))?;

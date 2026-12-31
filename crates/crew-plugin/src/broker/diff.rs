@@ -1,5 +1,5 @@
 //! `/diff` — codex-style working-tree diff. Read-only and bounded, so it runs
-//! inline as a quick construct (see `commands::handle`).
+//! inline as a quick construct (see `inline`).
 //!
 //! It asks the same question the end-of-task note answers ("what is different
 //! now?") and must therefore answer it the same way, or the note points at a
@@ -87,11 +87,11 @@ pub(crate) fn diff_cmd(
 ) -> anyhow::Result<()> {
     let dir = match std::env::current_dir() {
         Ok(d) => d,
-        Err(e) => return emit(msg("agent smith", format!("diff failed: {e}"))),
+        Err(e) => return super::inline::refuse(format!("diff failed: {e}")),
     };
     match worktree_stat(&dir).and_then(|stat| Ok((stat, worktree_patch(&dir)?))) {
         Ok((stat, patch)) => emit(msg("agent smith", diff_report(&stat, &patch))),
-        Err(e) => emit(msg("agent smith", format!("diff failed: {e}"))),
+        Err(e) => super::inline::refuse(format!("diff failed: {e}")),
     }
 }
 

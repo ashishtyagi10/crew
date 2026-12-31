@@ -310,6 +310,16 @@ pub enum PluginEvent {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         meta: String,
     },
+    /// The [`PluginCommand::Send`] numbered `seq` is over and started no task: a command, a
+    /// `#note`, `!cmd`. No [`PluginEvent::Task`] would ever say so, and `crew exec` waited for
+    /// one. `text` is all that was said, which the messages before this carried for the pane (for
+    /// `!cmd` the output alone, not its card);
+    /// `ok` false when nothing was done (no such command) or what ran failed.
+    Answered {
+        seq: u64,
+        ok: bool,
+        text: String,
+    },
     /// A swarm plan landed: the full task list, so the host can open/refresh
     /// the companion graph pane. Sent once per swarm run, before execution.
     HivePlan {

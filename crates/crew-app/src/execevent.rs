@@ -1,5 +1,6 @@
 //! `crew exec`: what ONE broker event means for a headless run. Pure — no I/O, no clock — so
 //! the mapping that decides the exit code is unit-tested without a broker.
+use crate::execwords::{clip, ended_badly, first_line, said};
 use crew_plugin::{PluginCommand, PluginEvent};
 
 /// Exit codes of `crew exec`, named so the docs, the help and the tests say the same thing.
@@ -92,6 +93,17 @@ impl Run {
                 }
                 self.answer = whole.then_some(text);
             }
+            // No task at all: a command, a `#note`. What it said went by as smith's bare words,
+            // which the banner's are too, so the broker says them again, as the whole of it.
+            PluginEvent::Answered { seq: 1, ok, text } => {
+                self.done = true;
+                if ok {
+                    self.answer = Some(text);
+                } else {
+                    r.log.push(text.clone());
+                    self.errors.push(text);
+                }
+            }
             // How the task ended: the broker says it in smith's bare words, with no task tag — the
             // changed-files receipt, the check's verdict, a `✗` line, a hook's refusal. This broker
             // runs one task, so what smith says between its start and its end is about it. The banner
@@ -157,36 +169,6 @@ impl Run {
         } else {
             EXIT_OK
         }
-    }
-}
-
-/// Smith's end-of-task words for a failure or a stop (`broker::stdio`, `receipt::headline`).
-fn ended_badly(text: &str) -> bool {
-    let head = first_line(text);
-    head.starts_with('\u{2717}')
-        || head.strip_prefix("task #").is_some_and(|r| {
-            let r = r.trim_start_matches(|c: char| c.is_ascii_digit());
-            r.starts_with(" failed \u{b7}") || r.starts_with(" stopped \u{b7}")
-        })
-}
-
-/// A reply as stderr names it: its first line, or all of a cut one, whose reason is its LAST line.
-fn said(text: &str) -> &str {
-    match crew_plugin::cut_short(text) {
-        true => text,
-        false => first_line(text),
-    }
-}
-
-fn first_line(s: &str) -> &str {
-    s.lines().next().unwrap_or("")
-}
-
-fn clip(s: &str, max: usize) -> String {
-    let one = s.replace('\n', " ");
-    match one.char_indices().nth(max) {
-        Some((i, _)) => format!("{}\u{2026}", &one[..i]),
-        None => one,
     }
 }
 
