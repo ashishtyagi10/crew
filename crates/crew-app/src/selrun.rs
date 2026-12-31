@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use crate::app::CrewApp;
 use crate::gridmark::Grain;
 use crate::gridsel::CellSel;
-use crate::pane::{Pane, PaneContent};
+use crate::pane::PaneContent;
 use crate::select::Drag;
 
 /// Max gap between two left clicks on the same spot for the second to
@@ -77,15 +77,6 @@ pub(crate) fn run_on(
     click.run
 }
 
-/// The word or `line` of a transcript at `cell`. False on any other text.
-fn chat_run(pane: &mut Pane, cell: (u16, u16), line: bool) -> bool {
-    let grain = if line { Grain::Line } else { Grain::Word };
-    match &mut pane.content {
-        PaneContent::Chat(c) => c.sel_run(cell, pane.grid, grain),
-        _ => false,
-    }
-}
-
 impl CrewApp {
     /// What a left press means when it lands on pane `i`, given how recently
     /// the last one did: the click *run*.
@@ -127,8 +118,9 @@ impl CrewApp {
 
     /// Widen the selection on pane `i` around `cell` to a word (or the whole
     /// `line`) and copy it. Terminals answer through alacritty's own semantic
-    /// and line selections, a transcript through its own ([`chat_run`]), every
-    /// other pane through [`crate::gridsel`], so the gesture means the same thing on a transcript as on a shell.
+    /// and line selections, a transcript and a document through their own
+    /// ([`crate::panesel`]), every other pane through [`crate::gridsel`], so
+    /// the gesture means the same thing on a transcript as on a shell.
     fn select_run(&mut self, i: usize, (col, row): (u16, u16), line: bool) {
         // The drag stays armed, now carrying the word or line: holding the
         // button and moving widens by whole words (lines), as in every
@@ -139,13 +131,14 @@ impl CrewApp {
             return;
         };
         self.drag = Some(Drag::widened((i, pane.uid), (col, row), line));
+        let grain = if line { Grain::Line } else { Grain::Word };
         if let PaneContent::Terminal(t) = &mut pane.content {
             if line {
                 t.pty.sel_line(col, row);
             } else {
                 t.pty.sel_word(col, row);
             }
-        } else if !chat_run(pane, (col, row), line) {
+        } else if !pane.own_sel_run((col, row), grain) {
             let cells = crate::gridsel::own_cells(pane, (col, row));
             let span = if line {
                 crate::gridsel::line_span(&cells, row)
@@ -161,7 +154,6 @@ impl CrewApp {
                 anchor: (lo, row),
                 cursor: (hi, row),
             });
-            let grain = if line { Grain::Line } else { Grain::Word };
             self.grid_mark_at(i, (col, row), grain);
         }
         if let Some(text) = self.pane_selection_text(i) {

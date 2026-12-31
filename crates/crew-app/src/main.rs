@@ -485,6 +485,7 @@ mod kittyheld;
 mod kittykey;
 mod kittyreport;
 mod kittytable;
+mod laidspan;
 mod lastout;
 mod layout;
 mod leading;
@@ -719,6 +720,7 @@ mod panerun;
 mod panes_roster;
 mod panescenes;
 mod panescroll;
+mod panesel;
 mod panespawn;
 mod panestate;
 mod panestatuscards;
@@ -755,6 +757,9 @@ mod popupshot_tests;
 #[path = "popupsweep_tests.rs"]
 mod popupsweep_tests;
 mod promptclick;
+#[cfg(test)]
+#[path = "readselshot_tests.rs"]
+mod readselshot_tests;
 #[cfg(test)]
 #[path = "reliefshot_tests.rs"]
 mod reliefshot_tests;

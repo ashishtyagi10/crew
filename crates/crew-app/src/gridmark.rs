@@ -14,7 +14,6 @@ use crew_render::CellView;
 
 use crate::app::CrewApp;
 use crate::gridsel::CellSel;
-use crate::pane::PaneContent;
 use crate::select::Drag;
 
 /// What the selection grows by: the click run that began it.
@@ -120,9 +119,8 @@ impl CrewApp {
     /// have moved since the press asked, so it is asked again.
     pub(crate) fn grid_extend(&mut self, i: usize, at: (u16, u16)) {
         if let Some(p) = self.panes.get_mut(i) {
-            match &mut p.content {
-                PaneContent::Chat(c) if c.sel.is_some() => return c.sel_to(at, p.grid),
-                _ => {}
+            if p.own_sel_to(at) {
+                return;
             }
         }
         self.cell_sel = match (&self.grid_mark, self.panes.get(i)) {

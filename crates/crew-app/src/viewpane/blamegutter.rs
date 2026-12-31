@@ -49,7 +49,7 @@ pub(crate) fn apply(lines: &mut [CardLine], labels: &[String], width: usize) {
             .chars()
             .chain(std::iter::repeat(' '))
             .take(width)
-            .map(|c| plain(c, fg, false))
+            .map(|c| super::rowseat::chrome(plain(c, fg, false)))
             .collect();
         head.append(&mut std::mem::take(line));
         *line = head;

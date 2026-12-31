@@ -9,10 +9,11 @@
 //! xterm's gesture, and every terminal's since.
 //!
 //! Only where the selection survives the scrolling: a terminal's lives in the
-//! buffer, an edited document's is source bytes ([`crate::viewmouse`]) and a
-//! transcript's is lines of its cards ([`crate::chatsel`]), while
-//! [`crate::gridsel`]'s is made of screen cells. A transcript's rows are not
-//! its pane's: over the header or the composer the pointer has left them.
+//! buffer, an edited document's is source bytes ([`crate::viewmouse`]), a
+//! transcript's and a read document's are lines of their text
+//! ([`crate::panesel`]), while [`crate::gridsel`]'s is made of screen cells.
+//! Those lines' rows are not the pane's: over a header, a composer or the
+//! heading a document keeps on its first row the pointer has left them.
 //!
 //! A held pointer sends no events, so the scroll runs on the poll tick. It
 //! is function, not decoration: Motion off scrolls the same rows.
@@ -54,8 +55,7 @@ impl CrewApp {
         let near = |px: f32, n: u16| (px.max(0.0) as u16).min(n.saturating_sub(1));
         let (dx, dy) = (self.cursor.0 - x, self.cursor.1 - y);
         let cell = (near(dx / cw, grid.cols), near(dy / ch, grid.rows));
-        let pane = self.panes.get(drag.pane)?;
-        let own = pane.chat_selected().and_then(|c| c.sel_reach(grid));
+        let own = self.panes.get(drag.pane)?.own_sel_reach();
         let (top, end) = own.unwrap_or((0, grid.rows));
         // A press can land just under the last row (the card's slack, its
         // bottom rule) and hold still there: that has not left anywhere.
@@ -151,13 +151,13 @@ impl CrewApp {
     }
 
     /// `(rows scrolled back, rows of history)` of pane `i`: a terminal, a
-    /// document being edited (what is above its last page), or a transcript
-    /// the drag began in.
+    /// document (what is above its last page) being edited or holding the
+    /// drag's selection, or a transcript the drag began in.
     pub(crate) fn drag_scrollback(&self, i: usize) -> Option<(usize, usize)> {
         let p = self.panes.get(i)?;
         match &p.content {
             PaneContent::Terminal(t) => Some((t.pty.display_offset(), t.pty.history_lines())),
-            PaneContent::View(v) if v.caret.is_some() => {
+            PaneContent::View(v) if v.caret.is_some() || v.sel.is_some() => {
                 Some(v.scrollback(p.grid.cols, p.grid.rows))
             }
             PaneContent::Chat(c) if c.sel.is_some() => c.sel_scrollback(p.grid),

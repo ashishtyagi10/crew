@@ -5,7 +5,8 @@
 //! selection, `PtyTerm::sel_start`), so output moves it with the text it is on
 //! and a cleared line takes it along; every other pane is made of screen
 //! cells, and its mark ([`crate::gridmark`]) lapses when their text moves,
-//! but for a transcript's, which is on its text too ([`crate::chatsel`]).
+//! but for a transcript's and a document's, which are on their text too
+//! ([`crate::panesel`]).
 //!
 //! Answered on RELEASE. Where a program has the mouse, Shift+drag is the only
 //! way to start a selection, so a Shift press that moves still starts one;
@@ -23,14 +24,12 @@ impl CrewApp {
     pub(crate) fn mark_press(&mut self, i: usize, (col, row): (u16, u16), block: bool) -> bool {
         let shift = self.mods.state().shift_key();
         if let Some(p) = self.panes.get_mut(i) {
-            if let PaneContent::Chat(c) = &mut p.content {
-                if shift && c.press_btn.is_none() && c.sel_holds(p.grid) {
-                    return true;
-                }
-                if c.sel_press((col, row), p.grid) {
-                    self.grid_mark = None;
-                    return false;
-                }
+            if shift && p.own_sel_holds() {
+                return true;
+            }
+            if p.own_sel_press((col, row)) {
+                self.grid_mark = None;
+                return false;
             }
         }
         let Some(PaneContent::Terminal(t)) = self.panes.get_mut(i).map(|p| &mut p.content) else {

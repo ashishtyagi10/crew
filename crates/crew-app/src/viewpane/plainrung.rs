@@ -86,6 +86,9 @@ pub(crate) fn unnumbered(
                 None => row.extend(body.iter().map(|c| plain(*c, ink, false))),
             }
             stamp.row(&mut row, body_at, i + 1, s, body.len());
+            if let Some(cell) = row.get_mut(body_at).filter(|_| !first) {
+                cell.lay = crate::chatlay::Lay::on(&chars[..s]);
+            }
             debug_assert!(row.len() <= cols, "a hanging wrap fits by construction");
             out.push(row);
             first = false;

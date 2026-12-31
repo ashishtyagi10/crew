@@ -148,6 +148,9 @@ impl ViewPane {
             }
             let _ = col;
         }
+        if let Some(s) = &self.sel {
+            s.wash(&mut out, &cache.lines, cols, top);
+        }
         // What the language server flagged, underlined where it said.
         if let (Some(d), crate::viewpane::LoadState::Ready { loaded, .. }) =
             (self.lsp.diags(), &self.state)

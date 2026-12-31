@@ -16,7 +16,7 @@ pub(super) fn banner(msg: &str, cols: usize) -> CardLine {
     while s.chars().count() < cols {
         s.push(' ');
     }
-    row(&s, t.text_muted, false)
+    super::rowseat::aside(row(&s, t.text_muted, false))
 }
 
 fn mb(bytes: u64) -> u64 {
@@ -117,7 +117,9 @@ pub(super) fn ready_lines(
             ));
             // An extract has no `md::syntax` language of its own — it is
             // prose lifted out of a PDF or a Word doc, not source.
-            numbered(text, cols, "", t.ink, t.text_muted, ws)
+            prepared
+                .map
+                .mapped(numbered(text, cols, "", t.ink, t.text_muted, ws))
         }
         // A pane too narrow for two honest columns answers `None` and the
         // unified rung takes it — the toggle is a request, not a promise the
@@ -131,7 +133,7 @@ pub(super) fn ready_lines(
                 None => diff_lines(text, cols, ws),
             };
             marks = shifted(found, out.len());
-            lines
+            prepared.map.mapped(lines)
         }
         Format::Markdown if !raw => {
             let (lines, found, pics) = super::mdrung::rung(text, &prepared.map, cols, reveal);

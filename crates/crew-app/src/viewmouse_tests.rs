@@ -7,17 +7,17 @@ use crate::viewpane::mousesel::tests::doc;
 use crate::viewpane::ViewPane;
 use winit::keyboard::ModifiersState;
 
-pub(super) const PLAIN: ModifiersState = ModifiersState::empty();
-pub(super) const SHIFT: ModifiersState = ModifiersState::SHIFT;
+pub(crate) const PLAIN: ModifiersState = ModifiersState::empty();
+pub(crate) const SHIFT: ModifiersState = ModifiersState::SHIFT;
 
-pub(super) fn guards() -> impl Sized {
+pub(crate) fn guards() -> impl Sized {
     (
         crate::app::theme_test_guard(),
         crate::linkhover::test_guard(),
     )
 }
 
-pub(super) fn setup(text: &str, editing: bool) -> CrewApp {
+pub(crate) fn setup(text: &str, editing: bool) -> CrewApp {
     let mut v = doc(text);
     let mut pane = term_pane(None);
     if !editing {
@@ -38,7 +38,7 @@ fn view(app: &mut CrewApp) -> &mut ViewPane {
 }
 
 /// The pointer on the `nth` cell from where `word` is drawn.
-pub(super) fn point(app: &mut CrewApp, word: &str, nth: usize) {
+pub(crate) fn point(app: &mut CrewApp, word: &str, nth: usize) {
     let cells = app.panes[0].cells(false);
     let rows = crate::copytext::rows(cells.iter().map(|c| (c.row, c.col, c.c, c.marks)));
     let hit = rows.iter().find_map(|(row, m)| {
@@ -56,7 +56,7 @@ fn at(app: &mut CrewApp, col: f32, row: f32) {
 }
 
 /// As `events.rs` answers a left press: the editor's first, then the grid's.
-pub(super) fn press(app: &mut CrewApp, mods: ModifiersState) {
+pub(crate) fn press(app: &mut CrewApp, mods: ModifiersState) {
     app.mods = mods.into();
     if !app.view_edit_click() {
         if let Some(i) = app.selection_press() {
@@ -65,13 +65,13 @@ pub(super) fn press(app: &mut CrewApp, mods: ModifiersState) {
     }
 }
 
-pub(super) fn click(app: &mut CrewApp, word: &str, nth: usize, mods: ModifiersState) {
+pub(crate) fn click(app: &mut CrewApp, word: &str, nth: usize, mods: ModifiersState) {
     point(app, word, nth);
     press(app, mods);
     app.selection_release();
 }
 
-pub(super) fn selected(app: &mut CrewApp) -> Option<String> {
+pub(crate) fn selected(app: &mut CrewApp) -> Option<String> {
     view(app).selected_text()
 }
 
@@ -171,7 +171,7 @@ fn held_past_the_edge_the_document_scrolls_and_the_selection_follows() {
     assert_eq!(crate::sysclip::text().as_deref(), Some("untouched"));
 }
 
-/// A viewer that is only read keeps the grid's selection, and its copy.
+/// A viewer that is only read has a selection on its lines, and its copy.
 #[test]
 fn a_reader_still_selects_and_copies_as_every_pane_does() {
     let _g = guards();

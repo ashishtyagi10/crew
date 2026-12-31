@@ -55,6 +55,7 @@ pub(crate) fn apply(lines: &mut [CardLine], marks: &[Option<Mark>], at: usize) {
             Some((c, fg)) => vec![plain(c, fg, true), plain(' ', fg, false)],
             None => vec![plain(' ', (0, 0, 0), false); WIDTH],
         };
+        head = head.into_iter().map(super::rowseat::chrome).collect();
         head.append(&mut std::mem::take(line));
         *line = head;
     }

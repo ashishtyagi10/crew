@@ -58,13 +58,15 @@ pub(crate) fn text_cols(line: &CardLine) -> Vec<Option<u16>> {
         return vec![None; line.len()];
     }
     let on = line.iter().position(|c| matches!(c.lay, Lay::On(_)));
-    // Column 0 is the card's margin, or the thread's trunk down it.
+    // Column 0 is the card's margin, or the thread's trunk down it; in a
+    // plain file with no gutter it is the file's own first character.
     let margin = |c: char| c == ' ' || c == crate::chattrunk::TRUNK;
     let (mut col, mut before) = (0, None);
     let mut out = Vec::with_capacity(line.len());
     for (i, cell) in line.iter().enumerate() {
         let w = crate::chatwidth::char_w(cell.c) as u16;
-        let seats = cell.lay == Lay::Chrome || (i == 0 && margin(cell.c));
+        let seat0 = i == 0 && cell.src.is_none() && margin(cell.c);
+        let seats = cell.lay == Lay::Chrome || seat0;
         let text = !seats && on.is_none_or(|on| i >= on);
         let at = before.filter(|_| w == 0).unwrap_or(col);
         out.push(text.then_some(at));
