@@ -44,6 +44,7 @@ fn the_pass_is_handed_the_command_the_output_and_one_instruction() {
     assert!(task.contains("do not commit"), "{task}");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_pass_runs_once_and_never_starts_another_from_inside_itself() {
     let session = Session::default();
@@ -97,6 +98,7 @@ fn a_stopped_task_starts_no_pass() {
 
 /// The verdict before the pass is out of date once the pass has edited: it was all that was said
 /// when the pass itself ended in an error.
+#[cfg(unix)]
 #[test]
 fn a_pass_that_ends_in_an_error_still_says_how_the_check_went() {
     let session = Session::default();
@@ -165,4 +167,17 @@ fn what_crew_remembers_rides_in_the_repair_prompt_only_when_there_is_something_t
         !without.contains("remembers"),
         "a first failure invented a history: {without}"
     );
+}
+
+/// Killed at its limit it has no verdict: nothing is announced, asked or run, and the next failure
+/// still gets its pass.
+#[test]
+fn a_check_that_did_not_finish_takes_no_pass() {
+    let session = Session::default();
+    let (said, mut emit) = capture();
+    let mut repair = |_: &str| panic!("asked to fix a check nobody saw fail");
+    let o = outcome(Err("timed out after 120s; command killed".into()));
+    take_one_pass(&session, &brief("false", &o, None), &mut repair, &mut emit).unwrap();
+    assert!(said.lock().unwrap().is_empty());
+    assert!(!session.repairing.load(Ordering::Relaxed), "the flag stuck");
 }

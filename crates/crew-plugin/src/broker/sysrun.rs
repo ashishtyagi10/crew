@@ -101,16 +101,13 @@ pub(crate) fn run_with(cmd: &str, timeout: Duration) -> Result<String, String> {
                 let _ = child.kill();
                 let _ = child.wait();
                 // Direct kill only reaches `sh`; sweep the whole group so any
-                // backgrounded descendant is stopped too (best effort — we're
-                // already returning an error and don't wait on the drain
-                // threads here, so this is purely process hygiene).
+                // backgrounded descendant is stopped too, which also closes
+                // the pipes: what it had printed is where it was (`runlate`).
                 kill_group(pgid);
-                // Name the knob. A limit that only says no leaves the user
-                // to guess that it is adjustable at all.
-                return Err(format!(
-                    "timed out after {timeout:?}; command killed \u{2014} raise it with \
-                     CREW_SYS_TIMEOUT_MS"
-                ));
+                let grace = Duration::from_millis(500);
+                let out = out_rx.recv_timeout(grace).ok();
+                let printed = out.zip(err_rx.recv_timeout(grace).ok());
+                return Err(super::runlate::said(timeout, printed));
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),
             Err(e) => return Err(format!("wait: {e}")),

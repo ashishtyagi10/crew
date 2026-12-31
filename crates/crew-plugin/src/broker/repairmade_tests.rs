@@ -165,3 +165,16 @@ fn the_graph_ends_on_the_pass_that_worked_and_never_counts_one_breakage_twice() 
     let turns = super::super::recall::lock(&b.session.recall).stats()[0];
     assert_eq!(turns, 2, "a second failure was written");
 }
+
+/// Neither "passed" nor "not enough": the pass may have fixed it. A shell that cannot start ends
+/// the same way as a check past its limit, with no verdict.
+#[test]
+fn a_check_with_no_verdict_after_the_pass_claims_neither() {
+    let late = outcome(Err("timed out after 120s; command killed".into()));
+    for changed in [Some(true), Some(false), None] {
+        let said = verdict("make", &late, changed);
+        let want = "check: make \u{2014} did not finish\ntimed out after 120s; command killed\n\
+                    (so it is not known whether the pass fixed it)";
+        assert_eq!(said, want);
+    }
+}

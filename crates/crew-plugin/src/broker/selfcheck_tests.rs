@@ -1,3 +1,4 @@
+use super::super::checkverdict::FAIL_LINES;
 use super::*;
 
 fn temp(tag: &str) -> PathBuf {

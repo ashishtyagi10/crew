@@ -541,3 +541,28 @@ mod lsp {
         assert!(!t.capabilities().iter().any(|l| l.starts_with("lsp")));
     }
 }
+
+/// The ledger keeps what was done, not what a program printed: one line, as for a command that ran
+/// and failed. An edit's error has rows of the file under it, and is refused with no command run.
+#[test]
+fn the_ledger_keeps_the_first_line_of_an_error() {
+    let d = std::env::temp_dir().join(format!("crew-ledger-line-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    let file = d.join("a.txt");
+    std::fs::write(&file, "let one = 1;\nlet two = 2;\n").unwrap();
+    let mut t = SessionTools::for_requester(host(), true, Requester::LocalPane);
+    t.ledger = Some(crate::broker::ledger::Ledger::at(d.join("ledger.jsonl")));
+    let args = serde_json::json!({"path": file, "old": "let one = 3;", "new": "x"}).to_string();
+    let err = t.call("sys", "edit", &args).unwrap_err();
+    assert!(err.lines().count() > 1, "one line proves nothing: {err}");
+    let kept = std::fs::read_to_string(d.join("ledger.jsonl")).unwrap();
+    let kept: serde_json::Value = serde_json::from_str(kept.trim()).unwrap();
+    let first = err.lines().next().unwrap();
+    assert!(
+        kept.to_string()
+            .contains(&serde_json::json!(first).to_string()),
+        "{kept}"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}

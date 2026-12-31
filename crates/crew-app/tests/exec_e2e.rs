@@ -5,6 +5,9 @@ use std::process::Command;
 #[path = "common/execinline.rs"]
 mod execinline;
 #[cfg(unix)]
+#[path = "common/execlate.rs"]
+mod execlate;
+#[cfg(unix)]
 #[path = "common/execstub.rs"]
 mod execstub;
 #[cfg(unix)]

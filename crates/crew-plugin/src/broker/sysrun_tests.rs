@@ -27,6 +27,19 @@ fn run_times_out_and_kills() {
     assert!(e.contains("CREW_SYS_TIMEOUT_MS"), "{e}");
 }
 
+/// The last thing it printed is where it was, from a command it left behind too.
+#[test]
+fn a_killed_command_says_what_it_had_printed() {
+    let limit = Duration::from_millis(1_500);
+    let e = run_with("echo one; echo two >&2; sleep 30", limit).unwrap_err();
+    let end = "it had printed:\none\n--- stderr ---\ntwo";
+    assert!(e.ends_with(end), "{e}");
+    let e = run_with("(echo late; sleep 30) & wait", limit).unwrap_err();
+    assert!(e.ends_with("it had printed:\nlate"), "{e}");
+    let e = run_with("sleep 30", Duration::from_millis(200)).unwrap_err();
+    assert!(e.ends_with("it had printed nothing"), "{e}");
+}
+
 /// The default deadline itself is pinned by a `const` assertion next to the
 /// constant in `sysrun.rs` — a compile error beats a test failure for an
 /// invariant that is knowable without running anything.

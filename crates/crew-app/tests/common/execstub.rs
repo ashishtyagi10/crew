@@ -39,6 +39,18 @@ pub fn exec_as(
     args: &[&str],
     answer: impl Fn(&str) -> String + Send + 'static,
 ) -> (Option<i32>, String, String) {
+    exec_with(&[], shape, tag, check, args, answer)
+}
+
+/// [`exec_as`], with `env` set on top of the clean environment.
+pub fn exec_with(
+    env: &[(&str, &str)],
+    shape: &'static str,
+    tag: &str,
+    check: &str,
+    args: &[&str],
+    answer: impl Fn(&str) -> String + Send + 'static,
+) -> (Option<i32>, String, String) {
     let d = scratch(tag);
     let home = scratch(&format!("{tag}-home"));
     // git knows nobody here and may not guess, as on a CI runner.
@@ -68,6 +80,7 @@ pub fn exec_as(
         .env("CREW_CREDENTIALS_PATH", home.join("credentials.json"))
         .env("DASHSCOPE_API_KEY", "sk-decoy-not-a-real-key")
         .env("CREW_DASHSCOPE_BASE_URL", &stub.base)
+        .envs(env.iter().copied())
         .stdin(std::process::Stdio::null())
         .output()
         .unwrap();

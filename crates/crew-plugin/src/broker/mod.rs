@@ -122,6 +122,7 @@ mod ruledpropose;
 mod run;
 mod rundigest;
 mod runfit;
+mod runlate;
 mod saysnothing;
 mod selfcheck;
 mod selfrepair;

@@ -654,7 +654,7 @@ impl super::toolcall::ToolRunner for SessionTools {
             let (outcome, note) = match &out {
                 Ok(t) if self.failed(server, tool, t) => ("failed", t.lines().next().unwrap_or("")),
                 Ok(_) => ("ran", ""),
-                Err(e) => ("failed", e.as_str()),
+                Err(e) => ("failed", e.lines().next().unwrap_or("")),
             };
             self.note(rec("allow", note).with_outcome(outcome));
         }

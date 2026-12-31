@@ -239,6 +239,13 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 51 (smith 7, "a check that did not finish still starts a repair pass", rounds 39 and 47): a check that ran out of time is not a failing one.** The project's check has 120 s. One still running then is killed and has
+no verdict, crew says `did not finish`, and then goes on as if it had failed: the model is told "the project's own check failed after the change you just made", edits files unasked on no evidence, the check runs for its whole limit again, and the end is "one pass was not enough".
+A slow suite pays that after every task. Now no verdict starts no pass. And the killed command's own words are kept, for the check, `!cmd` and the agent's `sys:run`: they were read and thrown away, and the last lines are what tells a slow run from a hung one.
+A second check that ran out of time says it is not known whether the pass fixed it; a killed `!cmd` no longer says "did not run". Exit codes stay.
+Measured: the real binary on a stub, a check that never ends, a limit of 1.5 s: model calls that edit, check runs, time, stderr, before → after. Rows on screen: `taking one pass`, the pass's card and the second verdict go; at most three lines of output come. Cut line: three red gates, then row 5.
+Taken over row 3 (opening diet): the plate stands alone now and the snapshot hint is said once a session, so little of it is left.
+
 **Round 50 (ai, "take first next" of round 46): a phone or a schedule may not write what crew runs or trusts.** A write is `Reversible`, so for a message or a schedule it runs unasked, while `sys:run` is refused. But crew runs some files by itself. Driven on main with the real
 broker and a scripted model, as `channel:` and `trigger:`: a write to `.crew/check` (`.CREW/check` too), `hooks.json`, `.git/config` or `~/.gitconfig` (`core.fsmonitor`, at the next git call crew makes), `AGENTS.md` naming `make test`, `.crew/mcp.json`, crew's own `mcp.json`, `~/.zshrc` (the next broker's
 shell probe) or a link to one of them each ran a command nobody allowed; so did a plain folder given a `HEAD` and a `config`, which git takes for a repository. Now such a write or edit is refused before any hook, for anyone but the person at the pane, the model is told what to do instead, and the ledger keeps it as a refusal. Judged as spelled and as it really is: links followed both ways, case folded, a folder known by its identity and not its name.
