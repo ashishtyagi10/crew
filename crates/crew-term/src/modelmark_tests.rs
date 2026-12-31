@@ -52,10 +52,10 @@ fn a_selection_that_is_gone_is_not_extended() {
     assert_eq!(t.sel_text(), None);
 }
 
-/// A block dragged up and one column right is empty to alacritty: it must
-/// not be read as a mark, or the anchor is lost for the rest of the drag.
+/// A block dragged up and one column right, then on to the left: the anchor
+/// holds while the drag changes sides, and a new mark starts afresh.
 #[test]
-fn a_block_that_passes_through_nothing_keeps_its_anchor() {
+fn a_block_that_changes_sides_keeps_its_anchor() {
     let mut t = numbered();
     t.sel_start(5, 4, true);
     t.sel_update(6, 3);
@@ -92,14 +92,42 @@ fn a_mark_whose_line_was_thrown_away_is_none() {
     }
 }
 
-/// Dragged up and one column right, a block is empty and runs backwards.
+/// Dragged up and to the right, a block's anchor is its LOWER end: that is
+/// the line to follow when output moves the text.
 #[test]
-fn an_empty_backward_block_moves_with_its_text() {
+fn a_block_dragged_up_and_right_moves_with_its_text() {
     let mut t = numbered();
     t.sel_start(5, 4, true); // line 17
     t.sel_update(6, 3);
-    assert_eq!(t.sel_text(), None);
+    assert_eq!(t.sel_text().as_deref(), Some("00\n00"));
     print(&mut t, 20..21);
     t.sel_update(9, 4); // line 18
     assert_eq!(t.sel_text().as_deref(), Some("00017\n00018"));
+}
+
+/// Its upper line has left a full scrollback, the anchor's has not: a block
+/// dragged up and to the right is still followed by the end it began on.
+#[test]
+fn a_block_keeps_its_anchor_when_its_top_line_is_thrown_away() {
+    let mut t = numbered();
+    t.sel_start(5, 4, true); // line 17
+    t.sel_update(9, 3);
+    print(&mut t, 20..10_024); // the oldest line kept is 17
+    t.sel_update(9, 0);
+    let text = t.sel_text().expect("a selection");
+    assert!(text.starts_with("00017\n00018\n"), "{:?}", &text[..12]);
+}
+
+/// A scroll region can bring a backward drag's two ends together, which leaves
+/// it empty: the drag still goes on from the anchor, not from the last line.
+#[test]
+fn a_drag_a_scroll_region_emptied_keeps_its_anchor() {
+    let mut t = HeadlessTerm::new(GridSize { cols: 20, rows: 8 });
+    t.feed(b"aaaaaaaaaa\r\nbbbbbbbbbb\r\ncccccccccc\r\ndddddddddd");
+    t.sel_start(4, 2, false);
+    t.sel_update(5, 1);
+    t.feed(b"\x1b[3;8r\x1b[8;1H\n"); // rows 2 to 7 go up by one
+    assert_eq!(t.sel_text(), None);
+    t.sel_update(6, 0);
+    assert_eq!(t.sel_text().as_deref(), Some("aaaa\nbbbbb"));
 }

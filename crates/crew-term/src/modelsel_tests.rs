@@ -110,3 +110,51 @@ fn a_far_end_thrown_away_does_not_move_the_anchor() {
     let text = t.sel_text().expect("a selection");
     assert!(text.starts_with("9\nline 00010\n"), "{:?}", &text[..24]);
 }
+
+/// A block is the same rectangle whichever corner the press was on. Which end
+/// loses its last cell goes by COLUMN in a block, not by reading order: up and
+/// to the right, and down and to the left, it came out a column short at each
+/// side, and two columns came out as nothing.
+#[test]
+fn a_block_takes_the_same_columns_from_any_corner() {
+    let corners = [
+        ("down right", (1, 0), (3, 2)),
+        ("up left", (3, 2), (1, 0)),
+        ("up right", (1, 2), (3, 0)),
+        ("down left", (3, 0), (1, 2)),
+    ];
+    for (name, from, to) in corners {
+        let mut t = HeadlessTerm::new(GridSize { cols: 10, rows: 4 });
+        t.feed(b"abcde\r\nABCDE\r\nvwxyz");
+        t.sel_start(from.0, from.1, true);
+        t.sel_update(to.0, to.1);
+        assert_eq!(t.sel_text().as_deref(), Some("bcd\nBCD\nwxy"), "{name}");
+        // What is lit is what is copied.
+        let bg = crate::model::modelcells::selection_bg();
+        let lit = |c: &&crate::RenderCell| c.bg == bg;
+        let cells = t.cells(false);
+        let mut lit: Vec<(u16, u16)> = cells.iter().filter(lit).map(|c| (c.row, c.col)).collect();
+        lit.sort_unstable();
+        let want: Vec<_> = (0..3).flat_map(|r| (1..4).map(move |c| (r, c))).collect();
+        assert_eq!(lit, want, "{name}");
+    }
+}
+
+/// One column wide, straight up or straight down, and two columns wide on the
+/// diagonal: none of them is empty.
+#[test]
+fn a_narrow_block_is_never_empty() {
+    let narrow = [
+        ("up", (2, 1), (2, 0), "c\nC"),
+        ("down", (2, 0), (2, 1), "c\nC"),
+        ("up, one right", (2, 1), (3, 0), "cd\nCD"),
+        ("down, one left", (3, 0), (2, 1), "cd\nCD"),
+    ];
+    for (name, from, to, want) in narrow {
+        let mut t = HeadlessTerm::new(GridSize { cols: 10, rows: 3 });
+        t.feed(b"abcde\r\nABCDE");
+        t.sel_start(from.0, from.1, true);
+        t.sel_update(to.0, to.1);
+        assert_eq!(t.sel_text().as_deref(), Some(want), "{name}");
+    }
+}
