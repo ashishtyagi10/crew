@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use crate::app::CrewApp;
 use crate::gridmark::Grain;
 use crate::gridsel::CellSel;
-use crate::pane::PaneContent;
+use crate::pane::{Pane, PaneContent};
 use crate::select::Drag;
 
 /// Max gap between two left clicks on the same spot for the second to
@@ -77,6 +77,15 @@ pub(crate) fn run_on(
     click.run
 }
 
+/// The word or `line` of a transcript at `cell`. False on any other text.
+fn chat_run(pane: &mut Pane, cell: (u16, u16), line: bool) -> bool {
+    let grain = if line { Grain::Line } else { Grain::Word };
+    match &mut pane.content {
+        PaneContent::Chat(c) => c.sel_run(cell, pane.grid, grain),
+        _ => false,
+    }
+}
+
 impl CrewApp {
     /// What a left press means when it lands on pane `i`, given how recently
     /// the last one did: the click *run*.
@@ -136,7 +145,7 @@ impl CrewApp {
             } else {
                 t.pty.sel_word(col, row);
             }
-        } else {
+        } else if !chat_run(pane, (col, row), line) {
             let cells = crate::gridsel::own_cells(pane, (col, row));
             let span = if line {
                 crate::gridsel::line_span(&cells, row)

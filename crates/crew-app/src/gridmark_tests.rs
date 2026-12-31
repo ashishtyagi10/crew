@@ -6,16 +6,16 @@ use crate::pane::{Pane, PaneContent};
 use crate::pointer::prog::app_tests::{app_with, term_pane};
 use winit::keyboard::ModifiersState;
 
-pub(super) const PLAIN: ModifiersState = ModifiersState::empty();
-pub(super) const SHIFT: ModifiersState = ModifiersState::SHIFT;
+pub(crate) const PLAIN: ModifiersState = ModifiersState::empty();
+pub(crate) const SHIFT: ModifiersState = ModifiersState::SHIFT;
 
-pub(super) fn with(content: PaneContent) -> Pane {
+pub(crate) fn with(content: PaneContent) -> Pane {
     let mut p = term_pane(None);
     p.content = content;
     p
 }
 
-pub(super) fn chat_pane() -> Pane {
+pub(crate) fn chat_pane() -> Pane {
     let mut chat = crate::chat::tests::pane();
     chat.push_capped(msg("coder", "alpha beta gamma delta\n\nsecond line here"));
     let lines: Vec<String> = (1..=14).map(|n| format!("folded{n} row")).collect();
@@ -23,20 +23,20 @@ pub(super) fn chat_pane() -> Pane {
     with(PaneContent::Chat(chat))
 }
 
-pub(super) fn chat() -> CrewApp {
+pub(crate) fn chat() -> CrewApp {
     let app = app_with(vec![chat_pane()], true, 0);
     crate::sysclip::put("untouched".into());
     app
 }
 
-pub(super) fn say(app: &mut CrewApp, text: &str) {
+pub(crate) fn say(app: &mut CrewApp, text: &str) {
     let PaneContent::Chat(c) = &mut app.panes[0].content else {
         unreachable!()
     };
     c.push_capped(msg("coder", text));
 }
 
-pub(super) fn expanded(app: &CrewApp) -> bool {
+pub(crate) fn expanded(app: &CrewApp) -> bool {
     match &app.panes[0].content {
         PaneContent::Chat(c) => c.messages[1].expanded,
         _ => unreachable!(),
@@ -44,7 +44,7 @@ pub(super) fn expanded(app: &CrewApp) -> bool {
 }
 
 /// Put the pointer on the `nth` glyph of `word`, where the frame drew it.
-pub(super) fn point(app: &mut CrewApp, word: &str, nth: usize) {
+pub(crate) fn point(app: &mut CrewApp, word: &str, nth: usize) {
     let scenes = app.build_frame();
     let (cw, ch) = (8.0, 17.0);
     let hit = scenes.iter().find_map(|s| {
@@ -64,7 +64,7 @@ pub(super) fn point(app: &mut CrewApp, word: &str, nth: usize) {
 }
 
 /// A left press where the pointer is, as `events.rs` makes it.
-pub(super) fn press(app: &mut CrewApp, mods: ModifiersState) {
+pub(crate) fn press(app: &mut CrewApp, mods: ModifiersState) {
     app.mods = mods.into();
     // Shift goes down first, and the pane with the keys hears it.
     let grid = app.panes[0].grid;
@@ -89,19 +89,19 @@ pub(super) fn press(app: &mut CrewApp, mods: ModifiersState) {
     }
 }
 
-pub(super) fn release(app: &mut CrewApp) {
+pub(crate) fn release(app: &mut CrewApp) {
     let dragged = app.selection_release();
     let swapped = app.card_drop();
     app.click_release(dragged || swapped);
 }
 
-pub(super) fn click(app: &mut CrewApp, word: &str, nth: usize, mods: ModifiersState) {
+pub(crate) fn click(app: &mut CrewApp, word: &str, nth: usize, mods: ModifiersState) {
     point(app, word, nth);
     press(app, mods);
     release(app);
 }
 
-pub(super) fn drag(
+pub(crate) fn drag(
     app: &mut CrewApp,
     from: (&str, usize),
     to: (&str, usize),
@@ -114,16 +114,16 @@ pub(super) fn drag(
     release(app);
 }
 
-pub(super) fn selected(app: &CrewApp) -> Option<String> {
+pub(crate) fn selected(app: &CrewApp) -> Option<String> {
     app.pane_selection_text(0)
 }
 
-pub(super) fn copied() -> String {
+pub(crate) fn copied() -> String {
     crate::sysclip::text().unwrap_or_default()
 }
 
 /// The glyphs the frame washes in the selection colour, in reading order.
-pub(super) fn washed(app: &mut CrewApp) -> String {
+pub(crate) fn washed(app: &mut CrewApp) -> String {
     let wash = crate::gridsel::wash();
     let scenes = app.build_frame();
     let cells = scenes.iter().flat_map(|s| s.cells.iter());

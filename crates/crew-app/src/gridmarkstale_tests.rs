@@ -66,23 +66,25 @@ fn the_click_that_extends_does_not_toggle_the_fold_it_lands_on() {
 fn text_that_moved_under_the_mark_leaves_nothing_to_extend() {
     let _g = crate::app::theme_test_guard();
     let _h = crate::linkhover::test_guard();
-    let mut app = chat();
-    click(&mut app, "beta", 0, PLAIN);
-    // Replies until the first one's rows are pushed up.
-    let long = vec!["a new reply"; 60].join("\n\n");
-    say(&mut app, &long);
-    let PaneContent::Chat(c) = &mut app.panes[0].content else {
-        unreachable!()
+    // A Far pane is made of screen cells; a transcript's mark is on its text.
+    let far = |tag: &str, more: &[&str]| {
+        let dir = std::env::temp_dir().join(format!("crew-gridmark-{tag}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["f03nm", "f04nm", "f05nm", "f06nm"].iter().chain(more) {
+            std::fs::write(dir.join(name), "").unwrap();
+        }
+        PaneContent::Far(crate::farpane::FarPane::new(dir))
     };
-    c.scroll = 5;
-    app.build_frame();
-    click(&mut app, "a new reply", 4, SHIFT);
+    let mut app = app_with(vec![with(far("then", &[]))], false, 0);
+    crate::sysclip::put("untouched".into());
+    click(&mut app, "f03nm", 0, PLAIN);
+    // Two names above it: every row below them is two further down.
+    app.panes[0].content = far("now", &["a1", "a2"]);
+    click(&mut app, "f05nm", 2, SHIFT);
     assert_eq!((selected(&app), copied()), (None, "untouched".into()));
     // That click left a mark of its own.
-    click(&mut app, "a new reply", 10, SHIFT);
-    assert_eq!(copied(), "w reply");
-    let scrolled = matches!(&app.panes[0].content, PaneContent::Chat(c) if c.scroll == 5);
-    assert!(scrolled, "Shift is not typing: the view stays put");
+    click(&mut app, "f05nm", 4, SHIFT);
+    assert_eq!(copied(), "5nm");
     app.scroll_at_cursor(3, true);
     assert!(app.grid_mark.is_none(), "a scroll drops it");
 }
@@ -127,12 +129,12 @@ fn what_is_lit_stays_lit_until_the_shift_click_is_let_go() {
     point(&mut app, "folded1", 6);
     press(&mut app, SHIFT);
     assert_eq!(washed(&mut app), "beta");
-    // Its text moves before the button comes up: nothing left to extend, and
-    // still not a click on the fold.
+    // Its text moves before the button comes up: the mark went with it, and
+    // it is still not a click on the fold.
     let long = vec!["a new reply"; 60].join("\n\n");
     say(&mut app, &long);
     release(&mut app);
-    assert_eq!((selected(&app), copied()), (None, "beta".into()));
+    assert!(copied().starts_with("beta gamma delta"));
     assert!(!expanded(&app));
 }
 

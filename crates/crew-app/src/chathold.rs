@@ -13,12 +13,10 @@
 //! [`Laid::back`] is the one answer to "how far back is the window": the draw
 //! (`chatglide::place`), the click (`chatfold::hit_line`), the find wash and
 //! the border thumb all ask it. At the live bottom it is 0 and looks nothing up.
-use std::ops::Range;
-
 use crate::chat::ChatPane;
 use crate::chatflow::stream_key;
+pub(crate) use crate::chatlaid::Laid;
 use crate::chatlayout::Message;
-use crate::chatmsgs::View;
 
 /// Which line of its card the top one is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,15 +42,13 @@ pub(crate) struct Hold {
     line: Line,
 }
 
-/// One layout of the transcript: `total` lines, card `i` on `spans[i]`, as
-/// `card_lines_spanned` built them at `cols` and `now`.
-pub(crate) struct Laid<'a> {
-    pub(crate) messages: &'a [&'a Message],
-    pub(crate) spans: &'a [Range<usize>],
-    pub(crate) total: usize,
-    pub(crate) view: View<'a>,
-    pub(crate) cols: usize,
-    pub(crate) now: u64,
+impl Hold {
+    /// The streaming card of `who` stamped `was` settled as `ts`.
+    pub(crate) fn settled(&mut self, who: &str, was: &str, ts: &str) {
+        if self.who == who && self.ts == was {
+            self.ts = ts.to_string();
+        }
+    }
 }
 
 impl Laid<'_> {
@@ -76,6 +72,13 @@ impl Laid<'_> {
     }
 
     fn start_of(&self, h: &Hold) -> Option<usize> {
+        // With no card at all there is nothing to stand in for it.
+        self.spans.first()?;
+        Some(self.line_of(h).unwrap_or_else(|| self.heir(h)))
+    }
+
+    /// The line `h` names, `None` when its card is gone.
+    pub(crate) fn line_of(&self, h: &Hold) -> Option<usize> {
         if let Line::After(n) = h.line {
             return self.spans.last().map(|s| s.end + n);
         }
@@ -83,12 +86,8 @@ impl Laid<'_> {
             let m = self.messages[*i];
             m.ts == h.ts && stream_key(&m.sender) == h.who
         };
-        let Some(i) = (0..self.spans.len())
-            .filter(same)
-            .min_by_key(|i| i.abs_diff(h.at))
-        else {
-            return Some(self.heir(h));
-        };
+        let near = |i: &usize| i.abs_diff(h.at);
+        let i = (0..self.spans.len()).filter(same).min_by_key(near)?;
         let span = &self.spans[i];
         Some(match h.line {
             Line::Lead(n) => span.start.saturating_add_signed(n),
@@ -112,7 +111,7 @@ impl Laid<'_> {
     }
 
     /// The hold that keeps line `start` at the top.
-    fn hold(&self, start: usize) -> Option<Hold> {
+    pub(crate) fn hold(&self, start: usize) -> Option<Hold> {
         let last = self.spans.len().checked_sub(1)?;
         let i = self.spans.iter().position(|s| s.end > start);
         let at = i.unwrap_or(last);
@@ -134,21 +133,6 @@ impl Laid<'_> {
 }
 
 impl ChatPane {
-    /// Run `f` on the transcript as it is laid out at `cols`, at `now`.
-    pub(crate) fn laid<T>(&self, cols: u16, now: u64, f: impl FnOnce(&Laid<'_>) -> T) -> T {
-        let (messages, view) = (self.visible_messages(), self.view());
-        let cols = usize::from(cols.max(1));
-        let (lines, spans) = crate::chatmsgs::card_lines_spanned(&messages, cols, now, view);
-        f(&Laid {
-            messages: &messages,
-            spans: &spans,
-            total: lines.len(),
-            view,
-            cols,
-            now,
-        })
-    }
-
     /// Scroll the card view `delta` lines back from what is drawn now, and
     /// hold the line that lands on top. `budget` is the message area's rows.
     pub(crate) fn scroll_held(&mut self, delta: i32, cols: u16, budget: usize) {
@@ -178,10 +162,12 @@ impl ChatPane {
     pub(crate) fn hold_settled(&mut self, sender: &str, ts: &str) {
         let who = stream_key(sender);
         let live = self.streaming.iter().find(|m| stream_key(&m.sender) == who);
-        if let (Some(h), Some(m)) = (&mut self.hold, live) {
-            if h.who == who && h.ts == m.ts {
-                h.ts = ts.to_string();
-            }
+        let Some(m) = live else { return };
+        if let Some(h) = &mut self.hold {
+            h.settled(who, &m.ts, ts);
+        }
+        if let Some(s) = &mut self.sel {
+            s.settled(who, &m.ts, ts);
         }
     }
 }

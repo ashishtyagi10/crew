@@ -1,8 +1,8 @@
 //! Mouse text selection: click-drag highlights a range, releasing copies it.
 //! Terminal panes select through alacritty's own `Selection` (Alt+drag for a
-//! rectangular block); every other pane kind selects through the pane-agnostic
-//! [`crate::gridsel`] path, which works off the rendered cell grid. A document
-//! being edited keeps its own selection, and copies none ([`crate::viewmouse`]).
+//! rectangular block); a transcript keeps its own ([`crate::chatsel`]), as does
+//! a document being edited, which copies none ([`crate::viewmouse`]); every other
+//! pane selects through [`crate::gridsel`], off the rendered cell grid.
 
 use crate::app::CrewApp;
 use crate::gridmark::Grain;
@@ -92,7 +92,9 @@ impl CrewApp {
     pub(crate) fn selection_press(&mut self) -> Option<usize> {
         let focused = self.focus_at_cursor();
         let kept = self.cell_sel.take();
-        if let Some((pane, col, row)) = self.cursor_any_cell() {
+        let hit = self.cursor_any_cell();
+        self.drop_chat_sels(hit.map(|(i, ..)| i));
+        if let Some((pane, col, row)) = hit {
             let block = self.mods.state().alt_key();
             let extend = self.mark_press(pane, (col, row), block);
             self.cell_sel = kept.filter(|s| extend && s.pane == pane);
@@ -137,7 +139,7 @@ impl CrewApp {
         {
             return;
         }
-        let off = self.drag_scrollback(drag.pane).map_or(0, |(o, _)| o);
+        let off = self.drag_off(drag.pane).unwrap_or(0);
         if let Some(d) = self.drag.as_mut() {
             d.moved = true;
             d.at = (col, row);
@@ -178,6 +180,9 @@ impl CrewApp {
         let pane = self.panes.get(i)?;
         if let PaneContent::Terminal(t) = &pane.content {
             return t.pty.sel_text();
+        }
+        if let Some(c) = pane.chat_selected() {
+            return c.sel_text(pane.grid.cols);
         }
         let sel = self.cell_sel.as_ref().filter(|s| s.pane == i)?;
         // An inbox's cards: only the inside of the one the drag began in.

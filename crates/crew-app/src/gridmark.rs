@@ -14,6 +14,7 @@ use crew_render::CellView;
 
 use crate::app::CrewApp;
 use crate::gridsel::CellSel;
+use crate::pane::PaneContent;
 use crate::select::Drag;
 
 /// What the selection grows by: the click run that began it.
@@ -118,6 +119,12 @@ impl CrewApp {
     /// Carry the selection from the mark to `at` of pane `i`. The text may
     /// have moved since the press asked, so it is asked again.
     pub(crate) fn grid_extend(&mut self, i: usize, at: (u16, u16)) {
+        if let Some(p) = self.panes.get_mut(i) {
+            match &mut p.content {
+                PaneContent::Chat(c) if c.sel.is_some() => return c.sel_to(at, p.grid),
+                _ => {}
+            }
+        }
         self.cell_sel = match (&self.grid_mark, self.panes.get(i)) {
             (Some(m), Some(p)) if self.grid_mark_holds(i, at) => {
                 let cells = crate::gridsel::own_cells(p, m.origin);
@@ -153,7 +160,7 @@ impl CrewApp {
 
 #[cfg(all(test, unix))]
 #[path = "gridmark_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(all(test, unix))]
 #[path = "gridmarkstale_tests.rs"]

@@ -67,7 +67,8 @@ pub(crate) fn place(
     view: View<'_>,
     now_ms: u64,
 ) -> Vec<(u16, CardLine)> {
-    let (lines, spans) = crate::chatmsgs::card_lines_spanned(messages, cols as usize, now_ms, view);
+    let (mut lines, spans) =
+        crate::chatmsgs::card_lines_spanned(messages, cols as usize, now_ms, view);
     let total = lines.len();
     let laid = crate::chathold::Laid {
         messages,
@@ -77,6 +78,9 @@ pub(crate) fn place(
         cols: cols.into(),
         now: now_ms,
     };
+    if let Some(sel) = view.sel {
+        sel.wash(&laid, &mut lines);
+    }
     let back = laid.back(rows.into(), scroll);
     let mut placed = crate::chatplace::window(lines, rows, top_row, back);
     let offset = last_card_offset(messages, view, scroll, now_ms);
