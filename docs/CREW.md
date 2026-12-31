@@ -4026,7 +4026,10 @@ the command, as Claude Code's bash mode does: you typed it, so no approval mode
 asks (a read-only `CREW_SYS_MODE` still refuses it). It runs on a thread of
 its own with `sys:run`'s deadline and limits, its output lands in the
 transcript as a `shell` card, and the exchange joins agent smith's memory of
-the conversation, so the next message can say "fix that".
+the conversation, so the next message can say "fix that". Only what you type
+on this machine runs that way (in crew's window, or given to `crew exec --yes`
+or `crew daemon send`): the same line from a phone, the microphone or a schedule is refused, says why, and is in the
+ledger. A message that starts with a picture, `![shot](a.png) …`, is a message.
 
 **A fresh start and the mode in words.** `/clear` is a fresh conversation, as
 in Claude Code: anything running stops, the broker forgets every turn so far
@@ -5004,6 +5007,11 @@ command. The ledger answers from a phone too: `tools`, `ledger` or *what have
 you done?* returns the last ten calls — a trailing word narrows them (`tools
 gmail`, *what did you do with gmail?*) — so the pocket the approvals arrive in
 can also see what it has already approved.
+
+A line that starts with `!` runs a shell command only for the person at this
+machine; from a phone it is refused. So, for now, is a tool call an agent makes
+there that cannot be undone (`sys:run`, most MCP tools): the question does not
+reach the phone yet.
 
 Four things it deliberately does:
 
