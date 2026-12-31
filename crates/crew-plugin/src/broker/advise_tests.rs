@@ -98,8 +98,10 @@ fn a_declared_check_tells_the_advisor_one_runs_after_the_task() {
     assert!(!after(), "nothing declared");
     std::fs::create_dir_all(dir.join(".crew")).unwrap();
     std::fs::write(dir.join(".crew/check"), "cargo test\n").unwrap();
-    assert!(
+    // No shell on Windows, so no check there: the advisor must not count on one.
+    assert_eq!(
         after(),
+        cfg!(unix),
         "`.crew/check` runs after every task that changed files"
     );
 }

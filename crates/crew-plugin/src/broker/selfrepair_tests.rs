@@ -94,6 +94,35 @@ fn a_stopped_task_starts_no_pass() {
     assert!(said.lock().unwrap().is_empty());
 }
 
+/// The verdict before the pass is out of date once the pass has edited: it was all that was said
+/// when the pass itself ended in an error.
+#[test]
+fn a_pass_that_ends_in_an_error_still_says_how_the_check_went() {
+    let session = Session::default();
+    let (said, mut emit) = capture();
+    let mut repair = |_: &str| Err(anyhow::anyhow!("no planner"));
+    let o = failed();
+    let asked = take_one_pass(&session, &brief("false", &o, None), &mut repair, &mut emit);
+    assert!(asked.is_err(), "the error is still the caller's");
+    let last = said.lock().unwrap().last().cloned().unwrap();
+    assert!(last.contains("one pass was not enough"), "{last}");
+}
+
+#[test]
+fn a_stop_during_the_pass_starts_no_second_check() {
+    let session = Session::default();
+    let (said, mut emit) = capture();
+    let mut repair = |_: &str| {
+        session.cancel.store(true, Ordering::Relaxed);
+        Ok(())
+    };
+    let o = failed();
+    take_one_pass(&session, &brief("false", &o, None), &mut repair, &mut emit).unwrap();
+    let text = said.lock().unwrap().join("\n");
+    assert!(!text.contains("check:"), "{text}");
+    assert!(!session.repairing.load(Ordering::Relaxed), "the flag stuck");
+}
+
 #[test]
 fn the_user_can_say_no_and_then_say_yes_again() {
     assert_eq!(asks("don't fix it yourself"), Some(false));

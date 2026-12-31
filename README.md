@@ -108,7 +108,7 @@ window and prints the answer to stdout (progress, the files it changed and how t
 check went go to stderr), for scripts, CI and cron.
 Approvals the run asks for are refused unless you pass `--yes`; `--timeout SECS` caps the run.
 Exit codes: 0 ok, 1 failed,
-2 usage error, 3 an approval was refused. Details in `docs/CREW.md`.
+2 usage error, 3 an approval was refused, 4 finished but the project's own check fails. Details in `docs/CREW.md`.
 
 ## Updating
 

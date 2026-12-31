@@ -22,6 +22,7 @@ mod capabilities;
 mod changed;
 mod checkcmd;
 mod checkpoint;
+mod checkverdict;
 mod ckptgate;
 mod claudeagent;
 mod claudelane;
@@ -212,11 +213,11 @@ pub use discover::{
     direct_by_name, no_provider_advice, no_provider_forms, pick_provider as active_provider,
     DirectProvider, ProviderKind as Provider, DIRECT,
 };
-pub use {engine::Broker, hop::Hop, hop::HopKind, hop::RunStats};
 pub use {
-    lognote::log_note, skills::list as skills_list, skills::Skill, toolcall::ToolRunner,
-    toolround::cut_short, turnend::unanswered,
+    checkverdict::check_verdict, lognote::log_note, skills::list as skills_list, skills::Skill,
+    toolcall::ToolRunner, toolround::cut_short, turnend::unanswered,
 };
+pub use {engine::Broker, hop::Hop, hop::HopKind, hop::RunStats};
 pub use {registry::Registry, route::parse_routing, route::Routing, stdio::run_broker_stdio};
 
 /// Serialises tests that set `CREW_BROKER_MOCK_REPLY` / `CREW_PROJECT_DIR`

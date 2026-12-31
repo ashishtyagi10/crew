@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 38:** the same.
+**2026-12-30, rounds 28 to 39:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -103,11 +103,13 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    (`constructs.rs`), S; a fan whose every agent failed after an edit still heads a plain receipt
    (`fan.rs`: all its cards are `SUB`; whether a fan's CLI agent leaves edits there is unchecked), S. And mid-chain, a repair re-ask that works replaces the cut reply and clears
    the failure. S.
-   ~~`crew exec` never sees smith's end-of-task words~~ DONE round 35. Left, **take the first next**: a project whose check still
-   FAILS after the repair pass makes `crew exec` exit 0 (driven; stderr says FAILED now). The last verdict should decide, but a
-   check that was red before the task would then fail every run, so settle that first. S. `crew exec /help`, or any command that
+   ~~`crew exec` never sees smith's end-of-task words~~ DONE round 35. ~~a check that still FAILS after the
+   repair pass exits 0~~ DONE round 39 (exit 4). Left, **take the first next**: `crew exec /help`, or any command that
    answers inline, has no `Task` event and never ends (driven, 30 s; with no `--timeout` it hangs for good). S. The receipt goes out before the repair pass,
-   so files only the pass touched are named nowhere, pane included (review, read in the code). S. A check or repair still running when the
+   so files only the pass touched are named nowhere, pane included (review, read in the code). S. The verdict after a repair pass is
+   not written to the recall graph, so after a pass that worked the graph's last word is still `failed` and the next failure's brief does not say
+   "passed before this change" (`selfrepair.rs`, read in the code, round 39). S. A check that did not finish still starts a repair pass, which is told it "failed": a model call
+   for a check that may only be slow (driven, round 39). S. A check or repair still running when the
    10 s grace after `--timeout` ends is left behind when the broker is killed: its own process group (review, read). S.
    Found in round 31: when the last word of a CLI agent (`claude`, `codex`) fails, the card gives the CLI's own words alone and
    not that the budget was spent (`hopreply.rs`, `tally.said`; read in the code). S. A swarm worker with no last word loses the text it
@@ -189,6 +191,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 39 (smith 7, left by round 35): a check that still fails after the repair pass gives `crew exec` its own exit code, 4.** A script read exit 0
+over a red project. The last verdict of the task decides, so a repair that worked is a 0. The question the row left open, a check that was red before the task:
+history must not answer it. The graph's last verdict would excuse a failure the run before made, so a plain retry would go green, and a CI runner has no graph;
+the only true baseline is a second run of the check. So a retry gives the same code, and it is not 1: the task did answer (stdout has it),
+and a script that knows its tree is red accepts 4. A check with no verdict (the 120 s limit, no shell) is no failure: it was printed as `FAILED`, now
+`did not finish`, and leaves the code alone. On Windows, where no check can run, crew is silent, as its own comment said. A pass that ended in an error hid the second
+verdict: now it is said. Measured: real binary on a stub, before → after. Rows on screen: none.
+
 **Round 37 (crew 5, left by round 29): a taller pane keeps its top when there is room under the text.** The core pulls history down
 for every row a pane gains, so after Ctrl+L the cleared lines are back as soon as the pane below is closed. In an auto-tiled grid
 that is every open and close. Now, with a blank row under all the text (round 29's rule for widths; Ghostty asks if the cursor is off the last row),
@@ -217,6 +227,11 @@ stub, at once and after an edit, before → after. Rows on screen: the error car
 
 (Rounds since v0.30.51. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- `crew exec` tells a script when the project is left broken. crew runs the project's own check after a task that changed files, and takes one
+  pass at a failure, but a check that still failed exited 0. Now it exits 4: the task finished, its answer is on stdout, and the check
+  fails. A pass that fixed it exits 0. A check that was failing before the task counts the same, on a retry too; a script that expects that accepts 4. A check that
+  outlived its time limit is no longer called `FAILED`: it says `did not finish`, does not change the exit code and is not remembered as a failure. Costs nothing: no extra run of the check.
 
 - A turn that got no answer says so. A model that thinks can spend its whole reply on it; when every model of the chain did, crew took the line
   "(cut off at the token limit)" for the answer. `crew exec` printed it and exited 0, and if the agent had edited a file first, the receipt read as

@@ -56,13 +56,13 @@ fn a_command_that_ran_and_failed_is_a_failure_even_though_the_shell_worked() {
 }
 
 #[test]
-fn a_clean_run_is_one_line_and_a_shell_that_could_not_start_is_a_failure() {
+fn a_clean_run_is_one_line_and_a_shell_that_could_not_start_gives_no_verdict() {
     assert_eq!(
         line("cargo check", &outcome(Ok("exit 0\nFinished\n".into()))),
         "check: cargo check — passed"
     );
     let o = outcome(Err("spawn /bin/sh: no such file".into()));
-    assert!(!o.ok && line("x", &o).contains("FAILED"));
+    assert!(!o.ok && line("x", &o).contains("did not finish\nspawn /bin/sh"));
 }
 
 #[test]
@@ -124,10 +124,20 @@ fn a_command_from_the_repo_is_named_with_its_source_and_one_typed_here_is_not() 
     assert_eq!(named("cargo test", None), "cargo test");
     let o = Outcome {
         ok: true,
+        ran: true,
         text: "exit 0\n".into(),
     };
     assert_eq!(
         line(&named("cargo test", Some("CLAUDE.md")), &o),
         "check: cargo test (from CLAUDE.md) \u{2014} passed"
     );
+}
+
+#[test]
+fn the_graph_keeps_a_verdict_and_nothing_of_a_check_that_did_not_finish() {
+    let kept = |r| remembered(&outcome(r));
+    assert_eq!(kept(Ok("exit 0\n".into())).as_deref(), Some("passed"));
+    let failed = kept(Ok("exit 1\nerror: no\n".into())).unwrap();
+    assert!(failed.starts_with("failed: "), "{failed}");
+    assert_eq!(kept(Err("timed out after 120s".into())), None);
 }

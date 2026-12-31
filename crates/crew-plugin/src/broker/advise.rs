@@ -33,7 +33,7 @@ pub(crate) fn find() -> Find {
 pub(crate) fn check_after() -> CheckAfter {
     Arc::new(|| {
         use crate::broker::{checkcmd, selfcheck};
-        checkcmd::enabled() && checkcmd::declared_at(&selfcheck::base_dir()).is_some()
+        cfg!(unix) && checkcmd::enabled() && checkcmd::declared_at(&selfcheck::base_dir()).is_some()
     })
 }
 

@@ -7,6 +7,7 @@ pub(crate) const EXIT_OK: i32 = 0;
 pub(crate) const EXIT_FAILED: i32 = 1;
 pub(crate) const EXIT_USAGE: i32 = 2;
 pub(crate) const EXIT_REFUSED: i32 = 3;
+pub(crate) const EXIT_CHECK: i32 = 4;
 
 /// What the driver should do after one event: lines for stderr, and maybe one command to send.
 #[derive(Default, Debug)]
@@ -26,6 +27,8 @@ pub(crate) struct Run {
     pub errors: Vec<String>,
     /// The last reply was an error, a stop or cut short, not an answer; a later one clears it.
     failed: bool,
+    /// The project's own check failed the last time it ran to its end.
+    check_failed: bool,
     task: Option<u64>,
     pub done: bool,
 }
@@ -38,6 +41,7 @@ impl Run {
             refused: false,
             errors: Vec::new(),
             failed: false,
+            check_failed: false,
             task: None,
             done: false,
         }
@@ -92,6 +96,10 @@ impl Run {
                 if ended_badly(&text) {
                     self.errors.push(first_line(&text).to_string());
                 }
+                // The last verdict decides: the repair pass may have turned a failure green.
+                if let Some(ok) = crew_plugin::check_verdict(&text) {
+                    self.check_failed = !ok;
+                }
                 r.log.extend(crew_plugin::log_note(&text));
             }
             PluginEvent::Hive {
@@ -129,12 +137,15 @@ impl Run {
     }
 
     /// The exit code once the run is over. A refused approval outranks a failure: it is the
-    /// cause, and the one a script can act on (re-run with `--yes`).
+    /// cause, and the one a script can act on (re-run with `--yes`). A failing check comes last:
+    /// the task did answer, and a check that was red before it counts the same, on a retry too.
     pub fn exit_code(&self) -> i32 {
         if self.refused {
             EXIT_REFUSED
         } else if self.failed || !self.errors.is_empty() || self.answer.is_none() {
             EXIT_FAILED
+        } else if self.check_failed {
+            EXIT_CHECK
         } else {
             EXIT_OK
         }

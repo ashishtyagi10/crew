@@ -224,8 +224,8 @@ need no hook: Claude Code reports them itself with OSC 7501.
 agent smith task with no window, like `claude -p` or `codex exec`, so crew works from scripts,
 CI and cron. The final answer goes to **stdout** and progress (tool lines, status) to
 **stderr**, so `crew exec "…" > out.txt` captures only the answer. stderr ends with what the task
-did: the files it changed, and how the project's own check went if it has one (a failing check
-does not change the exit code). Outside a git repository there is no such list and no check. A run
+did: the files it changed, and how the project's own check went if it has one (a check that
+fails at the end, after crew's one pass at it, makes the exit code 4). Outside a git repository there is no such list and no check. A run
 that `--timeout` stopped says what it left changed, and runs no check.
 
 No human is there to approve anything: an approval the run asks for is refused, unless you pass
@@ -239,6 +239,7 @@ The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 | 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer (every model hitting its token limit before a word is none), timed out, or the broker died |
 | 2 | usage error (no prompt) |
 | 3 | the run needed an approval that was refused (re-run with `--yes`) |
+| 4 | the task finished and its answer is on stdout, but the project's own check fails. The check runs only after a task that changed files. If it failed before the task too, the code is still 4: crew does not know whose failure it is, so a script that expects one accepts 4. A check that did not finish (its limit is 120 s, `CREW_SYS_TIMEOUT_MS` raises it) does not count; `CREW_CHECK=0` runs none |
 
 ## Autopilot: answering a pane's agent while you are away
 
@@ -3591,7 +3592,8 @@ and a typo gets a **did-you-mean** suggestion):
   one command (`cargo test --workspace`, `npm test`, `make lint`) is run after
   every task that changed files, and the result is one line:
   `check: cargo test --workspace — passed`, or `FAILED` with the first six
-  lines of the output — the part that names the error. Codex and Cline both
+  lines of the output — the part that names the error. A command that outlived
+  its time limit has no verdict, and says `did not finish`. Codex and Cline both
   end a coding task by running something, for the same reason: a model's own
   account of what it did is the least reliable signal available, and the diff
   and the language server can both look fine on code that does not build.
