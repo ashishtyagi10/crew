@@ -90,3 +90,20 @@ fn agent_smiths_own_notes_write_chords_the_platform_way() {
         assert_eq!(p.messages[0].text, "\u{21e7}Tab steps through them");
     }
 }
+
+/// The clock runs over the whole turn, so the repair pass's receipt would wear the turn's time as
+/// its own (`chatreceipt::wears_time`).
+#[test]
+fn the_tasks_receipt_is_stamped_with_the_turns_time_and_the_repair_passs_is_not() {
+    let mut p = pane();
+    let began = crate::anim::now_ms();
+    p.watch.strip = crate::chatstrip::Clock::start(began);
+    p.watch.strip.stop(began + 5_000);
+    for head in ["task #1:", "task #1 repair pass \u{b7}"] {
+        let text = format!("{head} 1 file changed: ~ a.rs");
+        p.absorb_message("agent smith".into(), text, "1".into(), String::new());
+    }
+    let worn = |i: usize| crate::chatstrip::read(&p.messages[i].meta);
+    assert_eq!(worn(0), Some([5_000, 0, 0, 0]));
+    assert_eq!(worn(1), None);
+}
