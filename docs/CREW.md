@@ -1065,7 +1065,7 @@ form). Level 1 sends that form only for keys with no older one (Ctrl+Enter,
 Ctrl+1, Ctrl+;) and leaves Ctrl+letter (with Shift or Alt too) and Alt alone. At both levels a key
 typed with Shift alone stays text, Shift+Tab stays `CSI Z` and Backspace keeps
 its byte. `CSI ? 4 m` answers with the level. The kitty flags win when a program turned both
-on, `/broadcast` stays legacy, and the level goes with those flags when the
+on, `/broadcast` gives each pane the form its own program asked for, and the level goes with those flags when the
 shell's prompt comes back.
 
 On **Windows** a pane is PowerShell — **PowerShell 7** (`pwsh`) when it is

@@ -144,7 +144,7 @@ fn text_the_program_wiped_takes_the_mark_with_it() {
     assert_eq!((selected(&app), copied()), (None, "untouched".into()));
     // Gone under a held button (a key typed): the drag begins where it was pressed.
     press(&mut app, (1, 13), ModifiersState::empty());
-    app.write_key(&Key::Character("a".into()), b"");
+    app.write_key(&Key::Character("a".into()), b"", |_| None);
     at(&mut app, (1, 17));
     app.selection_drag();
     release(&mut app);
@@ -177,10 +177,10 @@ fn shift_reported_to_the_program_leaves_the_mark_and_the_view() {
     let _h = crate::linkhover::test_guard();
     let mut app = setup();
     click(&mut app, (1, 8));
-    app.write_key(&Key::Named(NamedKey::Shift), b"");
+    app.write_key(&Key::Named(NamedKey::Shift), b"", |_| None);
     shift_click(&mut app, (1, 11));
     assert_eq!(copied(), "beta");
-    app.write_key(&Key::Character("a".into()), b"");
+    app.write_key(&Key::Character("a".into()), b"", |_| None);
     assert_eq!(selected(&app), None, "a letter is typing");
     feed(&mut app, 0, &b"\r\n".repeat(60));
     crate::scroll::scroll_pane(&mut app.panes[0], 5);
@@ -188,6 +188,6 @@ fn shift_reported_to_the_program_leaves_the_mark_and_the_view() {
         crate::pane::PaneContent::Terminal(t) => t.pty.display_offset(),
         _ => 0,
     };
-    app.write_key(&Key::Named(NamedKey::Shift), b"");
+    app.write_key(&Key::Named(NamedKey::Shift), b"", |_| None);
     assert_eq!(off(&app), 5);
 }
