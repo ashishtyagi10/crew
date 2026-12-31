@@ -50,6 +50,13 @@ pub(super) fn answered(
     emit: &Emit,
 ) -> anyhow::Result<bool> {
     if let Some(cmd) = super::bang::command(trimmed) {
+        let who = super::approval::Requester::from_env();
+        if let Some(why) = super::bang::refused(&who) {
+            super::bang::note_refusal(&who, cmd);
+            emit(msg("agent smith", why))?;
+            ended(seq, false, why.into()).map_or(Ok(()), |ev| emit(ev))?;
+            return Ok(true);
+        }
         // It says its own end, from its own thread.
         let to_pane = Arc::clone(emit);
         super::bang::spawn(

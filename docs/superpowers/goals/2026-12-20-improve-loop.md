@@ -50,6 +50,19 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 - OpenRouter's free day is 50 requests and turns at 00:00 UTC; a `crew exec` fix costs about 10. `GET /api/v1/key` says what is
   left (`free_model_daily_requests`) and costs nothing: ask it before a live probe. Round 30 spent the UTC day 2026-12-30; round 34 left 44 of 50 for 2026-12-31.
 
+**Found in round 46:**
+- **Take first next: an agent's approval question never reaches a phone.** `sessionask::ask` sends the question only when `is_present_human()`, so from a channel every `sys:run` and every MCP call that is not a read is refused
+  ("no channel can ask yet"); `approval::ask_host` has no caller outside `approval.rs` (grep). The daemon's half has been there since 62777817 (2026-08-24): `Bridge` sends a question out and reads yes or no back, tested on a
+  fake session only. `docs/CREW.md` now says it does not reach the phone. To do it well: one question at a time (`Route::awaiting` holds one id, so a second question overwrites the first and "yes" answers the one not read);
+  a question nobody answered must lapse in the daemon too (`awaiting` is cleared only by a yes, a no or a dead session, so after the broker's 5 minutes every message is met with "I need a yes or a no"; the spend cap's
+  question reaches a channel today and has this fault, read in the code); `/stop` must pass while one waits; and the command is shown whole, not cut at 160 characters. Then `!cmd` from a phone can ask too. M.
+- A CLI agent (`@claude`, `@codex`, `@opencode`) asked from a phone or a schedule runs its own tools with no gate of crew's: the adapters never read `Requester` (review, read). Check what each CLI allows headless, then
+  start it read-only (`handsoff.rs` has Claude's `--permission-mode plan`) unless a person is at the pane. M.
+- A write is `Reversible`, so a phone or a schedule may write `.crew/check`, and `selfcheck` then runs that file in a shell with no gate; with `CREW_SYS_MODE` not `workspace`, `hooks.json` in the config folder too (review, read, not
+  driven). A write to either from anyone but the pane should be refused. S.
+- A picture whose alt text holds a `]`, or `![alt][ref]`, is still a shell line (review). S.
+- `#note` from a phone is kept for every later task and `/logout <name>` signs out, neither asks (read). S.
+
 **Found in round 18:**
 - ~~A first question on an API key alone gets no answer~~ and ~~`crew exec` exits 0 on `[error] …`~~
   DONE round 19.
@@ -107,9 +120,7 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    (`constructs.rs`), S; a fan whose every agent failed after an edit still heads a plain receipt
    (`fan.rs`: all its cards are `SUB`; whether a fan's CLI agent leaves edits there is unchecked), S. And mid-chain, a repair re-ask that works replaces the cut reply and clears
    the failure. S.
-   **Take first next** (review, round 43, read in the code, not driven): a message to the DAEMON that starts with `!` (an allowed Telegram chat, a trigger's text)
-   runs in a shell with no approval question (`daemon/task.rs` sends the text raw, `bang.rs` asks nobody). In the pane a person typed it; there it should ask, or be refused. S. And a
-   message that starts with a picture, `![shot](x.png) …`, is taken for a shell command, in the pane too (read). S.
+   ~~A message to the DAEMON that starts with `!` runs in a shell with no approval question~~ and ~~a message that starts with a picture is taken for a shell command~~ DONE round 46.
    `crew exec` with a one-line `#…` prompt from a pipe keeps a note for every later task, and `/logout <name>` removes a sign-in, both without `--yes` (as `!` did). S.
    ~~`crew exec` never sees smith's end-of-task words~~ DONE round 35. ~~a check that still FAILS after the
    repair pass exits 0~~ DONE round 39 (exit 4). ~~`crew exec /help` never ends~~ DONE round 43. Left: a prompt whose first word is a
@@ -217,6 +228,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 46 (ai, the row marked "take first next" in the smith queue, left by round 43; it is the harness's own gate): a `!` line runs a shell command only for the person at the pane.** `crew daemon` hands a
+broker whatever an allowed Telegram chat, the microphone or a schedule said, as it is, and `!cmd` was run with no question: `bang.rs` holds that the person typed it here. The same phone asking a MODEL to run a
+command is refused by the gate. Now the door reads who the broker works for (`approval::Requester`, which the daemon already sends) and runs the line only for a pane; anyone else is told why, and the ledger keeps the refusal. Refused, not asked:
+found while reading, the gate's question about a tool call has never left the broker for a phone (queued under ai; the spend cap's does). Also here: a message that starts with a markdown picture, `![shot](x.png) …`, is a message, not a shell line,
+in the pane and in `crew exec` too. User sees, in the pane: nothing new. Measured: the real broker binary, `!touch` as pane, channel, trigger and garbage, before → after. Rows on screen: none.
 
 **Round 45 (crew, from the 2026-11-28 survey's row 4, deferred then because alacritty was not vendored): a program that asks for Unicode mode 2027 gets one emoji in one place.** opencode 1.19.6 (installed here, driven) sends
 `?2027$p`, then `?2027h` whatever the reply, and from then on counts `👨‍👩‍👧` as 2 columns and writes the next character there. crew answers "not supported" and lays the family over 6: what is typed next lands on the second

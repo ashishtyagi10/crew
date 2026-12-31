@@ -11,6 +11,38 @@ fn only_a_bang_with_a_command_is_a_command() {
     assert_eq!(command("run !this"), None);
 }
 
+/// `![` alone is no picture: a shell negates its own test that way.
+#[test]
+fn a_picture_first_is_no_command() {
+    for picture in [
+        "![shot](a.png) what is wrong here?",
+        "![](a.png)",
+        "![shot](a.png)\n\nwhat is wrong?",
+    ] {
+        assert_eq!(command(picture), None, "{picture}");
+    }
+    for shell in [
+        "![ -f x ] && touch x",
+        "![[ $a =~ ^(b)$ ]]",
+        "![ -f x\n[a](b)",
+        "![ -f x ] && echo [a](b)",
+        "!echo [a](b)",
+        "!ls [a](b",
+    ] {
+        assert_eq!(command(shell), Some(&shell[1..]), "{shell}");
+    }
+}
+
+/// Everyone but the person at the pane, a misspelt requester included.
+#[test]
+fn only_the_pane_may_run_one() {
+    assert_eq!(refused(&Requester::parse("")), None);
+    assert_eq!(refused(&Requester::parse("pane")), None);
+    for who in ["channel:telegram:42", "trigger:w1", "Pane", "channel:"] {
+        assert!(refused(&Requester::parse(who)).is_some(), "{who}");
+    }
+}
+
 /// Output is fenced as code — with tildes when it carries backticks of its
 /// own — and a command that could not run says why.
 #[test]
