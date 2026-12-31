@@ -142,6 +142,7 @@ fn configure(command: &mut Command, path_dir: &Path, env: &[(&str, &str)]) {
         // broker the suite happens to be run under.
         .env_remove("CREW_REQUESTER")
         .env_remove("CREW_SYS_MODE")
+        .env_remove("OPENCODE_CONFIG_CONTENT")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         // To a file, not /dev/null: stderr is one of the log sinks the

@@ -26,6 +26,9 @@ const SETTINGS: &[&str] = &[
     ".codex",
     ".agents",
     ".mcp.json",
+    ".opencode",
+    "opencode.json",
+    "opencode.jsonc",
 ];
 
 /// Below the home folder, what starts by itself when somebody signs in or opens a shell. The

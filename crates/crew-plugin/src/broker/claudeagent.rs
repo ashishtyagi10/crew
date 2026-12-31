@@ -1,9 +1,9 @@
 //! The `claude` relay agent, LIVE: one `claude -p <body> --output-format
 //! stream-json` run per call, read line by line (`crew_hive::claudestream`)
 //! so the pane sees the model think, write and call its tools while the
-//! task runs, instead of a blank 180 s and a timeout. Claude Code's own
-//! tools stay ON — this is an agent working in the pane's directory, and
-//! the tool lines are the feedback the user asked for.
+//! task runs, instead of a blank 180 s and a timeout. For the pane Claude
+//! Code's own tools stay ON — an agent working in the pane's directory — and
+//! the tool lines are the feedback the user asked for (`Hands` has the rest).
 //!
 //! The deadline is an IDLE one: it restarts on every line the CLI prints.
 //! A task that reads a repo for ten minutes is alive the whole time; a CLI
@@ -23,6 +23,7 @@ use super::adapter::{Adapter, HopStream, Usage};
 use super::claudelane::{finish, Lane};
 use super::clauderesume::{Resume, Task};
 use super::clistop::{end, Stop};
+use super::handsoff::Hands;
 use super::run::on_path;
 
 /// The least idle time a streaming agent is granted, whatever the call
@@ -36,8 +37,8 @@ pub struct ClaudeAgent {
     pub idle_floor: Duration,
     /// The session the next message continues (`clauderesume`).
     pub resume: Resume,
-    /// Plan mode: reads, never edits (`handsoff`), for a review.
-    pub read_only: bool,
+    /// Which of its own tools it gets (`handsoff`).
+    pub hands: Hands,
 }
 
 impl ClaudeAgent {
@@ -47,15 +48,15 @@ impl ClaudeAgent {
             model: model.filter(|m| !m.is_empty()),
             idle_floor: IDLE_FLOOR,
             resume: Resume::shared(),
-            read_only: false,
+            hands: Hands::Own,
         }
     }
 
     /// The argv one call becomes: print mode with the body as an ARGUMENT
     /// (never piped as chatter), the streamed envelope (`--verbose` is what
     /// lets `-p` stream; partial messages carry the deltas), the model when
-    /// one is pinned, and the session it continues. No `--tools ""`: the
-    /// agent keeps its hands.
+    /// one is pinned, and the session it continues. `hands`
+    /// says which tools it keeps: all of them, at the pane.
     pub fn args(&self, body: &str, resume: Option<&str>) -> Vec<String> {
         let mut v = vec![
             "-p".to_string(),
@@ -68,9 +69,7 @@ impl ClaudeAgent {
         if let Some(m) = &self.model {
             v.extend(["--model".into(), m.clone()]);
         }
-        if self.read_only {
-            v.extend(super::handsoff::CLAUDE.map(String::from));
-        }
+        v.extend(self.hands.flags().iter().map(|f| f.to_string()));
         if let Some(id) = resume {
             v.extend(["--resume".into(), id.to_string()]);
         }
@@ -166,7 +165,7 @@ impl Adapter for ClaudeAgent {
     }
 
     fn reads_files(&self) -> bool {
-        true
+        self.hands != Hands::Remote
     }
 
     fn call(&self, body: &str, timeout: Duration) -> Result<String, String> {
@@ -187,7 +186,7 @@ impl Adapter for ClaudeAgent {
         timeout: Duration,
         stream: &HopStream,
     ) -> Result<(String, Usage), String> {
-        self.run(body, timeout, stream)
+        self.turn(body, timeout, stream)
     }
 }
 

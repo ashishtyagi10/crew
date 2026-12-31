@@ -38,8 +38,19 @@ fn is_exec(p: &Path) -> bool {
 /// CLI banners never leak into a reply). Returns `Err` if the process can't be
 /// spawned or doesn't finish within `timeout` (in which case it is killed).
 pub fn run_cli(program: &str, args: &[String], timeout: Duration) -> Result<String, String> {
+    run_cli_with(program, args, None, timeout)
+}
+
+/// [`run_cli`] with a variable of the child's own.
+pub(super) fn run_cli_with(
+    program: &str,
+    args: &[String],
+    env: Option<(&'static str, String)>,
+    timeout: Duration,
+) -> Result<String, String> {
     let mut child = agent_command(program)
         .args(args)
+        .envs(env)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         // Captured, not discarded. An agent CLI that is installed but not

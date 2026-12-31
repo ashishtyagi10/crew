@@ -102,8 +102,8 @@ pub trait Adapter: Send + Sync {
     fn introduced(&self) -> bool {
         false
     }
-    /// Whether this agent opens files with tools of its own (Claude Code,
-    /// codex, opencode): it is handed the skill catalog and reads the
+    /// Whether this agent works with tools of its own (Claude Code, codex,
+    /// opencode, at the pane: `remotehands` has the rest): it is handed the skill catalog and reads the
     /// playbook it needs, rather than waiting on a model to pick one for it
     /// (`skillcatalog`).
     fn reads_files(&self) -> bool {
@@ -164,7 +164,7 @@ pub struct CliAdapter {
 }
 
 impl CliAdapter {
-    fn build_args(&self, body: &str) -> Vec<String> {
+    pub(super) fn build_args(&self, body: &str) -> Vec<String> {
         self.args.iter().map(|a| a.replace("{}", body)).collect()
     }
 }

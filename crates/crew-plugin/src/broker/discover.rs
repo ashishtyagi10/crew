@@ -416,12 +416,21 @@ pub(crate) fn roster_with(
         Some((provider, model)) => specialist_agents(provider.clone(), model, overrides),
         None => Vec::new(),
     };
-    if !matches!(picked(&store), Some(ProviderKind::Mock)) {
-        super::plugins::append(&mut agents);
-        super::agents::append_installed(&mut agents);
+    let who = super::approval::Requester::from_env();
+    let real = !matches!(picked(&store), Some(ProviderKind::Mock));
+    if real {
+        // Theirs first, so a manifest wins the name: at the pane. For anyone else a manifest's
+        // agent does not start, so it comes last and keeps nobody who would from the work.
+        if who.is_present_human() {
+            super::plugins::append(&mut agents, &who);
+        }
+        super::agents::append_installed(&mut agents, &who);
     }
     if let Some(served) = served {
         super::houseagent::fill(&mut agents, served, overrides);
+    }
+    if real && !who.is_present_human() {
+        super::plugins::append(&mut agents, &who);
     }
     agents
 }

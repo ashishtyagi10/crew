@@ -1,4 +1,5 @@
 use super::*;
+use crate::broker::approval::Requester;
 
 fn manifest(name: &str, command: &str, args: &[&str], role: &str) -> Manifest {
     Manifest {
@@ -115,14 +116,11 @@ fn append_skips_taken_names_and_uninstalled_commands() {
     let shadow = from_manifest(manifest("Taken", "sh", &[], "")).unwrap();
     let missing = from_manifest(manifest("ghost", "no-such-binary-xyz", &[], "")).unwrap();
     let ok = from_manifest(manifest("fine", "sh", &[], "")).unwrap();
-    for p in [shadow, missing, ok] {
-        let taken = agents
-            .iter()
-            .any(|a| a.name().eq_ignore_ascii_case(p.name()));
-        if !taken && p.probe() {
-            agents.push(Box::new(p));
-        }
-    }
+    append_from(
+        vec![shadow, missing, ok],
+        &mut agents,
+        &Requester::LocalPane,
+    );
     let names: Vec<&str> = agents.iter().map(|a| a.name()).collect();
     assert_eq!(names, vec!["taken", "fine"]);
 }
@@ -152,4 +150,22 @@ fn a_malformed_manifest_is_reported_and_the_rest_still_load() {
         "serde's why: {}",
         errs[0]
     );
+}
+
+/// The program is the manifest author's, so crew cannot say what it does: started for the person at
+/// the pane, and for nobody else.
+#[cfg(unix)]
+#[test]
+fn a_manifests_agent_starts_for_the_pane_and_for_nobody_else() {
+    let reply = |who: &str| {
+        let mut agents: Vec<Box<dyn Adapter>> = Vec::new();
+        let p = from_manifest(manifest("fine", "echo", &["{}"], "")).unwrap();
+        append_from(vec![p], &mut agents, &Requester::parse(who));
+        assert_eq!(agents[0].name(), "fine", "listed either way");
+        agents[0].call("hi", std::time::Duration::from_secs(5))
+    };
+    assert_eq!(reply("pane").unwrap().trim(), "hi");
+    for who in ["channel:telegram:42", "trigger:w1"] {
+        assert!(reply(who).unwrap_err().contains("did not run"), "{who}");
+    }
 }
