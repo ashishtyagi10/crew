@@ -113,12 +113,13 @@ impl TermCore {
     /// Set how many lines of scrollback the pane keeps (the `scrollback`
     /// setting, live). On the alternate screen `grid_mut` would hand the ALT
     /// screen a history of its own, and lines counted out then would renumber
-    /// the program's. So there only the cap moves, and the primary is cut to
-    /// it on the byte that brings it back (`parse`).
+    /// the program's. So there the cap moves and the primary gets
+    /// room, to be cut to the cap when it is back (`parse`).
     pub(crate) fn set_scrollback(&mut self, lines: usize) {
         self.history_cap = lines;
-        if !self.alt() {
-            self.fit_history();
+        match self.alt() {
+            true => self.shell_room(),
+            false => self.fit_history(),
         }
     }
 

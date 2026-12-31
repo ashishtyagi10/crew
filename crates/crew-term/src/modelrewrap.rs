@@ -19,6 +19,14 @@ impl TermCore {
         }
     }
 
+    /// Let the shell's history grow past the cap, until `fit_history`.
+    pub(super) fn shell_room(&mut self) {
+        match self.alt() {
+            true => self.term.inactive_grid_mut().update_history(ROOM),
+            false => self.term.grid_mut().update_history(ROOM),
+        }
+    }
+
     /// Resize the grid without losing count of the lines it throws away.
     /// A shorter screen pushes lines into the history and a narrower one makes
     /// more of them, and a full history evicts them where `parse` cannot see,
@@ -27,10 +35,7 @@ impl TermCore {
     /// full-screen program it keeps the room until the shell is back (`parse`):
     /// counting lines then would move the program's own out from under it.
     pub(super) fn resize_marking(&mut self, dims: super::Dims) {
-        match self.alt() {
-            true => self.term.inactive_grid_mut().update_history(ROOM),
-            false => self.term.grid_mut().update_history(ROOM),
-        }
+        self.shell_room();
         // The height first, as the grid itself does it: the rows it cuts off
         // the bottom are then gone from the first count, not lines missing
         // from the second one that a blank row could pass for.

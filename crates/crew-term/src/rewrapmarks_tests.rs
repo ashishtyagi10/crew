@@ -172,3 +172,20 @@ fn a_program_that_leaves_in_a_synchronized_update_loses_no_count() {
     assert_eq!(t.history_lines(), 3000);
     assert_eq!(said(&t), was);
 }
+
+/// A longer scrollback set while a full-screen program is up is the shell's
+/// from its next line on, and no line leaves the shorter one uncounted.
+#[test]
+fn a_scrollback_raised_under_a_full_screen_program_takes() {
+    let mut t = shell(0);
+    t.set_scrollback(50);
+    t.feed(&b"old\r\n".repeat(200));
+    t.feed(b"\x1b[?1049h");
+    t.set_scrollback(5000); // past the spare room `parse` may have left it
+    t.feed(b"\x1b[?1049l");
+    t.feed(format!("ls\r\n{C}").as_bytes());
+    (0..2000).for_each(|i| t.feed(format!("out {i}\r\n").as_bytes()));
+    t.feed(format!("{D}{A}$ {B}").as_bytes());
+    assert!(t.history_lines() > 2000, "{}", t.history_lines());
+    assert_eq!(said(&t).1.lines().count(), 2000);
+}
