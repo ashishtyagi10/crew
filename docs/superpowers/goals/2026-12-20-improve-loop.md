@@ -31,7 +31,7 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
 
 **2026-12-30, round 27:** the same: System Events counts processes, `screencapture` is denied.
 
-**2026-12-30, rounds 28 to 40:** the same.
+**2026-12-30, rounds 28 to 41:** the same.
 
 **CI green again on main at ef43e8f1 (round 2):** CI and Windows both pass (were red since
 455c6679, 2026-12-17). A red CI job stops the loop again from here.
@@ -143,9 +143,10 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    identical rows one after another can fool the witness; Ctrl+C clears the selection and leaves the mark, so the next
    Shift+click still runs from the old click; a plain press builds the pane's cells once more (a chat's build ticks its readouts). S each.
    Also left (round 28): a plain click a mouse program took leaves crew's older mark, so a Shift+click
-   there runs from the last SHIFT+click; Option+drag up and to the right copies a block one column short at each
-   end (`sel_update` picks sides by reading order, a block needs them by column; pre-existing, seen in a
-   core test); a Shift+click that slips one cell is a Shift+drag and replaces the selection it meant to extend.
+   there runs from the last SHIFT+click; ~~Option+drag up and to the right copies a block one column short at each
+   end~~ DONE round 41 (down and to the left too, and copy mode's block). Left (review, round 41, traced, not run): a full scrollback that drops the top line
+   of a block dragged up-right or down-left leaves it on the wrong columns (`rotate`/`grid_clamp` set a column and keep the side), S; a block that starts on the
+   second cell of a wide character copies it and does not light it (`modelcells.rs`), S; a Shift+click that slips one cell is a Shift+drag and replaces the selection it meant to extend.
    S each. The double-click tests (`shiftclick`, `selwiden`, `gridwidenapp`) need two clicks inside the real 400 ms:
    a stalled CI machine would turn them red.
 8. ~~The test suite overwrites the user's clipboard~~ round 24 (`sysclip.rs`).
@@ -183,6 +184,14 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
    `crew_hook_is_a_quiet_cli_word…` cost round 19 ten minutes. Run gates with `</dev/null`; the
    fix is a hook that takes its input as an argument in tests. S.
 
+7. **Bash panes get prompt marks, as zsh panes do** (from the 2026-11-27 charter, "bash/fish next"). Without them a bash pane has no
+   exact copy-last-output, no exit marks, no jump to prompt, no mode reset. PARKED round 41, **the user is to say yes first**: Claude Code's auto mode denied the
+   command that edited the script and tried it on real rc files ("Undermining Oversight", no detail; the script chains on the user's DEBUG trap, which may be what it saw). Do not retry it
+   in another shape. An unfinished draft, never run, not in the tree: `target/improve-loop/drafts/bash-shell-integration.bashrc` (known fault: `$nl$nl_crew_si_ab` reads
+   one variable name; it needs `${nl}`; and a DEBUG trap has to be set at top level, not in a function). Measured on bash 3.2, 5.0 and 5.3 (the last two built from GNU source in scratch):
+   a login bash ignores `--rcfile`, Apple's 3.2 ignores `--posix` + `ENV`, so `-l` must be swapped for `--rcfile <crew's>` that reads the login files itself; in 5.1+
+   each element of a `PROMPT_COMMAND` array gets the command's own `$?` and `PIPESTATUS`, so one hook as the LAST element disturbs nothing; in a string a function before
+   the user's flattens `PIPESTATUS`; `PS0` (4.4+) prints C once per command line and sets a flag with no fork; 3.2 has only the DEBUG trap, which rewrites `$_` unless it is put back. M.
 6. ~~xterm's modifyOtherKeys (vim, tmux, emacs)~~ DONE round 33. Left: tmux and emacs are not on this Mac, so neither was driven, S.
    A program killed on the alternate screen in a shell without prompt marks (bash, fish, ssh) leaves its level on, as it leaves its kitty
    flags and that screen (`reset` clears it): Ctrl+C then types `27;5;99~` where it used to be a real one, S. With kitty flags 2 and up, off a
@@ -192,6 +201,11 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 ## Design notes
 
 (Notes of released rounds are under "Archive", at the bottom.)
+
+**Round 41 (ui 7, left by round 28): a block is the same rectangle from any corner.** Option+drag selects columns. alacritty trims a cell off an end by its
+side, and for a block it orders the ends by column, not by reading order, which is how `sel_update` picked the sides. So two of the four directions, up-right and down-left, lost a column at each side,
+and a block two columns wide was nothing at all. Now a block's sides go by column, then line, in one function (`modelsel::span`) for the mouse and for copy mode's Ctrl+V, which had the
+same fault in its own copy. Option+drag was in neither manual: now it is in both. Measured: the four corners and the narrow ones, text and lit cells, before → after. Rows on screen: none. Taken after bash marks (crew 7) were blocked.
 
 **Round 40 (ui 7, left by round 32, widened): the mouse selects in a document being edited.** Found while reading for the Shift+click row: a viewer pane
 being edited and a document window take the press for the caret and arm nothing, so a drag, a double click and a triple click select nothing at all; only Shift+arrows do.
@@ -239,6 +253,9 @@ stub, at once and after an edit, before → after. Rows on screen: the error car
 
 (Rounds since v0.30.51. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- Option+drag copies the columns you dragged over, from any corner. Dragged up and to the right, or down and to the left, the rectangle came out one column
+  short on each side, and one two columns wide copied nothing. Now all four directions give the same block, lit and copied, and so does Ctrl+V in copy mode. Costs nothing. It was in neither manual; it is now.
 
 - The mouse selects in a document you are editing. In a viewer pane being edited and in a document window a click placed the caret and that was all: a
   drag, a double click and a Shift+click selected nothing, and only Shift+arrows did. Now a drag selects, a double click takes the word, a triple the line
