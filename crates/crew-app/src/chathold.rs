@@ -28,7 +28,8 @@ enum Line {
     Lead(isize),
     /// Lines past the header.
     Body(usize),
-    /// Lines past the last card's end: the blocks no card seats.
+    /// Lines past the last card's end, whichever that is by now: the blocks
+    /// no card seats stand after them all.
     After(usize),
 }
 
@@ -75,6 +76,9 @@ impl Laid<'_> {
     }
 
     fn start_of(&self, h: &Hold) -> Option<usize> {
+        if let Line::After(n) = h.line {
+            return self.spans.last().map(|s| s.end + n);
+        }
         let same = |i: &usize| {
             let m = self.messages[*i];
             m.ts == h.ts && stream_key(&m.sender) == h.who
@@ -89,8 +93,7 @@ impl Laid<'_> {
         Some(match h.line {
             Line::Lead(n) => span.start.saturating_add_signed(n),
             // A card that folded or rewrapped may be shorter than it was.
-            Line::Body(n) => (self.head(i) + n).min(span.end.saturating_sub(1)),
-            Line::After(n) => span.end + n,
+            Line::Body(n) | Line::After(n) => (self.head(i) + n).min(span.end.saturating_sub(1)),
         })
     }
 

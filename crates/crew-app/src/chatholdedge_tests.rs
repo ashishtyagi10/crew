@@ -17,7 +17,10 @@ fn every_line_of_the_transcript_can_be_held() {
         p.absorb_thought(who.clone(), "a thought".into());
         p.absorb_message(who, paras("w", 9), format!("{}", 1000 + i), String::new());
     }
-    p.absorb_thought("nobody".into(), "an orphan".into());
+    // One that led to no reply, opened, and taller than the window.
+    p.absorb_thought("nobody".into(), "an orphan\n".repeat(30));
+    p.thoughts.abandon(0);
+    p.thoughts.settled[4].expanded = true;
     let text = |l: &crate::chatbody::CardLine| l.iter().map(|c| c.c).collect::<String>();
     let all: Vec<String> = {
         let (msgs, view) = (p.visible_messages(), p.view());
@@ -119,6 +122,7 @@ fn cards_alike_in_name_and_stamp_are_told_apart() {
         say(&mut p, "user", &format!("m{i}."), "");
     }
     p.scroll(20, COLS, ROWS);
+    assert_eq!(p.position(COLS, ROWS).0, 20);
     let held = top(&p);
     say(&mut p, "user", "one more", "");
     assert_eq!(top(&p), held);
@@ -158,11 +162,20 @@ fn a_find_jump_is_held_too() {
     assert!(rows(&p).iter().any(|(_, t)| t.contains("old 5")));
     p.absorb_message(
         "planner".into(),
-        paras("new", 10),
+        paras("new", 60),
         "3000".into(),
         String::new(),
     );
     assert_eq!(top(&p), held);
+    // The wash is on the match, still.
+    let is = |t: &str| t.trim() == "old 5";
+    let row = rows(&p).iter().find(|(_, t)| is(t)).unwrap().0;
+    let hl = crew_theme::theme().find_hl_bg;
+    let cells = p.cells(COLS, ROWS);
+    assert!(
+        cells.iter().any(|c| c.row == row && c.bg == hl),
+        "row {row}"
+    );
 }
 
 /// The step is from what is drawn: a reply that has landed and is not typed
@@ -175,10 +188,7 @@ fn a_scroll_begins_at_the_line_on_screen() {
     p.absorb_delta("planner".into(), paras("new", 30), false);
     // Not one character of it for the next minute, however slow the machine.
     p.reveals[0].state.at_ms += 60_000;
+    let was = rows(&p)[0].1.clone();
     p.scroll(5, COLS, ROWS);
-    assert!(
-        rows(&p).iter().any(|(_, t)| t.contains("old 3")),
-        "{:?}",
-        rows(&p)
-    );
+    assert_eq!(rows(&p)[5].1, was, "five lines up, no more");
 }
