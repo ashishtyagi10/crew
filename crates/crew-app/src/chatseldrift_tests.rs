@@ -3,6 +3,7 @@
 use super::edge_tests::{at_row, chat, guards, setup, ticks};
 use crate::app::CrewApp;
 use crate::chatmsgs::tests::msg;
+use crate::chatselend::End;
 use crate::chattool::{ToolBlock, ToolDone, ToolLine};
 use crate::gridmark::tests::{click, copied, drag, press, release, washed, PLAIN, SHIFT};
 
@@ -157,4 +158,20 @@ fn a_press_on_a_card_still_sliding_in_is_on_the_line_drawn_there() {
     assert_eq!(off(5_000, 3, true), 0, "scrolled back nothing slides");
     assert_eq!(off(15_000, 0, true), 0, "in place");
     crate::motion::set_level(crate::motion::MotionLevel::Off);
+}
+
+#[test]
+fn an_end_on_a_header_outlives_its_clock() {
+    let _g = guards();
+    let mut p = crate::chat::tests::pane();
+    let mut m = msg("coder", "north");
+    m.ts = "1000".into();
+    p.push_capped(m);
+    let end = p.laid_lines(60, 200_000, |l, lines| End::at(l, lines, 0, 40));
+    let end = end.unwrap();
+    let words = |lines: &[crate::chatbody::CardLine]| lines[0].iter().map(|c| c.c).collect();
+    let said = |now| p.laid_lines(60, now, |_, lines| -> String { words(lines) });
+    assert_ne!(said(200_000), said(900_000), "the header says how long ago");
+    let now = p.laid_lines(60, 900_000, |l, lines| end.spot(l, lines));
+    assert_eq!(now, Some((0, 40)));
 }
