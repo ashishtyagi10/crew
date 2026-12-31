@@ -26,13 +26,13 @@ fn may_join(c: char) -> bool {
 }
 
 impl<T: EventListener> Term<T> {
-    /// Put `c` into the cell before the cursor if the two are one emoji. `width` is what `c` takes
-    /// on its own. `false` leaves it to be written the usual way.
+    /// Put `c` into the cell before the cursor if the two are one emoji. `false` leaves it to be
+    /// written the usual way.
     ///
     /// Whether they are one is unicode-width's answer for the string, the crate and the question
-    /// Rust programs lay their own screens out with: together they are two columns, and fewer than
-    /// apart. That also keeps the joiner's other uses out (`漢` + joiner + `👍` stays two cells).
-    pub(super) fn join_cluster(&mut self, c: char, width: usize) -> bool {
+    /// Rust programs lay their own screens out with: together they are two columns. That
+    /// also keeps the joiner's other uses out (`漢` + joiner + `👍` stays two cells).
+    pub(super) fn join_cluster(&mut self, c: char) -> bool {
         if !may_join(c) {
             return false;
         }
@@ -44,7 +44,6 @@ impl<T: EventListener> Term<T> {
             return false;
         }
         let mut text: String = std::iter::once(cell.c).chain(marks.iter().copied()).collect();
-        let apart = text.width() + width;
         text.push(c);
         // The `♀` of `🤷‍♀️` comes before the selector that makes it an emoji, and the string counts
         // as one only with both: ask about it as it will be.
@@ -52,7 +51,7 @@ impl<T: EventListener> Term<T> {
             text.push(EMOJI_STYLE);
         }
         let wide = cell.flags.contains(Flags::WIDE_CHAR);
-        if text.width() != 2 || (c == EMOJI_STYLE && wide) || (c != EMOJI_STYLE && apart <= 2) {
+        if text.width() != 2 || (c == EMOJI_STYLE && wide) {
             return false;
         }
         self.grid[at.line][at.column].push_zerowidth(c);

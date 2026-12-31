@@ -83,6 +83,60 @@ fn pieces_that_touch_are_one_run() {
     assert_eq!(runs("👍🏽👍🏽").len(), 2);
     assert_eq!(runs("👍🏽, x"), [(0, 4, "👍🏽".to_string())]);
     assert_eq!(runs("👍👍 漢 é ▶\u{fe0f}"), []);
-    // Hindi beside one stays Hindi's own run, joiner and all.
+    // Hindi keeps its joiner and its run: the next letter is still in it.
+    assert_eq!(runs("क\u{94d}\u{200d}षभ").len(), 1);
     assert_eq!(runs("क\u{94d}\u{200d}ष👍🏽").len(), 2);
+}
+
+/// A cell given two columns has them in the fills, the rules and the runs.
+#[test]
+fn the_terminals_width_beats_the_characters() {
+    let m = Marks::of(['\u{fe0f}']);
+    assert_eq!(cell_cols('⚠', &m), 1);
+    assert_eq!(cell_cols('⚠', &m.wide(true)), 2);
+    assert_eq!(
+        (cell_cols('漢', &m), cell_cols('a', &Marks::default())),
+        (2, 1)
+    );
+}
+
+/// Two emoji a blank apart are not a phrase, whose gaps are evened out: each
+/// is drawn at its own first cell, `⚠️` from the colour font when there is one,
+/// and `▶️` by that font too, not as the mark crew draws for a bare `▶`.
+#[test]
+fn an_emoji_is_drawn_at_its_first_cell_in_the_emoji_font() {
+    let (p, mut fs) = (params(), crate::embedfont::font_system());
+    let row = cells("👍🏽 👍🏽", 0);
+    let (buf, specs) = build_pane_text(&mut fs, &row, 24, 1, 400.0, 30.0, &p);
+    let areas = crate::scriptrun::place(&mut fs, &buf, &specs, &p);
+    assert_eq!(
+        areas.iter().map(|a| a.dx).collect::<Vec<_>>(),
+        [0.0, 5.0 * p.cell_w]
+    );
+
+    let mut row = cells("▶\u{fe0f}", 0);
+    row[0].marks = row[0].marks.wide(true);
+    let (buf, specs) = build_pane_text(&mut fs, &row, 24, 1, 400.0, 30.0, &p);
+    let areas = crate::scriptrun::place(&mut fs, &buf, &specs, &p);
+    let glyph = areas[0].buf.layout_runs().next().unwrap().glyphs[0].clone();
+    let face = fs.db().face(glyph.font_id).unwrap().families[0].0.clone();
+    if !fs
+        .db()
+        .faces()
+        .any(|f| f.families[0].0.ends_with("Color Emoji"))
+    {
+        eprintln!("no colour emoji font here: skipping (this is a skip, not a pass)");
+        return;
+    }
+    assert!(face.ends_with("Color Emoji"), "{face}");
+    let mut swash = glyphon::SwashCache::new();
+    let pane = vec![(buf, 0.0, 0.0, 400.0, 30.0, areas, 0.0)];
+    crate::smoothing::presmooth(&mut swash, &mut fs, &pane);
+    let key = glyph.physical((0.0, 0.0), 1.0).cache_key;
+    let drawn = swash
+        .image_cache
+        .iter()
+        .find(|(k, _)| k.glyph_id == key.glyph_id);
+    let image = drawn.and_then(|(_, i)| i.as_ref()).expect("rasterised");
+    assert_eq!(image.content, glyphon::SwashContent::Color);
 }

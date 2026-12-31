@@ -1076,7 +1076,7 @@ impl<T: EventListener> Handler for Term<T> {
         };
 
         // crew patch: a program that asked for mode 2027 has its emoji kept whole.
-        if self.mode.contains(TermMode::GRAPHEME_CLUSTERS) && self.join_cluster(c, width) {
+        if self.mode.contains(TermMode::GRAPHEME_CLUSTERS) && self.join_cluster(c) {
             return;
         }
 

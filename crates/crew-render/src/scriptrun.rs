@@ -104,7 +104,7 @@ impl Runs {
         });
         let goes_on = last.is_some_and(|r| match r.emoji {
             true => cellcols::goes_on(&r.text, cell.c),
-            false => !emoji && (joins(cell.c) || TRAILS.contains(cell.c)),
+            false => joins(cell.c) || TRAILS.contains(cell.c),
         });
         if !(emoji || joins(cell.c) || goes_on) {
             return false;

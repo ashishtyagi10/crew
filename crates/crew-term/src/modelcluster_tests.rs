@@ -172,66 +172,26 @@ fn the_mode_is_reported_and_reset() {
     assert_eq!(asked(b"\x1b[?2027h\x1bc"), "\x1b[?2027;2$y");
 }
 
-/// The copied text is every character of it, once.
+/// The wrapped emoji opens both its columns on the next row, too.
 #[test]
-fn a_copied_emoji_is_whole() {
-    let mut t = term(10, 2, true);
-    t.feed(format!("a{FAMILY}b").as_bytes());
-    let (text, _) = t.core.line_text(t.core.screen_line(), 0, 10).unwrap();
-    assert_eq!(text.trim_end(), format!("a{FAMILY}b"));
+fn insert_mode_makes_room_on_the_next_row() {
+    let mut t = term(4, 3, true);
+    t.feed("\x1b[2;1Hxy\x1b[1;1H\x1b[4habc⚠\u{fe0f}".as_bytes());
+    let want = [(0, "⚠\u{fe0f}".into()), (2, "x".into()), (3, "y".into())];
+    assert_eq!(row(&t, 1), want);
 }
 
-/// Random lines of emoji, wide characters and letters through a narrower pane
-/// and back: every line reads the same at every width.
+/// The renderer is told: `⚠` by itself is one column.
 #[test]
-fn emoji_survive_a_reflow() {
-    const PARTS: [&str; 7] = [
-        "ab",
-        "漢",
-        "⚠\u{fe0f}",
-        "👍🏽",
-        FAMILY,
-        "1\u{fe0f}\u{20e3}",
-        " x",
-    ];
-    let mut seed = 45u64;
-    let mut next = |n: u64| {
-        seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (seed >> 33) % n
-    };
-    for case in 0..200 {
-        let mut text = String::new();
-        for _ in 0..next(5) + 1 {
-            (0..next(30)).for_each(|_| text += PARTS[next(7) as usize]);
-            text += "\r\n";
-        }
-        text.push('$');
-        let cols = 12 + next(40) as u16;
-        let mut t = term(cols, 30, true);
-        t.feed(text.as_bytes());
-        for w in [2 + next(20) as u16, 60, cols] {
-            t.resize(GridSize { cols: w, rows: 30 });
-            assert_eq!(
-                all_text(&t),
-                text.replace('\r', ""),
-                "case {case}, {cols} to {w}"
-            );
-        }
+fn the_drawn_cell_says_it_is_two_columns() {
+    for on in [true, false] {
+        let mut t = term(10, 2, on);
+        t.feed("⚠\u{fe0f}".as_bytes());
+        let cells = t.cells(false);
+        let cell = cells.iter().find(|c| c.c == '⚠').unwrap();
+        assert_eq!(cell.marks.is_wide(), on);
     }
 }
 
-/// Every line of the buffer, soft-wrapped rows joined, blank ends dropped.
-fn all_text(t: &HeadlessTerm) -> String {
-    let (mut out, mut abs) = (
-        String::new(),
-        t.core.screen_line() - t.history_lines() as u64,
-    );
-    while let Some((line, wrapped)) = t.core.line_text(abs, 0, usize::MAX) {
-        out += if wrapped { &line } else { line.trim_end() };
-        out += if wrapped { "" } else { "\n" };
-        abs += 1;
-    }
-    out.trim_end().to_string()
-}
+#[path = "modelclusterflow_tests.rs"]
+mod modelclusterflow_tests;
