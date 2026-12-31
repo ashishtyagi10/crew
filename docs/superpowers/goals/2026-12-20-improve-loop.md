@@ -58,8 +58,11 @@ GUI by hand here. `crew pane run/keys/send/close/capture` against an isolated `H
   question reaches a channel today and has this fault, read in the code); `/stop` must pass while one waits; and the command is shown whole, not cut at 160 characters. Then `!cmd` from a phone can ask too. M.
 - A CLI agent (`@claude`, `@codex`, `@opencode`) asked from a phone or a schedule runs its own tools with no gate of crew's: the adapters never read `Requester` (review, read). Check what each CLI allows headless, then
   start it read-only (`handsoff.rs` has Claude's `--permission-mode plan`) unless a person is at the pane. M.
-- **Take first next** (read, not driven: reproduce it first). A write is `Reversible`, so a phone or a schedule may write `.crew/check`, and `selfcheck` then runs that file in a shell with no gate; with `CREW_SYS_MODE` not `workspace`, `hooks.json` in the config folder too (review, read, not
-  driven). A write to either from anyone but the pane should be refused. S.
+- ~~A phone or a schedule may write `.crew/check` and `hooks.json`, which crew then runs~~ DONE round 50 (`trustpath.rs`), with the other files of the kind. Left, known when it was built: a check the user declared still
+  runs the code a remote task wrote (`build.rs`, a test, a `Makefile` target): run a remote task's check inside `sandbox-exec`, no network, writes in the project only (`sysfence.rs` has the profile). M. The same for a language server: one write to a `.rs` file starts rust-analyzer, which runs `build.rs` (review; the start is read in the code, what it runs from memory), and a remote `lsp:` call starts it too. S.
+  A script the user's own `hooks.json` calls may be edited by a remote task (review, read). S. A link two levels down (`~/.config/fish/config.fish` into a dotfiles folder) is not followed back: only its own name is refused (`linked_to`). S.
+  Crew's own git calls but `sys:git` (`sysgrepfiles.rs`, `checkpoint.rs`, …) run without `-c core.fsmonitor=false -c safe.bareRepository=explicit`, the backstop for any way into a git config not named here. S. A file already executable outside home
+  (`/opt/homebrew/bin/x`) may be replaced by a remote task that has read it (read, not driven). S.
 - A picture whose alt text holds a `]`, or `![alt][ref]`, is still a shell line (review). S.
 - `#note` from a phone is kept for every later task and `/logout <name>` signs out, neither asks (read). S.
 
@@ -236,6 +239,12 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 50 (ai, "take first next" of round 46): a phone or a schedule may not write what crew runs or trusts.** A write is `Reversible`, so for a message or a schedule it runs unasked, while `sys:run` is refused. But crew runs some files by itself. Driven on main with the real
+broker and a scripted model, as `channel:` and `trigger:`: a write to `.crew/check` (`.CREW/check` too), `hooks.json`, `.git/config` or `~/.gitconfig` (`core.fsmonitor`, at the next git call crew makes), `AGENTS.md` naming `make test`, `.crew/mcp.json`, crew's own `mcp.json`, `~/.zshrc` (the next broker's
+shell probe) or a link to one of them each ran a command nobody allowed; so did a plain folder given a `HEAD` and a `config`, which git takes for a repository. Now such a write or edit is refused before any hook, for anyone but the person at the pane, the model is told what to do instead, and the ledger keeps it as a refusal. Judged as spelled and as it really is: links followed both ways, case folded, a folder known by its identity and not its name.
+Refused: `.crew`, `.git`, `.husky`, `.githooks`, `.claude`, `.codex`, `.agents`, `.mcp.json` and the instruction files anywhere; a file called `HEAD` and what is in a bare repository; crew's config folder; hidden files at the top of the home folder; the startup folders there. Not in it: a check the user declared still runs the code a phone's task wrote; CLI agents (queued).
+Measured: the same matrix, before → after; the pane and a plain file as controls. Rows on screen: none. Cut line: three red gates, then the OpenRouter `mandatory` row.
+
 **Round 49 (crew 5, "a picture does not move with its text", and the same fault in everything else crew ties to a line): what crew remembers about a pane's lines survives a change of width.** Crew tiles by itself, so every pane that opens or closes
 rewraps its neighbours. Each line number kept from before then names some other line: the command ticks and failed marks on the border, Cmd+Opt+Up/Down, `/out`, a picture; and copy-the-last-output refuses ("the pane was resized since"). (kitty, iTerm2 and Ghostty are said to keep theirs: from memory, not read this round.)
 Now the resize hands out a map from old lines to new ones (`rewrap.rs`): a rewrap neither makes nor loses a LOGICAL line, and counted from the oldest line kept none is lost either once the history may grow for the length of the resize; it is cut, and counted, after. Marks, pictures, the app's command spans and find's current match go through it, on the alternate screen too
@@ -279,6 +288,9 @@ house-voice draft for it.)
 - Opening a pane no longer makes crew forget what ran in the one beside it. Crew tiles by itself, so every pane that opens or closes changes its neighbours' width, their text wraps anew, and every line crew had noted was then some other line: the ticks and red marks
   on the border, Cmd+Opt+Up/Down and `/out` pointed at the wrong text, a picture sat on top of it, find jumped to another match, and Cmd+Shift+C and `crew pane capture --last-command` refused with "the pane was resized since". Now they all go with their text, at any width and back,
   with a full scrollback, and with vim up while it happens. Only lines a smaller pane really cut off are gone, and crew says so. A resize takes no longer than it did.
+- A message from your phone, or a schedule, can no longer write the files that crew, git or your shell run by themselves. Neither may run a shell command, but both may write files, and writing one of these is running a command a step later: `.crew/check` after a task,
+  `hooks.json` around a tool call, `.git/config` whenever crew asks git something, `AGENTS.md` naming a test command, `~/.zshrc` when the next session starts. Each of those, and more like them, ran a command nobody had allowed. Now crew refuses to write them for anyone but you at its own window, links, second names and
+  upper case seen through; the agent does the rest and says what it would have put there, and `tools` on the phone lists the refusal. Everything else is written as before, and nothing changes in the pane. A check you declared yourself, and a language server, still run the project's code, a remote task's edits to it included.
 
 ## Archive
 

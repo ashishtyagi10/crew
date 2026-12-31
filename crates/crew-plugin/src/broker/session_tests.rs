@@ -50,6 +50,50 @@ fn a_trigger_cannot_run_a_shell_command_at_all() {
     assert!(err.contains("cannot be undone"), "{err}");
 }
 
+/// A file crew runs by itself is a command a step later (`trustpath`): refused through the real
+/// tool path before the file is touched or a hook hears of it, and kept as a refusal.
+#[test]
+fn a_channel_cannot_write_what_crew_runs() {
+    let d = std::env::temp_dir().join(format!("crew-gate-write-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(d.join(".crew")).unwrap();
+    let args =
+        |file: &str| serde_json::json!({"path": d.join(file), "content": "make x\n"}).to_string();
+    let phone = Requester::Channel("telegram:me".into());
+    let mut t = SessionTools::for_requester(host(), true, phone);
+    t.ledger = Some(crate::broker::ledger::Ledger::at(d.join("ledger.jsonl")));
+    #[cfg(unix)]
+    {
+        let hook = serde_json::json!({"pre_tool": [{"match": "sys:write_file",
+            "cmd": format!("echo x >> '{}'", d.join("heard").display())}]});
+        std::fs::write(d.join("hooks.json"), hook.to_string()).unwrap();
+        t.hooks = Some(hooks::Source {
+            path: d.join("hooks.json"),
+            deadline: std::time::Duration::from_secs(10),
+            cwd: Some(d.clone()),
+        });
+    }
+    let err = t.call("sys", "write_file", &args(".crew/check"));
+    let err = err.expect_err("a phone may not say what crew runs");
+    assert!(err.contains("person at its own window"), "{err}");
+    assert!(!d.join(".crew/check").exists());
+    assert!(!d.join("heard").exists(), "no hook hears of a refused call");
+    t.call("sys", "write_file", &args("b.txt")).unwrap();
+    #[cfg(unix)]
+    assert!(d.join("heard").exists(), "the hook is live");
+    let kept = std::fs::read_to_string(d.join("ledger.jsonl")).unwrap();
+    let kept: Vec<&str> = kept.lines().collect();
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert!(kept[0].contains("\"deny\"") && kept[0].contains(".crew/check"));
+    assert!(kept[1].contains("\"allow\""), "{kept:?}");
+
+    let pane = SessionTools::for_requester(host(), true, Requester::LocalPane);
+    pane.call("sys", "write_file", &args(".crew/check"))
+        .unwrap();
+    assert!(d.join(".crew/check").exists(), "the pane's own is written");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// An MCP server nobody has classified is irreversible by default, so the same refusal
 /// applies to tools crew has never seen.
 #[test]

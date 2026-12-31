@@ -565,18 +565,7 @@ impl super::toolcall::ToolRunner for SessionTools {
         // The few commands even auto-approve asks about, and why (`danger`).
         let danger = sessionask::danger(&name, args);
         let mut kept = None;
-        let policy = super::approval::Policy {
-            mode: super::approval::mode(),
-            risky: danger.is_some(),
-            ..self.policy
-        };
-        let decision = self.gate.lock().unwrap_or_else(|e| e.into_inner()).decide(
-            &name,
-            tier,
-            &self.requester,
-            policy,
-            now,
-        );
+        let decision = self.decide(&name, tier, args, danger.is_some(), now);
 
         let rec = |decision: &str, note: &str| {
             super::ledger::Record::decided(&name, tier, &self.requester, decision, note)

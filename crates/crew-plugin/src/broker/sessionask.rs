@@ -1,11 +1,12 @@
-//! Putting one approval to the person at the pane. Moved out of `session.rs` whole, and
-//! unchanged, to pay for the tool hooks (`hooks`) that went into `SessionTools::call`: that
-//! file is far past the line cap and may not grow. A child of `session`, so the struct's
-//! private fields stay in reach.
+//! Deciding one call, and putting an approval to the person at the pane. Here and not in
+//! `session.rs`, which is far past the line cap and may not grow. A child of `session`, so the
+//! struct's private fields stay in reach.
 use std::sync::atomic::Ordering;
 
 use super::SessionTools;
+use crate::broker::approval::{self, Decision, Policy};
 use crate::broker::hunkpick::{self, Picked};
+use crate::broker::tier::Tier;
 
 /// The few commands even auto-approve asks about, and why (`danger`).
 pub(super) fn danger(name: &str, args: &str) -> Option<&'static str> {
@@ -16,6 +17,33 @@ pub(super) fn danger(name: &str, args: &str) -> Option<&'static str> {
 }
 
 impl SessionTools {
+    /// Decide one call: the files only the person at the pane may write (`trustpath`), then the
+    /// gate, under the mode the pane is in now.
+    pub(super) fn decide(
+        &self,
+        name: &str,
+        tier: Tier,
+        args: &str,
+        risky: bool,
+        now: u64,
+    ) -> Decision {
+        if let Some(why) = crate::broker::trustpath::refused(&self.requester, name, args) {
+            return Decision::Deny(why);
+        }
+        let policy = Policy {
+            mode: approval::mode(),
+            risky,
+            ..self.policy
+        };
+        self.gate.lock().unwrap_or_else(|e| e.into_inner()).decide(
+            name,
+            tier,
+            &self.requester,
+            policy,
+            now,
+        )
+    }
+
     /// Put approval `id` for `name` to the person at the pane and wait for their answer.
     /// `Ok` = they allowed it, whole or (`Some`) only the hunks they kept of a file change.
     /// `Err(None)` = nobody here can be asked; `Err(Some(why))` = they refused, did not answer

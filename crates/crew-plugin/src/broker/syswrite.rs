@@ -63,7 +63,7 @@ fn make_parents(cwd: &Path, path: &str, to: &Path) -> Result<PathBuf, String> {
 /// (symlinks and `..` included), then the rest folded by name, which is safe
 /// only because none of the rest exists yet, so none of it can be a link.
 /// Compared whole components at a time, so `proj2` is not inside `proj`.
-fn real(p: &Path) -> Option<PathBuf> {
+pub(super) fn real(p: &Path) -> Option<PathBuf> {
     let parts: Vec<Component> = p.components().collect();
     let base = |n: usize| parts[..n].iter().collect::<PathBuf>().canonicalize().ok();
     let n = (1..=parts.len()).rev().find(|&n| base(n).is_some())?;

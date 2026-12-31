@@ -90,7 +90,7 @@ impl WarmOnWrite {
 
 /// The `path` a write named, as the tool read it.
 pub(super) fn path_arg(args: &str) -> Option<PathBuf> {
-    let v: serde_json::Value = serde_json::from_str(args).ok()?;
+    let v: serde_json::Value = serde_json::from_str(args.trim()).ok()?;
     v.get("path")?.as_str().map(PathBuf::from)
 }
 

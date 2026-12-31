@@ -5023,6 +5023,21 @@ the question does not reach the phone yet. An agent that is another program
 (`@claude`, `@codex`, `@opencode`) runs its own tools by its own rules, and crew
 does not stand between.
 
+What crew's agents may still do from a phone or a schedule is write files, since a
+write can be undone. Not the files something runs or obeys by itself, because
+writing one is running a command a step later: `.crew/`, `.git/`, `.husky/`,
+`.githooks/`, `.claude/`, `.codex/`, `.agents/`, `.mcp.json`, `AGENTS.md`,
+`CLAUDE.md` and `GEMINI.md` in any folder; a file called `HEAD` and anything in a
+bare repository; crew's own config folder; the hidden files and folders at the top
+of your home folder (`~/.zshrc`, `~/.gitconfig`, `~/.ssh`), and the startup folders
+there (`~/Library/LaunchAgents`, `AppData\Roaming`, PowerShell's profile). A link is
+judged by its name and by where it leads, so the `~/dotfiles/zshrc` behind
+`~/.zshrc` counts too. Such a write is refused, the agent says what it would have put
+there, and `tools` lists the refusal; at crew's own window nothing changes. It is a
+list and not a sandbox: a check you declared, and a language server that builds the
+project to understand it (rust-analyzer runs `build.rs`), still run the project's
+code, a remote task's edits to it included.
+
 Four things it deliberately does:
 
 - **A missed firing says it was missed.** A laptop shut over a firing delivers

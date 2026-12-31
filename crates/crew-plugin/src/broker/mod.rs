@@ -195,6 +195,8 @@ mod toolclip;
 mod toolline;
 mod toolpick;
 mod toolround;
+mod trustpath;
+mod trustplace;
 mod turnend;
 #[cfg(test)]
 mod turnkit;
