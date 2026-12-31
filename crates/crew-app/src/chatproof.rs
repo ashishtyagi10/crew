@@ -55,7 +55,10 @@ impl Proof {
                         ..
                     },
             } => self.result(label, *ok, text, *ms),
-            PluginEvent::Message { text, .. } if text.starts_with("check: ") => self.checked = true,
+            PluginEvent::Message { text, .. } if text.starts_with("check: ") => {
+                // Stopped or out of time, it has no verdict to outrank anything with.
+                self.checked |= crew_plugin::check_verdict(text).is_some();
+            }
             PluginEvent::Message { text, .. } => {
                 let Some(card) = text.strip_prefix(crate::chatcard::TOOL_PREFIX) else {
                     return;
@@ -94,7 +97,8 @@ impl Proof {
     }
 
     fn result(&mut self, label: &str, ok: bool, out: &str, ms: u64) {
-        if of_tool(label) == Phase::Compiling {
+        // Stopped with the turn, it has no result: it was still running.
+        if of_tool(label) == Phase::Compiling && !crew_plugin::was_stopped(out) {
             if let (Some((_, end @ None, counted, took)), false) = (&mut self.run, self.bg) {
                 (*end, *counted, *took) = (Some(ok), tally(out), ms);
                 if !self.edited {

@@ -222,11 +222,14 @@ pub use discover::{
 };
 pub use {
     bang::command as shell_line, checkverdict::check_verdict, lognote::log_note,
-    skills::list as skills_list, skills::Skill, toolcall::ToolRunner, toolround::cut_short,
-    turnend::unanswered,
+    runlate::was_stopped, skills::list as skills_list, skills::Skill, toolcall::ToolRunner,
+    toolround::cut_short, turnend::unanswered,
 };
 pub use {engine::Broker, hop::Hop, hop::HopKind, hop::RunStats};
 pub use {registry::Registry, route::parse_routing, route::Routing, stdio::run_broker_stdio};
+
+#[cfg(all(test, unix))]
+mod stopcommand_tests;
 
 /// Serialises tests that set `CREW_BROKER_MOCK_REPLY` / `CREW_PROJECT_DIR`
 /// (process-wide env): each guard holds the same global lock and removes the

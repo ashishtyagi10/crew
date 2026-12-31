@@ -106,7 +106,7 @@ impl SessionTools {
     ) -> Result<String, String> {
         match kept {
             Some(k) => k.run(),
-            None => crate::broker::systools::call(tool, args),
+            None => crate::broker::systools::call_until(tool, args, &self.cancel),
         }
     }
 }

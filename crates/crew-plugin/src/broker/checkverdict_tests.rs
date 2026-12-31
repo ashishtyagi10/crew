@@ -47,3 +47,21 @@ fn a_killed_check_says_so_above_the_failure_it_had_printed() {
     let want = "timed out after 120s; it had printed:\ntest a ... FAILED";
     assert_eq!(said, format!("check: make \u{2014} did not finish\n{want}"));
 }
+
+/// Whoever stopped it knows why: one line, and no verdict for `crew exec` to turn into a code.
+#[test]
+fn a_stopped_check_is_one_line_and_no_verdict() {
+    let why = "its task was stopped; command killed; it had printed:\ntest a ... FAILED";
+    let said = line("make", &outcome(Err(why.into())));
+    assert_eq!(said, "check: make \u{2014} stopped");
+    assert_eq!(check_verdict(&said), None);
+    // A check that ran and printed the words is a check that failed.
+    let ran = outcome(Ok(format!("exit 1\n{why}")));
+    assert!(!stopped(&ran) && line("make", &ran).contains("FAILED"));
+    let ran = Outcome {
+        ran: true,
+        ok: false,
+        text: why.into(),
+    };
+    assert!(!stopped(&ran), "it has a verdict");
+}

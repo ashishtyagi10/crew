@@ -95,7 +95,7 @@ pub(crate) fn named(cmd: &str, from: Option<&str>) -> String {
 /// in the output they were. The head of a build is its progress.
 pub(crate) fn line(cmd: &str, o: &Outcome) -> String {
     let head = super::checkverdict::head(cmd, o);
-    if o.ok {
+    if o.ok || super::checkverdict::stopped(o) {
         return head;
     }
     format!("{head}\n{}", super::checkverdict::body(o))
@@ -152,7 +152,7 @@ pub(crate) fn after_task(
     };
     let said_as = named(&d.cmd, d.from.as_deref());
     let cmd = d.cmd;
-    let o = outcome(run(&cmd));
+    let o = outcome(run(session, &cmd));
     // Asked BEFORE the verdict is written, or this failure would find itself
     // in the graph and report that it has happened before.
     let seen = (o.ran && !o.ok)
@@ -185,8 +185,10 @@ pub(crate) fn after_task(
     super::selfrepair::take_one_pass(session, &failure, repair, emit)
 }
 
-pub(crate) fn run(cmd: &str) -> Result<String, String> {
-    super::sysrun::run(cmd)
+/// `cmd`, until it ends, its time is up or the task is stopped: a check goes on after the answer is
+/// out, with the pane still busy, so Esc has to reach it.
+pub(crate) fn run(session: &Session, cmd: &str) -> Result<String, String> {
+    super::sysrun::run_until(cmd, &session.cancel)
 }
 
 #[cfg(test)]

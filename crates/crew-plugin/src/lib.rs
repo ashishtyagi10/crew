@@ -23,7 +23,7 @@ pub mod credentials;
 /// The command in a `!cmd` line, which the broker runs with no approval.
 pub use crate::broker::shell_line;
 /// Whether a reply is what a turn cut short had written, for a reader with only its text.
-pub use crate::broker::{check_verdict, cut_short, log_note, unanswered};
+pub use crate::broker::{check_verdict, cut_short, log_note, unanswered, was_stopped};
 /// The shell commands even auto-approve stops to ask about (pane autopilot
 /// never approves one).
 pub mod danger {

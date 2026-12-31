@@ -12,17 +12,25 @@ use std::io::Read;
 use std::os::unix::process::CommandExt;
 #[cfg(unix)]
 use std::process::{Command, Stdio};
+use std::sync::atomic::AtomicBool;
+#[cfg(unix)]
+use std::sync::atomic::Ordering;
 #[cfg(unix)]
 use std::sync::mpsc;
 #[cfg(unix)]
 use std::time::{Duration, Instant};
 
 #[cfg(unix)]
-use super::systools::CAP;
+use super::{runlate::Killed, systools::CAP};
+
+/// A command no task's stop can reach (`!cmd`): only its deadline ends it.
+pub(crate) fn run(cmd: &str) -> Result<String, String> {
+    run_until(cmd, &AtomicBool::new(false))
+}
 
 /// Non-Unix platforms have no `/bin/sh`; report that plainly to the agent.
 #[cfg(not(unix))]
-pub(crate) fn run(_cmd: &str) -> Result<String, String> {
+pub(crate) fn run_until(_cmd: &str, _stop: &AtomicBool) -> Result<String, String> {
     Err("sys:run is only supported on Unix platforms".into())
 }
 
@@ -37,7 +45,7 @@ pub(crate) fn run(_cmd: &str) -> Result<String, String> {
 ///
 /// It stays under that 180 s so a command cannot outlive the dial it belongs
 /// to, and a genuinely hung command is still bounded — and interruptible, with
-/// Esc, which stops the whole run.
+/// Esc, which sets the task's flag [`run_until`] watches.
 #[cfg(unix)]
 pub(crate) const DEFAULT_TIMEOUT_MS: u64 = 120_000;
 
@@ -58,26 +66,27 @@ fn timeout() -> Duration {
     Duration::from_millis(ms)
 }
 
+/// `cmd`, killed at its deadline, or as soon as its task is stopped (`stop`).
 #[cfg(unix)]
-pub(crate) fn run(cmd: &str) -> Result<String, String> {
-    run_with(cmd, timeout()).map(super::sysfence::noted)
+pub(crate) fn run_until(cmd: &str, stop: &AtomicBool) -> Result<String, String> {
+    run_with(cmd, timeout(), stop).map(super::sysfence::noted)
 }
 
 #[cfg(unix)]
-pub(crate) fn run_with(cmd: &str, timeout: Duration) -> Result<String, String> {
+pub(crate) fn run_with(cmd: &str, timeout: Duration, stop: &AtomicBool) -> Result<String, String> {
+    if stop.load(Ordering::Relaxed) {
+        return Err(super::runlate::NOT_STARTED.into());
+    }
     let mut child = super::sysfence::shell(cmd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         // Put `sh` in its own new process group (pgid == its own pid). A command
         // can background a descendant (`sleep 5 &`, `nohup … &`, disown) that
-        // inherits our stdout/stderr pipe write-ends; `sh` then exits while that
-        // descendant keeps running and keeps the pipe open. `try_wait()` only
-        // observes the direct `sh` child, so without a group we'd have no way to
-        // reach the orphaned descendant to stop it from wedging the drain
-        // threads' `read()` (which only returns on EOF, i.e. every writer
-        // closing the pipe). Owning the group lets us kill the whole subtree at
-        // once, by pgid, once `sh` is done with it.
+        // inherits our pipe write-ends and outlives `sh`; `try_wait()` sees only
+        // `sh`, and a drain thread's `read()` ends only when every writer has
+        // closed the pipe. Owning the group lets us kill the whole subtree at
+        // once, by pgid.
         .process_group(0)
         .spawn()
         .map_err(|e| format!("spawn /bin/sh: {e}"))?;
@@ -95,34 +104,33 @@ pub(crate) fn run_with(cmd: &str, timeout: Duration) -> Result<String, String> {
 
     let deadline = Instant::now() + timeout;
     let status = loop {
-        match child.try_wait() {
+        let why = match child.try_wait() {
             Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                // Direct kill only reaches `sh`; sweep the whole group so any
-                // backgrounded descendant is stopped too, which also closes
-                // the pipes: what it had printed is where it was (`runlate`).
-                kill_group(pgid);
-                let grace = Duration::from_millis(500);
-                let out = out_rx.recv_timeout(grace).ok();
-                let printed = out.zip(err_rx.recv_timeout(grace).ok());
-                return Err(super::runlate::said(timeout, printed));
+            Ok(None) if stop.load(Ordering::Relaxed) => Killed::Stopped,
+            Ok(None) if Instant::now() >= deadline => Killed::Late(timeout),
+            Ok(None) => {
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
             }
-            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
             Err(e) => return Err(format!("wait: {e}")),
-        }
+        };
+        let _ = child.kill();
+        let _ = child.wait();
+        // That reaches only `sh`; sweeping the group stops what it left in the background too
+        // and closes the pipes: what it had printed is where it was (`runlate`).
+        kill_group(pgid);
+        let grace = Duration::from_millis(500);
+        let out = out_rx.recv_timeout(grace).ok();
+        let printed = out.zip(err_rx.recv_timeout(grace).ok());
+        return Err(super::runlate::said(why, printed));
     };
 
     // `sh` exiting doesn't mean the group is empty — a backgrounded
     // descendant can outlive it. Kill the group now so any such descendant
     // releases the pipe, then bound how long we wait for each drain thread's
-    // result instead of joining unconditionally. The wait is capped at a
-    // small grace (<=500ms) regardless of how much of the deadline remains,
-    // since by this point the group kill should make the pipes close almost
-    // immediately in the normal case; if a result still doesn't show up
-    // (e.g. an unkillable/zombie descendant), proceed with what we have
-    // rather than block.
+    // result: a small grace (<=500ms), since the group kill should make the
+    // pipes close almost at once; if a result still doesn't show up (e.g. an
+    // unkillable descendant), proceed with what we have rather than block.
     kill_group(pgid);
     let grace = deadline
         .saturating_duration_since(Instant::now())

@@ -34,7 +34,7 @@ fn points_at(out: &str, rel: &str) {
 fn a_long_run_is_fitted_and_saved_whole() {
     let g = guard("run");
     let t = std::time::Duration::from_secs(10);
-    let out = super::super::sysrun::run_with("seq 1 5000", t).unwrap();
+    let out = super::super::sysrun::run_with("seq 1 5000", t, &Default::default()).unwrap();
     let (body, rel) = only_spill(g.dir());
     points_at(&out, &rel);
     assert!(out.starts_with("exit 0\n1\n"), "{out}");
@@ -52,7 +52,7 @@ fn a_long_run_is_fitted_and_saved_whole() {
     let page = super::super::sysreadline::read(&path, &json!({"line": 1777})).unwrap();
     assert!(page.starts_with("1777\u{2502} 1777\n"), "{}", &page[..40]);
     // A short one reads exactly as it always has, and saves nothing.
-    let short = super::super::sysrun::run_with("echo hi", t).unwrap();
+    let short = super::super::sysrun::run_with("echo hi", t, &Default::default()).unwrap();
     assert_eq!(short, "exit 0\nhi\n");
     assert_eq!(only_spill(g.dir()).1, rel);
 }

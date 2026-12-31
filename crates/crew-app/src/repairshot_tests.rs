@@ -64,7 +64,8 @@ fn repair_pass_shot() {
     crate::palette::set_accent(crate::palette::DEFAULT_ACCENT);
 }
 
-/// A check killed at its limit: where it was, in the receipt, and no pass after it.
+/// A check killed at its limit, and one the user stopped with what the turn's own runs prove under
+/// it: in the receipt, and no pass after either.
 ///
 /// `CREW_SHOT_DIR=<dir> cargo test -p crew-app --bin crew unfinished_check_shot -- --ignored`
 #[test]
@@ -77,16 +78,26 @@ fn unfinished_check_shot() {
                 test wire::reads_a_frame ... ok\n\
                 test wire::reads_two ... ok\n\
                 test pool::drains_on_drop has been running for over 60 seconds";
-    for (name, id) in [
-        ("late-light", crew_theme::ThemeId::PaperLight),
-        ("late-glass-night", crew_theme::ThemeId::GlassNight),
+    let stopped = "check: cargo test (from AGENTS.md) \u{2014} stopped";
+    let proof = "! not checked: nothing was built or tested after the last edit";
+    let (light, night) = (
+        crew_theme::ThemeId::PaperLight,
+        crew_theme::ThemeId::GlassNight,
+    );
+    for (name, id, said) in [
+        ("late-light", light, &[late][..]),
+        ("late-glass-night", night, &[late]),
+        ("stopped-light", light, &[stopped, proof]),
+        ("stopped-glass-night", night, &[stopped, proof]),
     ] {
         crew_theme::set_theme(id);
         crate::palette::set_accent(crew_theme::theme().accent_default);
         let mut p = live_pane();
         p.messages.truncate(1);
         p.messages.push(smith(RECEIPT));
-        assert!(p.file_in_receipt("agent smith", late));
+        for line in said {
+            assert!(p.file_in_receipt("agent smith", line));
+        }
         for w in [470, 700] {
             let draw = |cols, rows, aspect| crate::chatview::art(&p, cols, rows, aspect);
             if shot_at(&format!("{name}-{w}"), w, 640, 13.0, "crew", draw).is_none() {
