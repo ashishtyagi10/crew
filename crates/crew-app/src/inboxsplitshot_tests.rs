@@ -53,6 +53,10 @@ fn inbox_split_shot_wide_and_moving() {
         ..Reading::new(rows()[1].clone())
     });
     both("split", 1320, 640, &wide);
+    // `C`: a new mail beside the list, under the open one.
+    wide.open_new();
+    both("split-compose", 1320, 640, &wide);
+    wide.compose = None;
     // Everything that moves, stopped mid-way: the selection gliding from
     // the first thread to the third, the fifth hovered, new mail glowing
     // on the first, and an archived thread folding where the fourth was.

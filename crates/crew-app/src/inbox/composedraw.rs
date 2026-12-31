@@ -37,7 +37,7 @@ impl InboxPane {
     }
 
     /// The box's first column and width, its edges included: under the
-    /// mail, or under the list for a new mail.
+    /// mail, or under the list with none open.
     pub(crate) fn compose_cols(&self, cols: u16) -> (u16, u16) {
         match self.reading {
             Some(_) => self.mail_cols(cols),

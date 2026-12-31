@@ -151,8 +151,14 @@ impl InboxPane {
         let texts = answers.unwrap_or_default();
         // Asked on one mail, answered with another open (Esc, then `t` on
         // the next): let go, never written onto that one's card or box.
-        if let (Some(w), Some(r)) = (&self.waiting, &self.reading) {
-            if w.thread != r.thread.id {
+        // A new mail's draft is on no thread, whichever one is open.
+        let new = (self.compose.as_ref()).is_some_and(|c| c.kind == Kind::New);
+        let here = match (&self.reading, new) {
+            (_, true) => Some(""),
+            (r, false) => r.as_ref().map(|r| r.thread.id.as_str()),
+        };
+        if let (Some(w), Some(here)) = (&self.waiting, here) {
+            if w.thread != here {
                 self.waiting = None;
                 self.note =
                     "agent smith\u{2019}s answer was about another mail \u{2014} let go".into();

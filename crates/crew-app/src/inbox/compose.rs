@@ -7,8 +7,8 @@
 //! the box has `to` and `cc` lines to change and a row of files
 //! (`composekeys` moves between them, `attach` fills the row). Cmd+Enter
 //! (Ctrl+Enter off a Mac) sends (`composesend`); Esc closes it, a second Esc
-//! when there are words. `c` in the list opens the same box for a new mail
-//! (`Kind::New`): no thread, a `subject` line under `cc`, under the list.
+//! when there are words. `c` opens the same box for a new mail (`Kind::New`):
+//! on no thread, a `subject` line under `cc`, under the list or the open mail.
 use std::sync::mpsc::Receiver;
 
 use super::attach::Attached;
@@ -22,7 +22,7 @@ pub(crate) enum Kind {
     /// To everyone the mail went to.
     Reply,
     Forward,
-    /// A new mail, from the list: to no one yet, on no thread.
+    /// A new mail: to no one yet, on no thread, whichever one is open.
     New,
 }
 
@@ -148,10 +148,11 @@ impl InboxPane {
         ""
     }
 
-    /// `c` in the list: a new mail, under the list, the caret on its `to`
-    /// line.
+    /// `c` or `C`: a new mail, under the list or the open mail, the caret on
+    /// its `to` line. An `r` still waiting for the thread is let go.
     pub(crate) fn open_new(&mut self) {
         if self.compose.is_none() && self.todo.is_none() {
+            self.then = None;
             self.motion.wheel_at = None;
             self.compose = Some(Compose::of(Kind::New, Answer::default(), None));
         }
@@ -193,3 +194,7 @@ mod tests;
 #[cfg(test)]
 #[path = "composenew_tests.rs"]
 mod new_tests;
+
+#[cfg(test)]
+#[path = "composeread_tests.rs"]
+mod read_tests;

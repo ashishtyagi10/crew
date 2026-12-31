@@ -148,10 +148,12 @@ impl InboxPane {
                 self.note = format!("forwarded to {}", super::addr::names(&to));
             }
             Got::Sent(to) => {
-                self.compose = None;
+                let new = |c: super::compose::Compose| c.kind == super::compose::Kind::New;
+                let new = self.compose.take().is_some_and(new);
                 self.note = format!("sent to {}", super::addr::names(&to));
                 // The thread again, the reply in it, shown (`end_after_send`).
-                if let Some(r) = self.reading.as_mut() {
+                // A new mail is not in it: the open mail stays as it was.
+                if let Some(r) = self.reading.as_mut().filter(|_| !new) {
                     r.to_end = true;
                     let id = r.thread.id.clone();
                     self.ask(Ask::Open(id));
