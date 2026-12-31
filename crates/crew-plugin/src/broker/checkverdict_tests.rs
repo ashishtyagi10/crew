@@ -38,3 +38,12 @@ fn a_command_or_an_output_that_holds_the_words_decides_nothing() {
     assert_eq!(check_verdict("the build \u{2014} FAILED"), None);
     assert_eq!(check_verdict("task #1: 1 file changed: + a.rs"), None);
 }
+
+/// A failure among what it had printed does not push out why there is no verdict.
+#[test]
+fn a_killed_check_says_so_above_the_failure_it_had_printed() {
+    let why = "timed out after 120s; it had printed:\ntest a ... FAILED\ntest b ... ok";
+    let said = line("make", &outcome(Err(why.into())));
+    let want = "timed out after 120s; it had printed:\ntest a ... FAILED";
+    assert_eq!(said, format!("check: make \u{2014} did not finish\n{want}"));
+}

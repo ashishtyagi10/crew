@@ -114,6 +114,11 @@ pub fn headline(text: &str, max: usize) -> Vec<&str> {
     shown.into_iter().map(|p| lines[useful[p]]).collect()
 }
 
+/// Whether a line of `text` names a failure; a warning alone does not.
+pub fn names_failure(text: &str) -> bool {
+    text.lines().any(failure)
+}
+
 /// The `exit N` line `sys:run` opens with, and the lines after it.
 pub fn split(text: &str) -> (Option<&str>, Vec<&str>) {
     let mut lines: Vec<&str> = text.lines().collect();
@@ -161,8 +166,7 @@ fn progress(line: &str) -> bool {
         .any(|v| t.strip_prefix(v).is_some_and(|r| r.starts_with(' ')))
 }
 
-/// A line that names a failure, and is neither a warning that mentions one
-/// nor a passing test whose name does.
+/// A line that names a failure: no warning, no passing test that mentions one.
 fn failure(line: &str) -> bool {
     let t = line.trim().to_lowercase();
     if t.starts_with("warning") || passing(&t) {

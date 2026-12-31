@@ -54,6 +54,9 @@ fn the_card_fences_the_output_and_says_why_it_did_not_run() {
     assert!(shown.contains("~~~\n```rust"), "{shown}");
     let (shown, _) = card("x", Err("nope".into()));
     assert!(shown.contains("did not run: nope"), "{shown}");
+    let late = "timed out after 120s; command killed";
+    let (shown, _) = card("x", Err(late.into()));
+    assert_eq!(shown, format!("$ x\n```\n{late}\n```"), "it did run");
 }
 
 /// The command runs, its card goes out from `shell`, and the exchange joins

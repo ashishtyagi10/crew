@@ -63,3 +63,37 @@ fn repair_pass_shot() {
     }
     crate::palette::set_accent(crate::palette::DEFAULT_ACCENT);
 }
+
+/// A check killed at its limit: where it was, in the receipt, and no pass after it.
+///
+/// `CREW_SHOT_DIR=<dir> cargo test -p crew-app --bin crew unfinished_check_shot -- --ignored`
+#[test]
+#[ignore = "needs a GPU adapter; writes PNGs"]
+fn unfinished_check_shot() {
+    let _a = crate::palette::test_guard();
+    let _g = crate::app::theme_test_guard();
+    let late = "check: cargo test (from AGENTS.md) \u{2014} did not finish\n\
+                timed out after 120s; command killed \u{2014} raise it with CREW_SYS_TIMEOUT_MS; it had printed:\n\
+                test wire::reads_a_frame ... ok\n\
+                test wire::reads_two ... ok\n\
+                test pool::drains_on_drop has been running for over 60 seconds";
+    for (name, id) in [
+        ("late-light", crew_theme::ThemeId::PaperLight),
+        ("late-glass-night", crew_theme::ThemeId::GlassNight),
+    ] {
+        crew_theme::set_theme(id);
+        crate::palette::set_accent(crew_theme::theme().accent_default);
+        let mut p = live_pane();
+        p.messages.truncate(1);
+        p.messages.push(smith(RECEIPT));
+        assert!(p.file_in_receipt("agent smith", late));
+        for w in [470, 700] {
+            let draw = |cols, rows, aspect| crate::chatview::art(&p, cols, rows, aspect);
+            if shot_at(&format!("{name}-{w}"), w, 640, 13.0, "crew", draw).is_none() {
+                eprintln!("no GPU adapter \u{2014} skipping (this is a skip, not a pass)");
+                return;
+            }
+        }
+    }
+    crate::palette::set_accent(crate::palette::DEFAULT_ACCENT);
+}

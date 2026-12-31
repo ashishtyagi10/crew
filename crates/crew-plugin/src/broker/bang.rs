@@ -87,6 +87,7 @@ fn card(cmd: &str, output: Result<String, String>) -> (String, String) {
     let body = match output {
         Ok(text) if text.trim().is_empty() => "(no output)".to_string(),
         Ok(text) => text,
+        Err(why) if super::runlate::is_late(&why) => why,
         Err(why) => format!("did not run: {why}"),
     };
     let fence = match body.contains("```") {

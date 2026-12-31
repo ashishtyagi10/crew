@@ -81,6 +81,9 @@ pub(super) fn verdict(cmd: &str, after: &Outcome, changed: Option<bool>) -> Stri
         true => super::checkverdict::repaired(cmd),
         false => super::selfcheck::line(cmd, after),
     };
+    if !after.ran {
+        return said + "\n(so it is not known whether the pass fixed it)";
+    }
     let more = match (after.ok, changed) {
         (true, Some(false)) => {
             "\nthe pass changed no file git sees, so the check itself may be flaky"

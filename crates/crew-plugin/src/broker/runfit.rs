@@ -174,7 +174,7 @@ pub(super) fn head_of(s: &str, max: usize) -> &str {
 
 /// The longest end of `s` within `max` bytes that starts a line — or, when
 /// the last line alone is longer, as much of it as fits.
-fn tail_of(s: &str, max: usize) -> &str {
+pub(super) fn tail_of(s: &str, max: usize) -> &str {
     if s.len() <= max {
         return s;
     }

@@ -21,6 +21,20 @@ pub(super) fn head(cmd: &str, o: &Outcome) -> String {
     format!("{HEAD}{cmd}{end}")
 }
 
+/// Lines of a failing command's output shown. Enough to name the first
+/// error and the summary; the whole thing is one `sys:run` away for whoever
+/// wants it.
+pub(super) const FAIL_LINES: usize = 6;
+
+/// What stands under the head of a check that did not pass: the lines that name the failure, or
+/// why there is no verdict and where the command was.
+pub(super) fn body(o: &Outcome) -> String {
+    match o.ran {
+        true => crew_hive::failexcerpt::headline(&o.text, FAIL_LINES).join("\n"),
+        false => super::runlate::brief(&o.text),
+    }
+}
+
 /// The line for a check the repair pass turned green.
 pub(super) fn repaired(cmd: &str) -> String {
     format!("{HEAD}{cmd}{PASSED_AFTER}")

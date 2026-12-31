@@ -3626,7 +3626,8 @@ and a typo gets a **did-you-mean** suggestion):
   every task that changed files, and the result is one line:
   `check: cargo test --workspace — passed`, or `FAILED` with the first six
   lines of the output — the part that names the error. A command that outlived
-  its time limit has no verdict, and says `did not finish`. Codex and Cline both
+  its time limit has no verdict: it says `did not finish` and the last lines the
+  command had printed, and starts no repair pass, since nothing is known to be broken. Codex and Cline both
   end a coding task by running something, for the same reason: a model's own
   account of what it did is the least reliable signal available, and the diff
   and the language server can both look fine on code that does not build.
@@ -4153,7 +4154,8 @@ five bounded tools ride the same `@tool` surface — **`sys:run`** (one
 non-interactive shell command via `/bin/sh -c`, 120s deadline —
 `CREW_SYS_TIMEOUT_MS` overrides, and the timeout message says so — 64 KB per pipe,
 its whole process group reaped on timeout so backgrounded children can't
-linger; a result over 5,600 bytes is fitted to the `exit N` line, the first
+linger, and the last ~1,200 bytes each stream had printed by then kept in the
+message; a result over 5,600 bytes is fitted to the `exit N` line, the first
 ~1,200 bytes of stdout, a line counting what was cut, and the END of each
 stream, stderr's first, so a build's `error[…]` survives the 6,000-char clip
 on tool results, with the whole output saved to a file the last line names

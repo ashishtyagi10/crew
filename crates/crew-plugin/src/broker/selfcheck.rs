@@ -21,11 +21,6 @@ use crate::PluginEvent;
 use super::relay::msg;
 use super::session::Session;
 
-/// Lines of a failing command's output shown. Enough to name the first
-/// error and the summary; the whole thing is one `sys:run` away for whoever
-/// wants it.
-const FAIL_LINES: usize = 6;
-
 /// What a project would likely run, by the file that gives it away. Only
 /// used for the one-time note — never run on its own.
 const DETECTED: &[(&str, &str)] = &[
@@ -96,15 +91,14 @@ pub(crate) fn named(cmd: &str, from: Option<&str>) -> String {
 }
 
 /// The line for a finished run: passed in one line, failed with the lines
-/// that name the first error and the summary (`failexcerpt`), wherever in
-/// the output they were. The head of a build is its progress.
+/// that name the first error and the summary (`checkverdict::body`), wherever
+/// in the output they were. The head of a build is its progress.
 pub(crate) fn line(cmd: &str, o: &Outcome) -> String {
     let head = super::checkverdict::head(cmd, o);
     if o.ok {
         return head;
     }
-    let said = crew_hive::failexcerpt::headline(&o.text, FAIL_LINES);
-    format!("{head}\n{}", said.join("\n"))
+    format!("{head}\n{}", super::checkverdict::body(o))
 }
 
 /// The whole verdict: how the run went, and — only on a repeat — what the

@@ -50,10 +50,8 @@ pub(crate) type Repair<'a> = &'a mut dyn FnMut(&str) -> anyhow::Result<()>;
 /// This is the autonomy the check exists for: an agent that breaks the build
 /// and stops is an agent you have to babysit, and everything needed to fix it
 /// — the command, the output, the diff — is already here, and all three go
-/// into the brief. Bounded hard: ONE pass, never re-entered (the pass changes
-/// files, which would run the check, which would fail, which would start
-/// another pass), and the tree it edits is one "undo that" away, because a
-/// checkpoint was taken before the task that broke it.
+/// into the brief. A check that ran out of time has no verdict: told that it
+/// failed, the pass edited files on no evidence, so none is taken then.
 ///
 /// Off with a sentence — "don't fix it yourself" — because whether a machine
 /// may act unasked is the user's call, not a config file's.
@@ -63,6 +61,9 @@ pub(crate) fn take_one_pass(
     repair: Repair<'_>,
     emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
+    if !f.o.ran {
+        return Ok(());
+    }
     // Stopped, perhaps while the check ran: nothing starts by itself after that.
     if session.cancelled() || !autofix(session) || session.repairing.swap(true, Ordering::Relaxed) {
         return Ok(());

@@ -126,7 +126,8 @@ impl Proof {
             Some((cmd, Some(true), Some(t), _)) if t.ran() == 0 => {
                 format!("! not checked: `{cmd}` ran no tests after the last edit")
             }
-            Some((cmd, Some(ok), Some(t), ms)) => counted(&cmd, ok, &t, ms),
+            // Killed at its limit after a suite that passed, "0 of 41 failed" says nothing.
+            Some((cmd, Some(ok), Some(t), ms)) if ok || t.failed > 0 => counted(&cmd, ok, &t, ms),
             Some((cmd, Some(true), ..)) => {
                 format!("\u{2713} checked: `{cmd}` passed after the last edit")
             }
