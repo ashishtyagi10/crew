@@ -22,10 +22,9 @@ impl CrewApp {
     /// to extend instead, and it was left alone.
     pub(crate) fn mark_press(&mut self, i: usize, (col, row): (u16, u16), block: bool) -> bool {
         let shift = self.mods.state().shift_key();
-        let armed = self.plan_armed(i);
         if let Some(p) = self.panes.get_mut(i) {
             if let PaneContent::Chat(c) = &mut p.content {
-                if shift && !armed && c.sel_holds((col, row), p.grid) {
+                if shift && c.sel_holds((col, row), p.grid) {
                     return true;
                 }
                 if c.sel_press((col, row), p.grid) {
@@ -35,7 +34,7 @@ impl CrewApp {
             }
         }
         let Some(PaneContent::Terminal(t)) = self.panes.get_mut(i).map(|p| &mut p.content) else {
-            if shift && !armed && self.grid_mark_holds(i, (col, row)) {
+            if shift && !self.plan_armed(i) && self.grid_mark_holds(i, (col, row)) {
                 return true;
             }
             self.grid_mark_at(i, (col, row), Grain::Cell);

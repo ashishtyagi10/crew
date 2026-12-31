@@ -138,6 +138,11 @@ fn a_click_alone_selects_nothing_and_shift_in_the_composer_extends_nothing() {
     );
     click(&mut app, "words", 4, SHIFT);
     assert_eq!(copied(), "ords");
+    // Nor does the composer's older mark outlive a click on the transcript.
+    click(&mut app, "para 59", 0, PLAIN);
+    crate::sysclip::put("untouched".into());
+    click(&mut app, "draft", 0, SHIFT);
+    assert_eq!(copied(), "untouched");
 }
 
 #[test]
@@ -163,7 +168,20 @@ fn a_press_in_an_edited_document_puts_out_what_a_chat_had_lit() {
     let doc = crate::viewpane::mousesel::tests::doc("alpha beta\n");
     let mut app = setup_beside(vec![with(PaneContent::View(doc))]);
     drag(&mut app, ("para 59", 0), ("para 59 end", 10), PLAIN);
-    point(&mut app, "alpha", 0);
+    point(&mut app, "beta", 0);
     assert!(app.view_edit_click());
     assert!(chat(&mut app).sel.is_none());
+}
+
+#[test]
+fn a_press_in_another_chat_puts_out_the_first() {
+    let _g = guards();
+    let mut other = crate::chat::tests::pane();
+    other.push_capped(msg("coder", "north south"));
+    let mut app = setup_beside(vec![with(PaneContent::Chat(other))]);
+    drag(&mut app, ("para 59", 0), ("para 59 end", 10), PLAIN);
+    drag(&mut app, ("north", 0), ("north", 4), PLAIN);
+    assert_eq!(app.pane_selection_text(1).as_deref(), Some("north"));
+    assert_eq!(app.pane_selection_text(0), None);
+    assert_eq!(washed(&mut app), "north");
 }

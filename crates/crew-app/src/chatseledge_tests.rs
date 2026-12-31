@@ -47,10 +47,10 @@ pub(super) fn chat(app: &mut CrewApp) -> &mut ChatPane {
     }
 }
 
-/// The pointer `rows` rows from the pane's first, at its left edge.
+/// The pointer `rows` rows from the pane's first, a few columns in.
 pub(super) fn at_row(app: &mut CrewApp, row: f32) {
     let (x, y, cw, ch) = app.content_px(0).unwrap();
-    app.cursor = (x + cw * 0.5, y + ch * (row + 0.5));
+    app.cursor = (x + cw * 6.5, y + ch * (row + 0.5));
 }
 
 /// Poll ticks 16 ms apart; how many changed something.
@@ -84,7 +84,11 @@ fn a_drag_held_over_the_header_takes_the_reply_from_its_first_line() {
         assert!(lines.iter().any(|l| l.trim() == want), "{want} in {text:?}");
     }
     assert!(text.lines().count() > 2 * rows, "far more than one screen");
-    assert!(text.contains("tell me"), "to the very first line");
+    let first = text.lines().next().unwrap_or_default();
+    assert!(
+        first.contains("user"),
+        "all of the very first line: {first:?}"
+    );
     // Lit is what is on screen of what was copied.
     let lit = washed(&mut app);
     assert!(
@@ -153,7 +157,7 @@ fn a_short_transcript_sits_on_the_composer_and_a_popup_keeps_its_rows() {
     release(&mut app);
     let text = copied();
     assert!(
-        text.contains("coder") && text.ends_with("alpha beta"),
+        text.starts_with('\u{258d}') && text.ends_with("alpha beta"),
         "{text:?}"
     );
     let c = chat(&mut app);
