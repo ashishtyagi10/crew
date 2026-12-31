@@ -11,16 +11,17 @@ use crate::PluginEvent;
 pub(crate) const SENDER: &str = "shell";
 
 /// The command in a `!cmd` line, or `None` — a bare `!` is a message.
-pub(crate) fn command(line: &str) -> Option<&str> {
+pub fn command(line: &str) -> Option<&str> {
     line.strip_prefix('!')
         .map(str::trim)
         .filter(|c| !c.is_empty())
 }
 
-/// Run `cmd` on a thread of its own; its card goes out through `emit`, and the
-/// exchange joins `thread`.
+/// Run `cmd` on a thread of its own; its card goes out through `emit`, then the end of
+/// send `seq` (`inline::ended`), and the exchange joins `thread`.
 pub(crate) fn spawn(
     cmd: String,
+    seq: u64,
     thread: super::thread::SharedThread,
     emit: Arc<dyn Fn(PluginEvent) + Send + Sync>,
 ) {
@@ -31,9 +32,15 @@ pub(crate) fn spawn(
             }
             false => super::sysrun::run(&cmd),
         };
+        let ok = output
+            .as_ref()
+            .is_ok_and(|text| !super::runfit::failed(text));
         let (card, kept) = card(&cmd, output);
         super::thread::lock(&thread).record(&format!("!{cmd}"), &kept);
         emit(super::relay::msg(SENDER, card));
+        if let Some(end) = super::inline::ended(seq, ok, kept) {
+            emit(end);
+        }
     });
 }
 

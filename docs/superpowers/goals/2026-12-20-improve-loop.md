@@ -206,6 +206,13 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 
 (Notes of released rounds are under "Archive", at the bottom.)
 
+**Round 43 (smith 7, left by round 39): `crew exec` ends when what it was given starts no task.** `/help`, any other command, a `#note` and `!cmd` are answered on the
+broker's own loop, with no `Task` event, so exec waited for good. The broker now says the send is over and what was said (`PluginEvent::Answered`, by `seq`), in one event: the
+words themselves are smith's bare ones, as the banner's are, and exec could not tell them apart. `ok` false when nothing was done (a retired or unknown command, a failed `/diff`): exit 1,
+stdout empty, the words on stderr. `!cmd` runs a shell command and asks nobody, so a prompt from a pipe that starts with `!` did that without `--yes`: now it is refused, exit 3.
+Found while reproducing: a piped markdown prompt starts with `# Task`, and the whole file went into `.crew/memory.md` as a note, for every later task to carry. A note is one line now;
+more than one is a message, in the pane too. Measured: real binary, 16 prompts, before → after. Rows on screen: none.
+
 **Round 42 (ai, left by round 34, widened): `crew exec` prints the whole answer when several agents gave it.** The last card a task
 shows is taken for its answer. A swarm with no merge step ends on one worker's part when the closing call is cut, refused or not made at all (keyless, `CREW_INTENT=0`): stdout held that
 part alone and the exit code was 0, also when another worker had failed. A fan marks every card as a sub-agent's, so it had no answer at all: exit 1 with everybody's reply in. crew's own thread

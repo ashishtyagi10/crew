@@ -139,3 +139,28 @@ fn a_cut_sub_agents_card_is_logged_with_its_reason() {
     let r = Run::new(false).absorb(msg("coder", cut, "task:1 \u{b7} sub \u{b7} 2s"));
     assert!(r.log[0].ends_with("reply failed: 429"), "{r:?}");
 }
+
+/// A command, a note: no task ever starts, so the broker's word that the send is over ends the run.
+#[test]
+fn a_send_that_starts_no_task_ends_the_run() {
+    let over = |seq, ok, text: &str| PluginEvent::Answered {
+        seq,
+        ok,
+        text: text.into(),
+    };
+    let mut run = Run::new(false);
+    run.absorb(msg("agent smith", "the banner", ""));
+    run.absorb(msg("agent smith", "the help", ""));
+    run.absorb(over(2, true, "another send's"));
+    assert!(!run.done, "exec's one send is number 1");
+    run.absorb(over(1, true, "the help"));
+    assert!(run.done);
+    assert_eq!(run.answer.as_deref(), Some("the help"), "not the banner");
+    assert_eq!(run.exit_code(), EXIT_OK);
+
+    let mut run = Run::new(false);
+    let r = run.absorb(over(1, false, "unknown construct /x"));
+    assert!(run.done && run.answer.is_none());
+    assert_eq!(r.log, ["unknown construct /x"], "stderr says why");
+    assert_eq!(run.exit_code(), EXIT_FAILED);
+}

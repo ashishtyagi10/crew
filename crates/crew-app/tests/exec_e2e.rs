@@ -2,6 +2,8 @@
 //! (`CREW_BROKER_MOCK_REPLY`, keyless), and the answer lands on stdout alone.
 use std::process::Command;
 
+#[path = "common/execinline.rs"]
+mod execinline;
 #[cfg(unix)]
 #[path = "common/execstub.rs"]
 mod execstub;

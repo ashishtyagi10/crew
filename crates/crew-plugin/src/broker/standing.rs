@@ -67,13 +67,12 @@ pub(crate) fn note(clause: Option<Option<&str>>, task: &str) -> Option<String> {
     if what.is_empty() || known {
         return None;
     }
-    let said = super::memory::remember(&what);
-    Some(match said.starts_with("remembered") {
-        true => format!(
+    Some(match super::memory::remember(&what) {
+        Ok(_) => format!(
             "remembered for every task from now on: \u{201c}{what}\u{201d} \u{2014} \
              .crew/memory.md (edit the file to change it)"
         ),
-        false => said, // the write failed, and says why
+        Err(why) => why, // the write failed
     })
 }
 

@@ -20,33 +20,33 @@ pub(super) fn base_dir() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
-/// `#note` handler: append to the project memory file. Returns the one-line
-/// confirmation (or error) to show in the pane.
-pub(crate) fn remember(note: &str) -> String {
+/// `#note` handler: append to the project memory file. The one-line
+/// confirmation to show in the pane, or why nothing was kept.
+pub(crate) fn remember(note: &str) -> Result<String, String> {
     remember_at(&base_dir(), note)
 }
 
 /// Testable core of [`remember`]: append `- note` to `base/.crew/memory.md`,
 /// creating the directory on first use.
-pub(crate) fn remember_at(base: &Path, note: &str) -> String {
+pub(crate) fn remember_at(base: &Path, note: &str) -> Result<String, String> {
     let note = note.trim();
     if note.is_empty() {
-        return "usage: #<note to remember> — appended to ./.crew/memory.md".into();
+        return Err("usage: #<note to remember> — appended to ./.crew/memory.md".into());
     }
     let dir = base.join(".crew");
     if let Err(e) = std::fs::create_dir_all(&dir) {
-        return format!("memory: cannot create {}: {e}", dir.display());
+        return Err(format!("memory: cannot create {}: {e}", dir.display()));
     }
     let path = dir.join("memory.md");
     let mut text = std::fs::read_to_string(&path).unwrap_or_default();
     text.push_str(&format!("- {note}\n"));
     match std::fs::write(&path, &text) {
-        Ok(()) => format!(
+        Ok(()) => Ok(format!(
             "remembered ({} note{}) — .crew/memory.md",
             text.lines().count(),
             if text.lines().count() == 1 { "" } else { "s" }
-        ),
-        Err(e) => format!("memory: cannot write {}: {e}", path.display()),
+        )),
+        Err(e) => Err(format!("memory: cannot write {}: {e}", path.display())),
     }
 }
 

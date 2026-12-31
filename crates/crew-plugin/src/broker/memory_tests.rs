@@ -11,9 +11,9 @@ fn scratch(tag: &str) -> PathBuf {
 #[test]
 fn remember_creates_the_file_and_appends() {
     let base = scratch("append");
-    let m1 = remember_at(&base, "always use pnpm");
+    let m1 = remember_at(&base, "always use pnpm").unwrap();
     assert!(m1.contains("remembered"), "confirmation: {m1}");
-    let m2 = remember_at(&base, "tests run with --workspace");
+    let m2 = remember_at(&base, "tests run with --workspace").unwrap();
     assert!(m2.contains('2'), "counts the notes: {m2}");
     let text = std::fs::read_to_string(base.join(".crew/memory.md")).unwrap();
     assert_eq!(text, "- always use pnpm\n- tests run with --workspace\n");
@@ -22,7 +22,7 @@ fn remember_creates_the_file_and_appends() {
 #[test]
 fn remember_rejects_an_empty_note() {
     let base = scratch("empty");
-    let m = remember_at(&base, "   ");
+    let m = remember_at(&base, "   ").unwrap_err();
     assert!(m.contains("usage"), "got: {m}");
     assert!(!base.join(".crew/memory.md").exists());
 }
@@ -110,7 +110,7 @@ fn remember_writes_to_the_project_dir_seam() {
     let _g = crate::broker::testenv::mock("unused");
     let dir = std::path::PathBuf::from(std::env::var("CREW_PROJECT_DIR").unwrap());
     let m = remember("use tabs in this repo");
-    assert!(m.contains("remembered"), "{m}");
+    assert!(m.is_ok_and(|m| m.contains("remembered")));
     let text = std::fs::read_to_string(dir.join(".crew").join("memory.md")).unwrap();
     assert!(text.contains("use tabs in this repo"), "{text}");
 }

@@ -4,6 +4,7 @@
 use crate::PluginEvent;
 
 use super::adapter::Adapter;
+use super::inline::refuse;
 use super::relay::msg;
 use super::session::Session;
 
@@ -119,9 +120,21 @@ fn closest_construct(typo: &str) -> Option<&'static str> {
         .copied()
 }
 
-/// Handle a `/command` line; emits reply events through `emit`. `tick_emit` serves
-/// `/server:prompt`, which routes its text like a typed message.
+/// [`answer`], with a refusal said as smith's words: what a task runs.
 pub(crate) fn handle(
+    session: &mut Session,
+    text: &str,
+    tick_emit: &std::sync::Arc<dyn Fn(PluginEvent) + Send + Sync>,
+    emit: &mut dyn FnMut(PluginEvent) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let res = answer(session, text, tick_emit, emit);
+    super::inline::settle(res, emit).map(|_| ())
+}
+
+/// Handle a `/command` line; emits reply events through `emit`, and ends on `inline::Refused`
+/// when there was nothing to do. `tick_emit` serves
+/// `/server:prompt`, which routes its text like a typed message.
+pub(crate) fn answer(
     session: &mut Session,
     text: &str,
     tick_emit: &std::sync::Arc<dyn Fn(PluginEvent) + Send + Sync>,
@@ -133,7 +146,7 @@ pub(crate) fn handle(
     // ask and reaches the same capability. The hint teaches the phrasing
     // rather than silently reinterpreting.
     if let Some((_, hint)) = super::retired::RETIRED.iter().find(|(c, _)| *c == cmd) {
-        return emit(msg("agent smith", *hint));
+        return refuse(*hint);
     }
     match cmd {
         "help" => emit(msg("agent smith", promptcmd::help(session))),
@@ -148,15 +161,12 @@ pub(crate) fn handle(
         other if promptcmd::is_prompt(other) => {
             promptcmd::run(session, other, rest, tick_emit, emit)
         }
-        other => emit(msg(
-            "agent smith",
-            match closest_construct(other) {
-                // `/clear now`: the bare `/clear` is answered before here.
-                Some(s) if s == other => format!("/{s} takes nothing after it — send /{s} alone"),
-                Some(s) => format!("unknown construct /{other} — did you mean /{s}? (or /help)"),
-                None => format!("unknown construct /{other} — try /help"),
-            },
-        )),
+        other => refuse(match closest_construct(other) {
+            // `/clear now`: the bare `/clear` is answered before here.
+            Some(s) if s == other => format!("/{s} takes nothing after it — send /{s} alone"),
+            Some(s) => format!("unknown construct /{other} — did you mean /{s}? (or /help)"),
+            None => format!("unknown construct /{other} — try /help"),
+        }),
     }
 }
 

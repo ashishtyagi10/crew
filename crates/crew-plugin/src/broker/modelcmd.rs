@@ -54,11 +54,11 @@ pub(crate) fn model_cmd(
     // in a single step (what the pane's `/model` picker forwards).
     if agent.eq_ignore_ascii_case("all") {
         let Some(model) = model else {
-            return emit(msg("agent smith", "usage: /model all <model|default>"));
+            return super::inline::refuse("usage: /model all <model|default>");
         };
         let names = session.registry().names();
         if names.is_empty() {
-            return emit(msg("agent smith", "no agents to configure"));
+            return super::inline::refuse("no agents to configure");
         }
         let note = if model.eq_ignore_ascii_case("default") {
             for n in &names {
@@ -90,19 +90,13 @@ pub(crate) fn model_cmd(
         .into_iter()
         .find(|n| n.eq_ignore_ascii_case(agent))
     else {
-        return emit(msg(
-            "agent smith",
-            format!(
-                "unknown agent \u{201c}{agent}\u{201d} — agents: {}",
-                reg.names().join(", ")
-            ),
+        return super::inline::refuse(format!(
+            "unknown agent \u{201c}{agent}\u{201d} — agents: {}",
+            reg.names().join(", ")
         ));
     };
     let Some(model) = model else {
-        return emit(msg(
-            "agent smith",
-            format!("usage: /model {name} <model|default>"),
-        ));
+        return super::inline::refuse(format!("usage: /model {name} <model|default>"));
     };
     let note = if model.eq_ignore_ascii_case("default") {
         session.overrides.remove(&name);

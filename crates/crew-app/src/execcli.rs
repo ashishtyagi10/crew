@@ -3,9 +3,9 @@
 //! `crew exec … > out.txt` captures only the answer.
 //!
 //! Exit codes: 0 task finished ok; 1 task failed, errored or the broker died; 2 usage error
-//! (no prompt); 3 the run needed an approval and none was granted (re-run with `--yes`);
+//! (no prompt); 3 the run needed an approval and none was granted, or is a `!` shell line (re-run with `--yes`);
 //! 4 the task finished but the project's own check fails.
-use crate::execevent::{EXIT_OK, EXIT_USAGE};
+use crate::execevent::{EXIT_OK, EXIT_REFUSED, EXIT_USAGE};
 use std::io::{IsTerminal, Read};
 
 const USAGE: &str =
@@ -58,6 +58,12 @@ pub(crate) fn parse(args: &[String], stdin: impl FnOnce() -> String) -> Result<O
     }
 }
 
+/// `!cmd` runs in a shell and asks nobody, because in the pane a person typed it. Here the prompt
+/// may be a file or an issue somebody else wrote, so it needs the `--yes` any other run needs.
+fn unasked_shell(o: &Opts) -> bool {
+    !o.allow && crew_plugin::shell_line(&o.prompt).is_some()
+}
+
 /// `crew exec …`. `None` when this is not an exec invocation.
 pub(crate) fn dispatch_cli() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -77,6 +83,12 @@ pub(crate) fn dispatch_cli() -> Option<i32> {
         s
     };
     Some(match parse(&args[1..], read) {
+        Ok(o) if unasked_shell(&o) => {
+            eprintln!(
+                "crew exec: a prompt that starts with ! is a shell command: refused (pass --yes)"
+            );
+            EXIT_REFUSED
+        }
         Ok(o) => crate::execrun::run(&o),
         Err(e) => {
             eprintln!("crew exec: {e}\n{USAGE}");

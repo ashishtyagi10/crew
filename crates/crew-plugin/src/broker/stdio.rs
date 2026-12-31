@@ -260,18 +260,6 @@ fn banner_for(reg: &Registry, provider: bool) -> String {
     nameplate_art()
 }
 
-/// What `/clear` forgets besides the running tasks: the thread, typed-in steers,
-/// a pending plan or PR, a correction waiting for "keep", the decisions note:
-/// a fresh conversation must not answer the old one's question.
-fn fresh_start(session: &Session) {
-    super::thread::forget(&session.thread);
-    super::steer::clear();
-    *session.plan.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    super::gitpr::drop_pr(session);
-    super::recall::lock(&session.recall).drop_proposed();
-    session.decisions.clear();
-}
-
 /// Route one Send. `/stop [#N]` and quick constructs
 /// answer inline; every other task spawns a NEW background worker (up to the
 /// cap), so several run at once.
@@ -286,85 +274,21 @@ fn send(
     // routing below, so they reach the same interceptors their long form does.
     let trimmed = super::commands::expand_alias(text.trim());
 
-    // /stop [#N] — cancel one task or all.
-    if trimmed == "/stop" || trimmed.starts_with("/stop ") {
-        let arg = trimmed.strip_prefix("/stop").unwrap().trim();
-        if arg.is_empty() {
-            super::thread::forget(&session.thread); // a fresh start, not a follow-up
-            super::steer::clear(); // nor does a cancelled run take what was typed into it
-            let n = tasks.cancel_all();
-            let m = if n == 0 {
-                "nothing is running".to_string()
-            } else {
-                format!("stopping {}\u{2026}", super::wording::count(n, "task"))
-            };
-            return emit(out, &msg("agent smith", m));
-        }
-        let id: Option<u64> = arg.trim_start_matches('#').parse().ok();
-        let m = match id {
-            Some(id) if tasks.cancel(id) => format!("stopping task #{id}\u{2026}"),
-            Some(id) => format!("no task #{id}"),
-            None => "usage: /stop [#n]".to_string(),
-        };
-        return emit(out, &msg("agent smith", m));
-    }
-
-    // /clear — a fresh conversation, as Claude Code's: anything running
-    // stops, and the thread, a pending plan, a proposed correction and
-    // anything typed into a run are forgotten. The pane clears its own transcript (`chatslash`).
-    if trimmed == "/clear" {
-        fresh_start(session);
-        let m = match tasks.cancel_all() {
-            0 => "a fresh start \u{2014} the conversation so far is forgotten".to_string(),
-            n => format!(
-                "a fresh start \u{2014} {} stopped, the conversation forgotten",
-                super::wording::count(n, "task")
-            ),
-        };
-        emit(out, &PluginEvent::Plan { pending: false })?;
-        return emit(out, &msg("agent smith", m));
-    }
-
-    // `!cmd` — the person runs a shell command themselves (`bang`): shown, and
-    // kept in the thread so the next message can refer to it.
-    if let Some(cmd) = super::bang::command(&trimmed) {
+    let to_host = {
         let out = Arc::clone(out);
-        let to_pane: Arc<dyn Fn(PluginEvent) + Send + Sync> = Arc::new(move |ev| {
-            let _ = emit(&out, &ev);
-        });
-        super::bang::spawn(cmd.to_string(), Arc::clone(&session.thread), to_pane);
+        Arc::new(move |ev| emit(&out, &ev)) as Arc<_>
+    };
+    if super::inline::answered(&trimmed, seq, session, tasks, &to_host)? {
         return Ok(());
     }
 
-    // `#note` — remember a standing preference (à la Claude Code's # memory):
-    // appended to ./.crew/memory.md and prepended to every task from now on.
-    // Answered inline; nothing dials an agent.
-    if let Some(note) = trimmed.strip_prefix('#') {
-        return emit(out, &msg("agent smith", super::memory::remember(note)));
-    }
-
-    if super::commands::is_quick(&trimmed) {
-        // Quick constructs never dial an agent (see `is_quick`'s exclusion
-        // list), so a no-op tick emitter is correct here, not a shortcut.
-        return super::commands::handle(
-            session,
-            &trimmed,
-            &super::tick::noop_tick_emit(),
-            &mut |ev| emit(out, &ev),
-        );
-    }
-
     if !tasks.admit() {
-        return emit(
-            out,
-            &msg(
-                "agent smith",
-                format!(
-                    "at capacity ({} tasks) \u{2014} /stop one first",
-                    tasks.len()
-                ),
-            ),
+        let full = format!(
+            "at capacity ({} tasks) \u{2014} /stop one first",
+            tasks.len()
         );
+        emit(out, &msg("agent smith", full.clone()))?;
+        return super::inline::ended(seq, false, full).map_or(Ok(()), |ev| emit(out, &ev));
     }
 
     // The worker closure needs the task id (to stamp `meta` and print the
@@ -881,7 +805,3 @@ fn relayed(
 #[cfg(test)]
 #[path = "stdio_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "stdioclear_tests.rs"]
-mod clear_tests;

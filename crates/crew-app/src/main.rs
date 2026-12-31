@@ -83,6 +83,7 @@ mod commentread;
 mod execcli;
 mod execevent;
 mod execrun;
+mod execwords;
 mod hueapart;
 mod keyink;
 
