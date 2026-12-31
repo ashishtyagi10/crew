@@ -50,8 +50,8 @@ const OPENCODE_ENV: &str = "OPENCODE_CONFIG_CONTENT";
 /// Said first: without it the asker is told of a tool that is missing, and not why or what to do.
 const NOTE: &str = "Nobody is at this computer: a message or a schedule started you. Your own \
     tools can only read here. To change a file use crew's tools, if they are listed below; a \
-    command that changes anything will not run. Say plainly what you could not do, and that it can be asked for in \
-    crew's own window.";
+    command that changes anything will not run. Say plainly what you could not do, and that it \
+    can be asked for in crew's own window.";
 
 /// `body` under [`NOTE`], a paragraph of its own so a resumed session is sent it once
 /// (`resumedelta`). For a turn that somebody reads: a judge or a commit message is asked for in

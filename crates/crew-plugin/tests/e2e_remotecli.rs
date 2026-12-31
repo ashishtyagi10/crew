@@ -46,7 +46,7 @@ fn send(who: Option<&str>, agent: &str, to: &str) -> (String, String, Vec<String
     let ev = run_broker_paced(
         &d,
         &env,
-        &[(r#"{"type":"hello","v":1}"#, 0), (&line.to_string(), 1_500)],
+        &[(r#"{"type":"hello","v":1}"#, 0), (&line.to_string(), 0)],
     );
     let said: Vec<String> = messages(&ev).into_iter().map(|(_, t)| t).collect();
     let started = std::fs::read_to_string(d.join("started.log")).unwrap_or_default();
