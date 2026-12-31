@@ -143,7 +143,7 @@ fn the_shell_getting_the_pane_back_drops_working() {
     let script =
         "printf '\\033]7501;state=working\\007\\033]7501;state=done:id=t:app=codex\\007'; sleep 30";
     let mut p = live(script, |t| t.pty.status().iter().count() == 2);
-    term(&mut p).shell_back(0, 0);
+    term(&mut p).shell_back(0);
     assert_eq!(state_of(&p, 0), EntryState::Done);
     assert_eq!(glyph_of(&p), '◎', "the record's app names the program");
 }

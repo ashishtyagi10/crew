@@ -90,11 +90,7 @@ pub(crate) fn push_pane_scenes(
     let rows_marked = marks && crate::panefont::size(p).is_none();
     // Where the commands you ran began, in this window.
     let cmd_rows = match &p.content {
-        PaneContent::Terminal(t) if rows_marked => t.spans.start_rows(
-            t.pty.lines_seen(),
-            usize::from(p.grid.rows),
-            t.pty.display_offset(),
-        ),
+        PaneContent::Terminal(t) if rows_marked => crate::failmark::starts(t, p.grid.rows),
         _ => Vec::new(),
     };
     // While scrolled back, the command whose output the TOP of the window is

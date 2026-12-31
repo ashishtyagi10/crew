@@ -15,15 +15,14 @@ pub(crate) fn drain(
     notes: &mut Vec<(u32, Kind)>,
 ) -> Option<(crate::notify::NotifyKind, String)> {
     for mark in t.pty.take_shell() {
-        let at = t.pty.lines_seen();
         let ms = crate::anim::now_ms();
         match mark {
             crew_term::ShellMark::Done(code) => {
-                crate::paneevents::done_mark(t, code, (at, ms), uid, notes)
+                crate::paneevents::done_mark(t, code, ms, uid, notes)
             }
             // A prompt being drawn means whatever was running is over,
             // whether or not the shell said `D`.
-            crew_term::ShellMark::Prompt => t.prompt_back(at, ms),
+            crew_term::ShellMark::Prompt => t.prompt_back(ms),
             // `C` is where output begins. It cannot open the span (only the
             // poll knows the NAME), but it says which `D` belongs to a span
             // and which to a command too fast to have one (`cmdexit`).

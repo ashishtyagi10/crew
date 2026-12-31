@@ -32,11 +32,11 @@ pub(crate) fn ran(app: &mut CrewApp, line: &str, out: &str) {
     };
     t.pty
         .feed(format!("\x1b]133;A\x07$ \x1b]133;B\x07{line}\r\n\x1b]133;C\x07").as_bytes());
-    t.spans.started("cargo".into(), t.pty.lines_seen(), 0);
+    t.command_started("cargo".into(), 0);
     t.spans.set_line(Some(line.into()));
     t.pty
         .feed(format!("{out}\x1b]133;D;0\x07\x1b]133;A\x07$ \x1b]133;B\x07").as_bytes());
-    t.spans.finished(Some(0), t.pty.lines_seen(), 1);
+    t.spans.finished(Some(0), t.span_end(), 1);
     t.pty.take_shell();
     app.build_frame();
 }
@@ -79,8 +79,6 @@ fn heavy_output_keeps_its_head_and_a_soft_wrapped_line_is_whole() {
 #[test]
 fn scrolled_back_to_an_earlier_command_copies_that_one() {
     let mut app = bare_app();
-    // A shell's screen is full, so the poll's line numbers (`lines_seen`,
-    // the screen's bottom) agree with the marks'.
     let crate::pane::PaneContent::Terminal(t) = &mut app.panes[0].content else {
         unreachable!()
     };

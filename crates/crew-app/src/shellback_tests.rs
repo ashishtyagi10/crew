@@ -33,7 +33,7 @@ fn the_shell_back_clears_the_mouse_a_dead_program_left_on() {
     }
     assert!(t.pty.input_modes().mouse, "the program turned it on");
     t.spans.started("printf".into(), 0, 1);
-    t.shell_back(2, 5);
+    t.shell_back(5);
     let m = t.pty.input_modes();
     assert!(!m.mouse && !m.sgr_mouse, "{m:?}");
     // The wheel scrolls crew's history again instead of typing a report.
@@ -60,7 +60,7 @@ fn a_command_from_the_prompt_drops_a_stale_done() {
             unreachable!()
         };
         t.cmd = before.map(str::to_string);
-        t.command_started("next".into(), 0, 1);
+        t.command_started("next".into(), 1);
         t.cmd = Some("next".into()); // as the poll does next
         let app = ticked(p);
         assert_eq!(state_of(&app.panes[1], 10_000), want, "from {before:?}");

@@ -143,6 +143,9 @@ impl TermCore {
     }
 }
 
+#[path = "modelspan.rs"]
+mod modelspan;
+
 #[cfg(test)]
 #[path = "modelcopy_tests.rs"]
 mod modelcopy_tests;

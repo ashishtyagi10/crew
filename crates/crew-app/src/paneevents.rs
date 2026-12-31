@@ -108,10 +108,11 @@ impl Ring {
 pub(crate) fn done_mark(
     t: &mut crate::pane::TermPane,
     code: Option<i32>,
-    (at, ms): (usize, u64),
+    ms: u64,
     uid: u32,
     notes: &mut Vec<(u32, Kind)>,
 ) {
+    let at = t.span_end();
     if !t.spans.finished(code, at, ms) {
         notes.push((uid, Kind::CommandFinished { cmd: None, code }));
     }

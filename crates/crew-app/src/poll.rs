@@ -450,11 +450,10 @@ impl CrewApp {
                             now,
                         );
                         // The edges of a command's output (`/out`) and its line.
-                        let at = t.pty.lines_seen();
                         let ms = crate::anim::now_ms();
                         match &cmd {
-                            Some(name) => t.command_started(name.clone(), at, ms),
-                            None if fg.is_none() => t.shell_back(at, ms),
+                            Some(name) => t.command_started(name.clone(), ms),
+                            None if fg.is_none() => t.shell_back(ms),
                             None => {} // a live program whose name lookup failed
                         }
                         t.spans.set_line(self.procnames.line_if(fg, &cmd));
