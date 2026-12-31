@@ -8,8 +8,9 @@
 //! first or last row a terminal scrolls under it, faster the further out:
 //! xterm's gesture, and every terminal's since.
 //!
-//! Terminals only, for the scrolling: alacritty's selection lives in the
-//! buffer and survives it, while [`crate::gridsel`]'s is made of screen cells.
+//! Only where the selection survives the scrolling: a terminal's lives in the
+//! buffer and an edited document's is source bytes ([`crate::viewmouse`]),
+//! while [`crate::gridsel`]'s is made of screen cells.
 //!
 //! A held pointer sends no events, so the scroll runs on the poll tick. It
 //! is function, not decoration: Motion off scrolls the same rows.
@@ -82,7 +83,7 @@ impl CrewApp {
         }
     }
 
-    /// One poll tick of a held drag, at `now` ms: scroll its terminal while
+    /// One poll tick of a held drag, at `now` ms: scroll its pane while
     /// the pointer is above or below it, and keep the selection's end under
     /// the pointer whatever scrolled (this, or the wheel). Returns whether
     /// anything changed: with no drag, at an end of the buffer, or with the
@@ -129,10 +130,15 @@ impl CrewApp {
         follow
     }
 
-    /// `(rows scrolled back, rows of history)` of terminal pane `i`.
-    fn drag_scrollback(&self, i: usize) -> Option<(usize, usize)> {
-        match &self.panes.get(i)?.content {
+    /// `(rows scrolled back, rows of history)` of pane `i`: a
+    /// terminal, or a document being edited (what is above its last page).
+    pub(crate) fn drag_scrollback(&self, i: usize) -> Option<(usize, usize)> {
+        let p = self.panes.get(i)?;
+        match &p.content {
             PaneContent::Terminal(t) => Some((t.pty.display_offset(), t.pty.history_lines())),
+            PaneContent::View(v) if v.caret.is_some() => {
+                Some(v.scrollback(p.grid.cols, p.grid.rows))
+            }
             _ => None,
         }
     }
@@ -142,11 +148,8 @@ impl CrewApp {
     /// rather than widen from whatever scrolled under it.
     pub(crate) fn drop_widened_grid_drag(&mut self) {
         let grid = |d: &Drag| {
-            d.widened
-                && !matches!(
-                    self.panes.get(d.pane).map(|p| &p.content),
-                    Some(PaneContent::Terminal(_))
-                )
+            // A pane that can say how far back it is holds its own selection.
+            d.widened && self.drag_scrollback(d.pane).is_none()
         };
         if self.drag.as_ref().is_some_and(grid) {
             self.drag = None;

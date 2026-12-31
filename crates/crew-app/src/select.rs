@@ -1,7 +1,8 @@
 //! Mouse text selection: click-drag highlights a range, releasing copies it.
 //! Terminal panes select through alacritty's own `Selection` (Alt+drag for a
 //! rectangular block); every other pane kind selects through the pane-agnostic
-//! [`crate::gridsel`] path, which works off the rendered cell grid.
+//! [`crate::gridsel`] path, which works off the rendered cell grid. A document
+//! being edited keeps its own selection, and copies none ([`crate::viewmouse`]).
 
 use crate::app::CrewApp;
 use crate::gridmark::Grain;
@@ -36,7 +37,7 @@ pub(crate) struct Drag {
     pub(crate) beat: u64,
     /// A Shift press on a pane holding a selection or a mark ([`crate::shiftclick`]).
     pub(crate) extend: bool,
-    /// The terminal's scroll offset the selection's end was last set at.
+    /// The pane's scroll offset the selection's end was last set at.
     pub(crate) off: usize,
 }
 
@@ -131,24 +132,29 @@ impl CrewApp {
                 t.pty.sel_start(drag.anchor.0, drag.anchor.1, drag.block);
             }
             t.pty.sel_update(col, row);
-        } else if !self.grid_drag(&drag, (col, row)) {
+        } else if !crate::viewmouse::drag(p, &drag, (col, row))
+            && !self.grid_drag(&drag, (col, row))
+        {
             return;
         }
+        let off = self.drag_scrollback(drag.pane).map_or(0, |(o, _)| o);
         if let Some(d) = self.drag.as_mut() {
             d.moved = true;
             d.at = (col, row);
+            d.off = off;
         }
         self.redraw();
     }
 
     /// On left-release: if a selection drag actually moved, copy the selected
-    /// text to the clipboard and report it. Returns true when this release was a
+    /// text (not an edited document's) to the clipboard and report it. True when this release was a
     /// drag-select (so the caller skips click/double-click handling).
     pub(crate) fn selection_release(&mut self) -> bool {
         self.seat_drag();
         let Some(drag) = self.drag.take() else {
             return false;
         };
+        self.view_edit_release(drag.pane);
         if !drag.moved {
             if drag.extend {
                 return self.shift_click(&drag);

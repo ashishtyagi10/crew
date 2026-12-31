@@ -95,6 +95,10 @@ impl CrewApp {
                 WindowEvent::RedrawRequested => d.draw(),
                 WindowEvent::CursorMoved { position, .. } => {
                     d.pointer = (position.x as f32, position.y as f32);
+                    let at = d.cell_near(d.pointer);
+                    if d.mouse.moved(&mut d.view, at, d.grid.cols) {
+                        d.window.request_redraw();
+                    }
                 }
                 WindowEvent::MouseInput {
                     state: winit::event::ElementState::Pressed,
@@ -103,10 +107,24 @@ impl CrewApp {
                 } => {
                     // A click means "put the cursor here": the pointer's
                     // pixels, over the frame's one-cell ring, in cells.
-                    if let Some((row, col)) = d.cell_at(d.pointer) {
-                        d.view.click_caret(row, col, d.grid.cols, d.grid.rows);
+                    // Shift carries the selection to it (see `mouse`).
+                    if let Some(at) = d.cell_at(d.pointer) {
+                        let shift = mods.shift_key();
+                        d.mouse.press(&mut d.view, at, shift, d.grid.cols);
                         d.window.request_redraw();
                     }
+                }
+                WindowEvent::MouseInput {
+                    state: winit::event::ElementState::Released,
+                    button: winit::event::MouseButton::Left,
+                    ..
+                } => {
+                    d.mouse.release(&mut d.view, d.grid.cols, d.grid.rows);
+                    d.window.request_redraw();
+                }
+                WindowEvent::Focused(false) => {
+                    d.mouse.release(&mut d.view, d.grid.cols, d.grid.rows);
+                    d.window.request_redraw();
                 }
                 WindowEvent::MouseWheel { delta, .. } => {
                     // A document scrolls by lines whichever way the mouse

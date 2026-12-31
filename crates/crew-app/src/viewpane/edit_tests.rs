@@ -307,11 +307,11 @@ fn forward_delete_takes_the_character_at_the_caret() {
 fn a_click_places_the_caret_where_it_landed() {
     let mut p = doc(DOC);
     let cols = 60;
-    p.click_caret(0, 4, cols, 20);
+    p.click_caret(0, 4, cols);
     let on_heading = p.caret_at.expect("placed");
     assert_eq!(&DOC[on_heading as usize..on_heading as usize + 1], "i"); // `# Title` is shown
                                                                          // Past the end of the row: the end of it, not nothing.
-    p.click_caret(0, 200, cols, 20);
+    p.click_caret(0, 200, cols);
     let at_end = p.caret_at.expect("placed");
     assert!(at_end > on_heading);
     assert_eq!(&DOC[..at_end as usize], "# Title");
@@ -323,7 +323,7 @@ fn a_click_places_the_caret_where_it_landed() {
 fn typing_after_a_click_is_its_own_undo_step() {
     let mut p = doc(DOC);
     p.insert("A", 60, 20);
-    p.click_caret(2, 3, 60, 20);
+    p.click_caret(2, 3, 60);
     p.insert("B", 60, 20);
     p.undo(60, 20);
     assert!(

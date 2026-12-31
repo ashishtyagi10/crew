@@ -15,6 +15,7 @@
 //! is nothing to type into and the caret steps over them. That is not a
 //! limitation to be worked around later — it is the correct behaviour, and it
 //! falls out of the provenance rather than being a rule anybody has to write.
+pub(super) use super::caretstops::stops;
 use crate::chatbody::CardLine;
 
 /// Where the caret is, in rendered coordinates.
@@ -27,34 +28,6 @@ pub(crate) struct Caret {
     /// run of Down keys through a ragged document comes back to where it
     /// started instead of walking left.
     pub want: u16,
-}
-
-/// The row's caret positions, in order, as `(display column, source byte)`.
-///
-/// A caret sits **before** the character it is drawn on, which is what makes
-/// typing insert where you are looking. That leaves one position no character
-/// can provide: the one *after* the last character, where a line is extended
-/// and a document is appended to. So each row ends with a stop the renderer
-/// drew nothing at — one column past its last sourced character, holding the
-/// byte just after it. Without it there is nowhere to stand at the end of a
-/// document, and nothing can ever be added to one.
-pub(super) fn stops(line: &CardLine) -> Vec<(u16, u32)> {
-    let mut out = Vec::new();
-    let mut col: u16 = 0;
-    let mut end: Option<(u16, u32)> = None;
-    for cell in line {
-        let w = crate::chatwidth::char_w(cell.c) as u16;
-        if w == 0 {
-            continue;
-        }
-        if let Some(src) = cell.src {
-            out.push((col, src));
-            end = super::srcstamp::end_after(cell, col + w, src);
-        }
-        col += w;
-    }
-    out.extend(end);
-    out
 }
 
 /// The offset the caret is on, if it is on anything.
