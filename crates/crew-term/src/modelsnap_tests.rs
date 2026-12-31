@@ -41,7 +41,7 @@ fn synthetic() -> Vec<(String, Vec<u8>)> {
         "wrap",
         format!("{}\x1b[2;1H{}", "x".repeat(100), "y".repeat(250)),
     );
-    add("modes", "\x1b[5 q\x1b[4h\x1b[20h\x1b=\x1b[?1h\x1b[?7l\x1b[?1004h\x1b[?2031h\x1b[?1016h\x1b]22;pointer\x1b\\abc\x1b[1;1Hins".into());
+    add("modes", "\x1b[5 q\x1b[4h\x1b[20h\x1b=\x1b[?1h\x1b[?7l\x1b[?1004h\x1b[?2031h\x1b[?1016h\x1b[>4;2m\x1b]22;pointer\x1b\\abc\x1b[1;1Hins".into());
     add(
         "sync",
         "before\x1b[?2026h\x1b[2J\x1b[Hframe one\x1b[3;3Hmore\x1b[?2026lafter\x1b[?2026hsecond"

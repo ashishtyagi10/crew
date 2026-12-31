@@ -103,7 +103,7 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #      and broke the card strokes on it. Guarded in gridbase_tests.rs.
 # 7)   Cargo.toml + cache.rs + text_render.rs moved to wgpu 30 (0.11 is a
 #      wgpu 29 crate): Some(vertex layout), get_mapped_range_mut's Result.
-# Vendored alacritty_terminal 0.26.0 patches. Upgrading must re-apply both:
+# Vendored alacritty_terminal 0.26.0 patches. Upgrading must re-apply all:
 # 1) one block at the end of src/term/mod.rs adds read-only getters on Term:
 #    inactive_grid, scroll_region, tab_stops, active_charset, title_stack,
 #    keyboard_mode_stacks. A snapshot needs them to write the terminal back
@@ -115,6 +115,10 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #    `Point::sub` for the reflowed cursor is `room::back`, and the block that
 #    pulled the content down by cutting rows off the bottom is one line that
 #    moves the cursor up. Guarded by reflowroom_tests.rs in crew-term.
+# 3) src/term/mod.rs keeps xterm's modifyOtherKeys level, which upstream drops:
+#    the field, its reset in reset_state, set_modify_other_keys and
+#    report_modify_other_keys in the Handler impl, and a getter in the block of
+#    1). Guarded by modelotherkeys_tests.rs in crew-term.
 [patch.crates-io]
 glyphon = { path = "vendor/glyphon" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }

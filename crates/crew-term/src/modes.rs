@@ -37,4 +37,8 @@ pub struct InputModes {
     /// alternate keys, 8 report all keys as escape codes, 16 report
     /// associated text. The app's `keykitty` / `kittyreport` encode by them.
     pub kitty_flags: u8,
+    /// xterm's modifyOtherKeys level, `CSI > 4 ; n m`: 0 off, 1 the modified
+    /// keys with no legacy form, 2 all of them. vim, tmux and emacs ask for it
+    /// (the app's `otherkeys` encodes by it); kitty flags win over it.
+    pub other_keys: u8,
 }

@@ -44,6 +44,7 @@ impl TermCore {
         }
         let (here, there) = t.keyboard_mode_stacks();
         let _ = writeln!(s, "kitty {here:?} other {there:?}");
+        let _ = writeln!(s, "other keys {}", t.modify_other_keys());
         let _ = writeln!(s, "region {:?}", t.scroll_region());
         let _ = writeln!(s, "tabs {:?}", t.tab_stops());
         let _ = writeln!(s, "charset {:?}", t.active_charset());

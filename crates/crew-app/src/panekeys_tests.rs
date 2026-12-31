@@ -44,6 +44,28 @@ fn kitty_programs_get_kitty_keys() {
     assert_eq!(send("ctrl+c", ev), b"\x1b[99;5u\x1b[99;5:3u");
 }
 
+/// A program that asked for xterm's modifyOtherKeys (vim) gets that form,
+/// and the kitty one when it asked for both.
+#[test]
+fn modify_other_keys_programs_get_xterms_form() {
+    let vim = InputModes {
+        other_keys: 2,
+        ..Default::default()
+    };
+    assert_eq!(send("ctrl+i", vim), b"\x1b[27;5;105~");
+    assert_eq!(send("ctrl+shift+a", vim), b"\x1b[27;6;65~");
+    assert_eq!(send("ctrl+alt+shift+a", vim), b"\x1b[27;8;65~");
+    assert_eq!(send("alt+x", vim), b"\x1b[27;3;120~");
+    assert_eq!(send("tab", vim), b"\t");
+    assert_eq!(send("shift+tab", vim), b"\x1b[Z");
+    let both = InputModes {
+        kitty_keys: true,
+        kitty_flags: 1,
+        ..vim
+    };
+    assert_eq!(send("ctrl+i", both), b"\x1b[105;5u");
+}
+
 #[test]
 fn bad_names_are_refused() {
     assert!(parse("ctrl+").is_err());

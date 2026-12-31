@@ -322,6 +322,9 @@ pub struct Term<T> {
     /// Currently inactive keyboard mode stack.
     inactive_keyboard_mode_stack: Vec<KeyboardModes>,
 
+    /// crew patch: the xterm modifyOtherKeys level (0, 1 or 2), one for both screens.
+    modify_other_keys: u8,
+
     /// Information about damaged cells.
     damage: TermDamageState,
 
@@ -432,6 +435,7 @@ impl<T> Term<T> {
             tabs,
             inactive_keyboard_mode_stack: Default::default(),
             keyboard_mode_stack: Default::default(),
+            modify_other_keys: 0,
             active_charset: Default::default(),
             vi_mode_cursor: Default::default(),
             cursor_style: Default::default(),
@@ -1328,6 +1332,22 @@ impl<T: EventListener> Handler for Term<T> {
         self.set_keyboard_mode(mode.into(), apply);
     }
 
+    // crew patch: upstream leaves XTMODKEYS and XTQMODKEYS to the trait's empty defaults.
+    #[inline]
+    fn set_modify_other_keys(&mut self, mode: ansi::ModifyOtherKeys) {
+        self.modify_other_keys = match mode {
+            ansi::ModifyOtherKeys::Reset => 0,
+            ansi::ModifyOtherKeys::EnableExceptWellDefined => 1,
+            ansi::ModifyOtherKeys::EnableAll => 2,
+        };
+    }
+
+    #[inline]
+    fn report_modify_other_keys(&mut self) {
+        let text = format!("\x1b[>4;{}m", self.modify_other_keys);
+        self.event_proxy.send_event(Event::PtyWrite(text));
+    }
+
     #[inline]
     fn device_status(&mut self, arg: usize) {
         trace!("Reporting device status: {arg}");
@@ -1848,6 +1868,7 @@ impl<T: EventListener> Handler for Term<T> {
         self.vi_mode_cursor = Default::default();
         self.keyboard_mode_stack = Default::default();
         self.inactive_keyboard_mode_stack = Default::default();
+        self.modify_other_keys = 0;
 
         // Preserve vi mode across resets.
         self.mode &= TermMode::VI;
@@ -3332,5 +3353,10 @@ impl<T> Term<T> {
     /// The kitty keyboard mode stacks: this screen's, then the other's.
     pub fn keyboard_mode_stacks(&self) -> (&[KeyboardModes], &[KeyboardModes]) {
         (&self.keyboard_mode_stack, &self.inactive_keyboard_mode_stack)
+    }
+
+    /// The xterm modifyOtherKeys level a program asked for: 0, 1 or 2.
+    pub fn modify_other_keys(&self) -> u8 {
+        self.modify_other_keys
     }
 }

@@ -167,3 +167,15 @@ fn broadcast_keys_are_never_kitty_form() {
     assert!(!armed(true, true), "a zsh beside nvim must read Ctrl+C");
     assert!(!armed(false, false) && !armed(false, true));
 }
+
+/// Off a Mac Ctrl+Alt+Shift+A typed "A": Shift's capital, not AltGr's.
+#[test]
+fn a_capital_is_not_altgr() {
+    let k = |s: &str| Key::Character(s.into());
+    let m = Mods {
+        alt: true,
+        ..CTRL_SHIFT
+    };
+    let b = encode(&k("A"), &k("a"), Some("A"), m, true, false, false);
+    assert_eq!(b.as_deref(), Some(b"\x1b[97;8u".as_slice()));
+}
