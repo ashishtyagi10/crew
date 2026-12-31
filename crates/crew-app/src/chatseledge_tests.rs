@@ -33,8 +33,9 @@ pub(super) fn setup_beside(more: Vec<crate::pane::Pane>) -> CrewApp {
     let mut chat = crate::chat::tests::pane();
     chat.push_capped(msg("user", "tell me"));
     chat.push_capped(msg("coder", &paras("para", 60)));
+    let alone = more.is_empty();
     let panes = std::iter::once(with(PaneContent::Chat(chat))).chain(more);
-    let mut app = app_with(panes.collect(), true, 0);
+    let mut app = app_with(panes.collect(), alone, 0);
     crate::sysclip::put("untouched".into());
     app.build_frame();
     app

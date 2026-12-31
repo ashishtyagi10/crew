@@ -168,8 +168,11 @@ fn a_press_in_an_edited_document_puts_out_what_a_chat_had_lit() {
     let doc = crate::viewpane::mousesel::tests::doc("alpha beta\n");
     let mut app = setup_beside(vec![with(PaneContent::View(doc))]);
     drag(&mut app, ("para 59", 0), ("para 59 end", 10), PLAIN);
-    point(&mut app, "beta", 0);
-    assert!(app.view_edit_click());
+    assert!(chat(&mut app).sel.is_some());
+    app.panes.swap(0, 1);
+    at_row(&mut app, 0.0);
+    assert!(app.view_edit_click(), "the document's press");
+    app.panes.swap(0, 1);
     assert!(chat(&mut app).sel.is_none());
 }
 
