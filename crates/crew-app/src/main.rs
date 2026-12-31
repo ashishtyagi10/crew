@@ -121,6 +121,7 @@ mod chatheading;
 mod chathidden;
 mod chathistory;
 mod chathistsearch;
+mod chathold;
 mod chathue;
 mod chathunks;
 mod chatimage;

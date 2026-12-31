@@ -135,6 +135,7 @@ pub(crate) fn jump(pane: &mut ChatPane, cols: u16, rows: u16) {
                 crate::chatmsgs::card_lines_spanned(&visible, cols as usize, 0, pane.view());
             if let Some(span) = spans.get(mi) {
                 pane.scroll = scroll_for(lines.len(), budget, target_line(&lines, span, &f.query));
+                pane.hold_here(cols, budget);
             }
         }
     }

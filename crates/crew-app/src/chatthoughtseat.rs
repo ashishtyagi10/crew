@@ -75,17 +75,18 @@ pub(crate) fn above(
     rows
 }
 
-/// [`above`], appended to `out` — the one-line form `card_lines_spanned`
-/// calls (that file is at its line cap).
-pub(crate) fn push_above(
+/// Everything card `m` wears above its header: the thought, then the tool
+/// block. The draw puts these rows there and `chathold` counts them.
+pub(crate) fn lead(
     view: View<'_>,
     m: &Message,
     streaming: bool,
     now: u64,
     cols: usize,
-    out: &mut Vec<CardLine>,
-) {
-    out.extend(above(view, m, streaming, now, cols));
+) -> Vec<CardLine> {
+    let mut rows = above(view, m, streaming, now, cols);
+    rows.extend(crate::chattoolview::above(view, m, streaming, now, cols));
+    rows
 }
 
 /// The blocks no card seats — a live buffer with no streaming card of its

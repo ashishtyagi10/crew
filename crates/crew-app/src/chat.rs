@@ -16,8 +16,10 @@ pub struct ChatPane {
     pub connected: bool,
     /// The agents the plugin can route to (name/role/model), for the roster row.
     pub agents: Vec<AgentInfo>,
-    /// Lines scrolled up from the live bottom (0 = following new messages).
+    /// Lines back from the live bottom (0 = following it), when last scrolled;
     pub scroll: usize,
+    /// and the line being read there, which stays put after (`chathold`).
+    pub(crate) hold: Option<crate::chathold::Hold>,
     /// A message was sent and no reply has arrived yet — drives the pane's
     /// indeterminate "thinking" progress sweep. Cleared by
     /// `chatsettle::absorb_message` when a reply lands.
@@ -80,10 +82,8 @@ pub struct ChatPane {
     pub(crate) oauth: Option<std::sync::mpsc::Receiver<crate::oauth::OauthOutcome>>,
     /// Raw message text instead of markdown (Ctrl+Shift+M); not persisted.
     pub(crate) show_source: bool,
-    /// When true, each transcript message renders its header line plus only
-    /// the first body line, with a muted ` … +N` suffix noting how many
-    /// lines are hidden (see `chatmsgs::View`). Toggled with Ctrl+O; not
-    /// persisted. Orthogonal to `show_source` — both can be on at once.
+    /// Each message draws as its header and first body line, with a muted
+    /// ` … +N` for the rest (`chatmsgs::View`). Ctrl+O; not persisted.
     pub(crate) compact_view: bool,
     /// The live /crew swarm-run block (from `HivePlan`/`Hive` events); folded
     /// into a transcript message when the run ends (see `chatswarm`).
