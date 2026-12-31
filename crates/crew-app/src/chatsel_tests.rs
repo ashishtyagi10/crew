@@ -69,8 +69,7 @@ fn it_lapses_with_its_card_or_when_the_text_is_laid_out_another_way() {
     chat(&mut app).messages.pop();
     assert_eq!(app.pane_selection_text(0), None, "its card is gone");
     let g = app.panes[0].grid;
-    let row = (0, 1 + chat(&mut app).sel_rows(g).unwrap().0);
-    assert!(!chat(&mut app).sel_holds(row, g), "nothing to extend");
+    assert!(!chat(&mut app).sel_holds(g), "nothing to extend");
 }
 
 #[test]
@@ -122,7 +121,7 @@ fn the_composer_selects_by_cells_and_one_selection_is_lit_at_a_time() {
 }
 
 #[test]
-fn a_click_alone_selects_nothing_and_shift_in_the_composer_extends_nothing() {
+fn a_click_alone_selects_nothing_and_shift_in_the_composer_takes_the_rest() {
     let _g = guards();
     let mut app = setup();
     chat(&mut app).input = "draft words".into();
@@ -131,18 +130,18 @@ fn a_click_alone_selects_nothing_and_shift_in_the_composer_extends_nothing() {
     assert_eq!(app.pane_selection_text(0), None);
     assert_eq!(washed(&mut app), "");
     click(&mut app, "words", 1, SHIFT);
-    assert_eq!(copied(), "untouched");
-    assert!(
-        chat(&mut app).sel.is_none(),
-        "the mark is in the composer now"
-    );
+    assert_eq!(copied(), "para 59 end");
+    // A plain click there puts the mark in the composer.
+    app.last_click = None;
+    click(&mut app, "words", 1, PLAIN);
+    assert!(chat(&mut app).sel.is_none());
     click(&mut app, "words", 4, SHIFT);
     assert_eq!(copied(), "ords");
     // Nor does the composer's older mark outlive a click on the transcript.
     click(&mut app, "para 59", 0, PLAIN);
     crate::sysclip::put("untouched".into());
     click(&mut app, "draft", 0, SHIFT);
-    assert_eq!(copied(), "untouched");
+    assert_eq!(copied(), "para 59 end");
 }
 
 #[test]

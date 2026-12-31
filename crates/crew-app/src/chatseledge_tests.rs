@@ -150,10 +150,10 @@ fn a_short_transcript_sits_on_the_composer_and_a_popup_keeps_its_rows() {
     c.messages.clear();
     c.push_capped(msg("coder", "alpha beta"));
     let g = app.panes[0].grid;
-    // From the blank rows over it: the text from its first cell.
-    at_row(&mut app, 2.0);
-    press(&mut app, PLAIN);
+    // Pulled past its first line it takes that whole.
     point(&mut app, "beta", 3);
+    press(&mut app, PLAIN);
+    at_row(&mut app, 2.0);
     app.selection_drag();
     release(&mut app);
     let text = copied();
@@ -162,12 +162,13 @@ fn a_short_transcript_sits_on_the_composer_and_a_popup_keeps_its_rows() {
         "{text:?}"
     );
     let c = chat(&mut app);
-    let (top, _) = c.sel_rows(g).expect("a transcript");
+    let (top, rows) = c.sel_rows(g).expect("a transcript");
+    let last = (0, top + rows - 1);
     c.find = Some(crate::chatfind::ChatFind {
         query: "beta".into(),
         ..Default::default()
     });
-    assert!(!c.sel_press((0, top), g), "by cells under a popup");
+    assert!(!c.sel_press(last, g), "by cells under a popup");
     c.find = None;
-    assert!(c.sel_press((0, top), g));
+    assert!(c.sel_press(last, g));
 }

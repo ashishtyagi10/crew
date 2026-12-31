@@ -13,6 +13,8 @@
 //! [`Laid::back`] is the one answer to "how far back is the window": the draw
 //! (`chatglide::place`), the click (`chatfold::hit_line`), the find wash and
 //! the border thumb all ask it. At the live bottom it is 0 and looks nothing up.
+use std::ops::Range;
+
 use crate::chat::ChatPane;
 use crate::chatflow::stream_key;
 pub(crate) use crate::chatlaid::Laid;
@@ -35,14 +37,19 @@ enum Line {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Hold {
     /// The card: its sender ([`stream_key`]) and stamp...
-    who: String,
-    ts: String,
+    pub(crate) who: String,
+    pub(crate) ts: String,
     /// ...and where it stood, to tell apart cards that share both.
-    at: usize,
+    pub(crate) at: usize,
     line: Line,
 }
 
 impl Hold {
+    /// Whether the line is its card's header.
+    pub(crate) fn is_header(&self) -> bool {
+        self.line == Line::Body(0)
+    }
+
     /// The streaming card of `who` stamped `was` settled as `ts`.
     pub(crate) fn settled(&mut self, who: &str, was: &str, ts: &str) {
         if self.who == who && self.ts == was {
@@ -77,17 +84,23 @@ impl Laid<'_> {
         Some(self.line_of(h).unwrap_or_else(|| self.heir(h)))
     }
 
+    /// The lines `h`'s may be found among: its card's, or those past the last
+    /// card for as long as that is the one it was taken under.
+    pub(crate) fn home(&self, h: &Hold) -> Option<Range<usize>> {
+        let i = self.card_of(h)?;
+        match h.line {
+            Line::After(_) if i + 1 < self.spans.len() => None,
+            Line::After(_) => Some(self.spans[i].end..self.total),
+            _ => Some(self.spans[i].clone()),
+        }
+    }
+
     /// The line `h` names, `None` when its card is gone.
     pub(crate) fn line_of(&self, h: &Hold) -> Option<usize> {
         if let Line::After(n) = h.line {
             return self.spans.last().map(|s| s.end + n);
         }
-        let same = |i: &usize| {
-            let m = self.messages[*i];
-            m.ts == h.ts && stream_key(&m.sender) == h.who
-        };
-        let near = |i: &usize| i.abs_diff(h.at);
-        let i = (0..self.spans.len()).filter(same).min_by_key(near)?;
+        let i = self.card_of(h)?;
         let span = &self.spans[i];
         Some(match h.line {
             Line::Lead(n) => span.start.saturating_add_signed(n),

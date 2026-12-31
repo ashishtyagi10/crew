@@ -4,6 +4,8 @@ use std::ops::Range;
 
 use crate::chat::ChatPane;
 use crate::chatbody::CardLine;
+use crate::chatflow::stream_key;
+use crate::chathold::Hold;
 use crate::chatlayout::Message;
 use crate::chatmsgs::View;
 
@@ -16,6 +18,18 @@ pub(crate) struct Laid<'a> {
     pub(crate) view: View<'a>,
     pub(crate) cols: usize,
     pub(crate) now: u64,
+}
+
+impl Laid<'_> {
+    /// The card `h` was taken in, `None` when it is gone.
+    pub(crate) fn card_of(&self, h: &Hold) -> Option<usize> {
+        let same = |i: &usize| {
+            let m = self.messages[*i];
+            m.ts == h.ts && stream_key(&m.sender) == h.who
+        };
+        let near = |i: &usize| i.abs_diff(h.at);
+        (0..self.spans.len()).filter(same).min_by_key(near)
+    }
 }
 
 impl ChatPane {

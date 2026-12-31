@@ -24,7 +24,7 @@ impl CrewApp {
         let shift = self.mods.state().shift_key();
         if let Some(p) = self.panes.get_mut(i) {
             if let PaneContent::Chat(c) = &mut p.content {
-                if shift && c.sel_holds((col, row), p.grid) {
+                if shift && c.press_btn.is_none() && c.sel_holds(p.grid) {
                     return true;
                 }
                 if c.sel_press((col, row), p.grid) {

@@ -55,8 +55,8 @@ impl CrewApp {
         let (dx, dy) = (self.cursor.0 - x, self.cursor.1 - y);
         let cell = (near(dx / cw, grid.cols), near(dy / ch, grid.rows));
         let pane = self.panes.get(drag.pane)?;
-        let own = pane.chat_selected().and_then(|c| c.sel_rows(grid));
-        let (top, end) = own.map_or((0, grid.rows), |(top, rows)| (top, top + rows));
+        let own = pane.chat_selected().and_then(|c| c.sel_reach(grid));
+        let (top, end) = own.unwrap_or((0, grid.rows));
         // A press can land just under the last row (the card's slack, its
         // bottom rule) and hold still there: that has not left anywhere.
         let floor = ch * f32::from(end.max(drag.anchor.1.saturating_add(1)));
@@ -165,7 +165,7 @@ impl CrewApp {
         }
     }
 
-    /// A wheel scroll moved the content under a transcript's widened drag:
+    /// A wheel scroll moved the content under a widened drag made of cells:
     /// its press cell no longer holds the word it took, so the drag ends
     /// rather than widen from whatever scrolled under it.
     pub(crate) fn drop_widened_grid_drag(&mut self) {

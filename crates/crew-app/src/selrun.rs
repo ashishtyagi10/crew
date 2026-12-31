@@ -127,8 +127,8 @@ impl CrewApp {
 
     /// Widen the selection on pane `i` around `cell` to a word (or the whole
     /// `line`) and copy it. Terminals answer through alacritty's own semantic
-    /// and line selections; every other pane kind through [`crate::gridsel`],
-    /// so the gesture means the same thing on a transcript as on a shell.
+    /// and line selections, a transcript through its own ([`chat_run`]), every
+    /// other pane through [`crate::gridsel`], so the gesture means the same thing on a transcript as on a shell.
     fn select_run(&mut self, i: usize, (col, row): (u16, u16), line: bool) {
         // The drag stays armed, now carrying the word or line: holding the
         // button and moving widens by whole words (lines), as in every

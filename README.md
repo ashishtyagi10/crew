@@ -221,7 +221,8 @@ the gesture every terminal has, and each selection copies; keep the button down
 and drag to grow it by whole words or lines. **Shift+click** extends the
 selection (or, with none, runs it from your last click), and in a terminal
 **Option+drag** (Alt+drag) takes a rectangle of columns (add Shift in a program
-that takes the mouse). In a document you are
+that takes the mouse). Hold a drag past the first or last row of a terminal or
+an agent's transcript and it scrolls, taking the lines along. In a document you are
 editing the same gestures select what you type over, and copy nothing: **Cmd+C**
 does. On a card's top
 border the mouse does structural things instead: **double-click** zooms, and

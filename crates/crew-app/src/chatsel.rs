@@ -3,8 +3,8 @@
 //! Every other pane made of screen cells selects by those cells
 //! ([`crate::gridsel`]), so a scroll drops the selection and a drag cannot go
 //! past the edge: a reply taller than its pane could not be selected at all.
-//! Here each end is a line of a card ([`Hold`], as the line a scrolled-back
-//! pane is read at is) and a column. It is lit wherever that line is drawn,
+//! Here each end is a line of a card ([`End`], held as the line a
+//! scrolled-back pane is read at is) and a column. It is lit wherever that line is drawn,
 //! and copied from the laid lines, on screen or off.
 //!
 //! The mark a press leaves is the same thing with no far end yet, which is
@@ -13,16 +13,10 @@
 //! It lapses, neither lit nor copied, when a card it ends in is gone or the
 //! text was laid out some other way since ([`Shape`]).
 use crate::chatbody::CardLine;
-use crate::chathold::{Hold, Laid};
+use crate::chathold::Laid;
 use crate::chatmsgs::View;
+use crate::chatselend::{End, Spot};
 use crate::gridmark::Grain;
-
-/// A place in the laid transcript, `(line, column)`: reading order.
-type Spot = (usize, u16);
-
-/// One end: a line by its card, and a column.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct End(pub(crate) Hold, pub(crate) u16);
 
 /// What decides which words are on which line of a card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,15 +59,18 @@ impl ChatSel {
     }
 
     /// Both ends as spots of `l`, the press first; `None` once it lapsed.
-    pub(crate) fn ends(&self, l: &Laid<'_>) -> Option<(Spot, Spot)> {
-        let spot = |e: &End| Some((l.line_of(&e.0)?, e.1));
-        let from = spot(&self.from).filter(|_| self.shape == Shape::of(l.view, l.cols))?;
+    pub(crate) fn ends(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<(Spot, Spot)> {
+        if self.shape != Shape::of(l.view, l.cols) {
+            return None;
+        }
+        let spot = |e: &End| e.spot(l, lines);
+        let from = spot(&self.from)?;
         Some((from, self.to.as_ref().map_or(Some(from), spot)?))
     }
 
     /// The first and last spot it takes of `lines`, `l`'s own.
     fn span(&self, l: &Laid<'_>, lines: &[CardLine]) -> Option<(Spot, Spot)> {
-        let (from, to) = self.ends(l)?;
+        let (from, to) = self.ends(l, lines)?;
         if self.grain == Grain::Cell {
             self.to.as_ref()?;
             return Some((from.min(to), from.max(to)));
@@ -134,7 +131,7 @@ impl ChatSel {
     /// The streaming card of `who` stamped `was` settled as `ts`.
     pub(crate) fn settled(&mut self, who: &str, was: &str, ts: &str) {
         for end in std::iter::once(&mut self.from).chain(self.to.as_mut()) {
-            end.0.settled(who, was, ts);
+            end.hold.settled(who, was, ts);
         }
     }
 }

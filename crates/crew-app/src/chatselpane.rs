@@ -1,7 +1,10 @@
 //! The mouse on a transcript: which line of it a cell of the pane is, and
 //! what a press, a click run and a drag do to its selection ([`ChatSel`]).
 use crate::chat::ChatPane;
-use crate::chatsel::{ChatSel, End};
+use crate::chatbody::CardLine;
+use crate::chathold::Laid;
+use crate::chatsel::ChatSel;
+use crate::chatselend::End;
 use crate::gridmark::Grain;
 
 /// A pane's size in cells.
@@ -19,60 +22,76 @@ impl ChatPane {
         (some && !popup && g.cols > 0).then_some((grants.top, grants.msg))
     }
 
-    /// The end nearest `cell` of the grid, `(col, row)`. Past the text's own
-    /// first or last line it takes the whole of that line, as an editor does;
-    /// past the edge of a window the text goes on beyond, the column the
-    /// pointer is on, as a terminal does.
-    fn sel_end(&self, (col, row): (u16, u16), g: Grid) -> Option<End> {
+    /// The rows a held drag has not left: the transcript's, and the two a
+    /// stream's tail takes under it once it is scrolled back. Those come and
+    /// go under a pointer that is held still.
+    pub(crate) fn sel_reach(&self, g: Grid) -> Option<(u16, u16)> {
+        let (top, rows) = self.sel_rows(g)?;
+        let tail = crate::chatplace::grants(self, g.cols, g.rows).tail;
+        Some((top, top + rows + tail))
+    }
+
+    /// The end nearest `cell` of the grid, `(col, row)`, and whether a line is
+    /// drawn there. Past the text's own first or last line it takes the whole
+    /// of that line, as an editor does; past the edge of a window the text
+    /// goes on beyond, the column the pointer is on, as a terminal does.
+    fn sel_end(&self, (col, row): (u16, u16), g: Grid) -> Option<(End, bool)> {
         let (top, rows) = self.sel_rows(g)?;
         let now = crate::chattime::unix_now_ms();
-        self.laid(g.cols, now, |l| {
+        self.laid_lines(g.cols, now, |l, lines| {
             let window = usize::from(rows);
             let back = l.back(window, self.scroll);
             let start = l.total.saturating_sub(window).saturating_sub(back);
             let end = l.total.min(start + window);
             let first = top + crate::chatplace::top_pad(l.total, rows);
-            let (line, col) = match row.checked_sub(first).map(|n| start + usize::from(n)) {
+            let at = row.checked_sub(first).map(|n| start + usize::from(n));
+            let (line, col) = match at {
                 None => (start, if start == 0 { 0 } else { col }),
-                Some(at) if at < end => (at, col),
+                Some(at) if at < end => (at - crate::chatglide::slid(l, self.scroll, at), col),
                 Some(_) if end == l.total => (end.checked_sub(1)?, g.cols - 1),
                 Some(_) => (end - 1, col),
             };
-            Some(End(l.hold(line)?, col))
+            Some((End::at(l, lines, line, col)?, at.is_some_and(|at| at < end)))
         })
     }
 
     /// A plain press on `cell`: the mark goes there and the selection goes.
-    /// False when the press is not on the transcript.
+    /// False when the press is not on a line of the transcript.
     pub(crate) fn sel_press(&mut self, cell: (u16, u16), g: Grid) -> bool {
-        let on = |(top, rows): &(u16, u16)| (*top..top + rows).contains(&cell.1);
-        self.sel = self.sel_rows(g).filter(on).and_then(|_| {
-            let from = self.sel_end(cell, g)?;
-            Some(ChatSel::mark(from, self.view(), g.cols.into()))
-        });
+        let from = self.sel_end(cell, g).filter(|(_, on)| *on);
+        self.sel = from.map(|(end, _)| ChatSel::mark(end, self.view(), g.cols.into()));
         self.sel.is_some()
     }
 
-    /// The second or third press on `cell`: the word or the line there.
+    /// The second or third press on `cell`: the word or the line there. On
+    /// blank there is none, and the press is a plain one.
     pub(crate) fn sel_run(&mut self, cell: (u16, u16), g: Grid, grain: Grain) -> bool {
         let on = self.sel_press(cell, g);
-        if let Some(s) = &mut self.sel {
-            s.grain = grain;
+        self.sel_grain(grain);
+        if self.sel_text(g.cols).is_none() {
+            self.sel_grain(Grain::Cell);
         }
         on
     }
 
-    /// Whether a Shift press on `cell` has a mark to extend from.
-    pub(crate) fn sel_holds(&self, cell: (u16, u16), g: Grid) -> bool {
-        let on = |(top, rows): (u16, u16)| (top..top + rows).contains(&cell.1);
+    fn sel_grain(&mut self, grain: Grain) {
+        if let Some(s) = &mut self.sel {
+            s.grain = grain;
+        }
+    }
+
+    /// Whether a Shift press has a mark to extend from. Anywhere on the pane:
+    /// off the transcript it extends to the nearest of it, as a drag does.
+    pub(crate) fn sel_holds(&self, g: Grid) -> bool {
         self.sel.as_ref().is_some_and(|s| {
-            self.sel_rows(g).is_some_and(on) && self.laid(g.cols, 0, |l| s.ends(l).is_some())
+            let ends = |l: &Laid<'_>, lines: &[CardLine]| s.ends(l, lines).is_some();
+            self.sel_rows(g).is_some() && self.laid_lines(g.cols, 0, ends)
         })
     }
 
     /// Carry the selection to `cell`, on the transcript or past it.
     pub(crate) fn sel_to(&mut self, cell: (u16, u16), g: Grid) {
-        let to = self.sel_end(cell, g);
+        let to = self.sel_end(cell, g).map(|(end, _)| end);
         if let (Some(s), Some(_)) = (&mut self.sel, &to) {
             s.to = to;
         }
@@ -110,3 +129,7 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "chatseledge_tests.rs"]
 mod edge_tests;
+
+#[cfg(all(test, unix))]
+#[path = "chatseldrift_tests.rs"]
+mod drift_tests;

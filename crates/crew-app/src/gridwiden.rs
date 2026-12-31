@@ -1,5 +1,5 @@
 //! The drag after a double or triple click on a pane selected through
-//! [`crate::gridsel`] (chat, Far, settings — every pane but a terminal): the
+//! [`crate::gridsel`] (Far, settings, a composer; a transcript borrows the rule): the
 //! ends snap to whole words, or whole lines, as they do in a terminal
 //! ([`crate::selrun`] arms the drag; alacritty's selection types do the same
 //! for terminal panes).

@@ -239,6 +239,7 @@ mod chatrewindmarks;
 mod chatroster;
 mod chatscroll;
 mod chatsel;
+mod chatselend;
 mod chatselpane;
 mod chatsend;
 mod chatsettle;
