@@ -76,9 +76,9 @@ fn a_fast_commands_done_is_reported_by_its_mark() {
         unreachable!()
     };
     t.spans.started("cargo".into(), 0, 10);
-    crate::paneevents::done_mark(t, Some(0), (3, 20), uid, &mut notes);
+    crate::paneevents::done_mark(t, Some(0), 20, uid, &mut notes);
     assert_eq!(notes, vec![], "the span carries this one");
-    crate::paneevents::done_mark(t, Some(1), (4, 30), uid, &mut notes);
+    crate::paneevents::done_mark(t, Some(1), 30, uid, &mut notes);
     let fast = Kind::CommandFinished {
         cmd: None,
         code: Some(1),

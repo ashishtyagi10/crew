@@ -5,7 +5,7 @@
 //! `cargo test` fails is the failure, the prompt, and whatever was typed
 //! since. Crew already knows where each command's output starts and stops
 //! ([`crate::cmdspan`]) and, with an OSC 133 shell, how it ended — so the
-//! failure can be cut out exactly. Pure: the caller pages the scrollback in.
+//! failure can be cut out exactly. Pure: the caller reads the lines.
 use std::path::Path;
 
 use crate::cmdspan::{Span, Spans};
@@ -35,33 +35,11 @@ pub(crate) fn last_failed(spans: &Spans) -> Option<&Span> {
         .filter(|s| s.exit.is_some_and(|c| c != 0))
 }
 
-/// The failure `span` records, cut from `text` (the pane's whole scrollback,
-/// as `dump::capture_scrollback` returns it) after `now` lines. `None` when
-/// the span did not fail.
-pub(crate) fn failure_of(
-    span: &Span,
-    text: &str,
-    now: usize,
-    cwd: Option<&Path>,
-) -> Option<Failure> {
+/// The failure `span` records, with `body` as what it printed (cut out by
+/// [`crate::pane::TermPane::span_text`]). `None` when the span did not fail.
+pub(crate) fn failure_of(span: &Span, body: &str, cwd: Option<&Path>) -> Option<Failure> {
     let exit = span.exit.filter(|c| *c != 0)?;
-    let lines: Vec<String> = text.lines().map(str::to_string).collect();
-    // The capture is capped, so its numbering can start later than the
-    // buffer's own: anchor on the end, as `/out` does.
-    let drop = now.saturating_sub(lines.len());
-    // A span's numbers are `lines_seen` when the command started and when
-    // the shell said it ended: one past the cursor's row, and the cursor sits
-    // on the blank line after the last newline. The output is one line above.
-    let (from, to) = Spans::range(span, now);
-    let (from, to) = (from.saturating_sub(1), to.saturating_sub(1));
-    let mut body =
-        crate::lastout::slice(&lines, from.saturating_sub(drop), to.saturating_sub(drop));
-    // A screen that has not scrolled yet counts no lines, so the span is
-    // empty though the failure is on it: the screen's tail beats saying nothing.
-    if body.trim().is_empty() {
-        body = text.to_string();
-    }
-    let output = crate::askbar::context_tail(&strip_ansi(&body), KEEP_LINES, KEEP_BYTES);
+    let output = crate::askbar::context_tail(&strip_ansi(body), KEEP_LINES, KEEP_BYTES);
     Some(Failure {
         command: span.line.clone().unwrap_or_else(|| span.name.clone()),
         exit,

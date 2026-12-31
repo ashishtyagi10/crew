@@ -144,7 +144,7 @@ impl TermCore {
         }
     }
 
-    fn alt(&self) -> bool {
+    pub(super) fn alt(&self) -> bool {
         self.term.mode().contains(TermMode::ALT_SCREEN)
     }
 }

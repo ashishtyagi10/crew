@@ -9,7 +9,6 @@
 use std::path::PathBuf;
 
 use crate::app::CrewApp;
-use crate::cmdspan::Spans;
 use crate::pane::PaneContent;
 
 /// The file one pane's captured output is written to. Per pane index, so
@@ -22,14 +21,6 @@ pub(crate) fn temp_path(pane: usize, name: &str) -> PathBuf {
         .collect();
     let slug = if slug.is_empty() { "out".into() } else { slug };
     std::env::temp_dir().join(format!("crew-out-{pane}-{slug}.txt"))
-}
-
-/// The `[from, to)` slice of `lines`, as text. Clamped, since the scrollback
-/// the span was measured against may have scrolled away since.
-pub(crate) fn slice(lines: &[String], from: usize, to: usize) -> String {
-    let to = to.min(lines.len());
-    let from = from.min(to);
-    lines[from..to].join("\n")
 }
 
 impl CrewApp {
@@ -45,31 +36,23 @@ impl CrewApp {
     /// the three you have tried since.
     pub(crate) fn nth_output(&mut self, n: usize) -> Result<(String, String), String> {
         let focused = self.focused;
-        let Some(pane) = self.panes.get_mut(focused) else {
+        let Some(pane) = self.panes.get(focused) else {
             return Err("no pane focused".into());
         };
-        let (cols, rows) = (pane.grid.cols, pane.grid.rows);
-        let PaneContent::Terminal(t) = &mut pane.content else {
+        let PaneContent::Terminal(t) = &pane.content else {
             return Err("not a terminal pane".into());
         };
-        let now = t.pty.lines_seen();
-        let Some((name, from, to)) = t.spans.nth_back(n, now).map(|s| {
-            let (from, to) = Spans::range(s, now);
-            (s.name.clone(), from, to)
-        }) else {
+        if t.pty.input_modes().alt_screen {
+            return Err("a full-screen program is up \u{2014} its screen is not output".into());
+        }
+        let Some(span) = t.spans.nth_back(n, t.pty.unwritten_line()) else {
             return Err("nothing has run in this pane yet".into());
         };
-        // The whole buffer, once, then the slice: paging the terminal is the
-        // expensive part and doing it per line would be quadratic.
-        let text = crate::dump::capture_scrollback(&mut t.pty, cols, rows);
-        let lines: Vec<String> = text.lines().map(str::to_string).collect();
-        // `capture_scrollback` caps what it reads, so the line numbering it
-        // returns can start later than the buffer's own. Anchor on the end.
-        let drop = now.saturating_sub(lines.len());
-        let body = slice(&lines, from.saturating_sub(drop), to.saturating_sub(drop));
-        match body.trim().is_empty() {
-            true => Err(format!("{name} printed nothing")),
-            false => Ok((name, body)),
+        let name = span.name.clone();
+        match t.span_text(span) {
+            None => Err(format!("{name}'s output is gone from scrollback")),
+            Some(body) if body.trim().is_empty() => Err(format!("{name} printed nothing")),
+            Some(body) => Ok((name, body)),
         }
     }
 
@@ -134,3 +117,7 @@ impl CrewApp {
 #[cfg(test)]
 #[path = "lastout_tests.rs"]
 mod tests;
+
+#[cfg(all(test, unix))]
+#[path = "outspan_tests.rs"]
+mod span_tests;

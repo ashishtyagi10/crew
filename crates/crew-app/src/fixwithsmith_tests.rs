@@ -63,22 +63,21 @@ pub(crate) fn bare_app() -> CrewApp {
 }
 
 /// Pane 0 ran `line`, printed `out`, and the shell said it exited `code` —
-/// the same steps `poll` takes on the real marks. `fill` lines first: a
-/// shell's screen is full, so each output line scrolls one into history and
-/// the span's line numbers (`lines_seen`) move with it.
+/// the same steps `poll` takes on the real marks. `fill` lines first: 80 of
+/// them fill the screen, 0 is a fresh pane.
 pub(crate) fn ran(app: &mut CrewApp, fill: usize, (line, out, code): (&str, &str, i32)) {
     let PaneContent::Terminal(t) = &mut app.panes[0].content else {
         unreachable!()
     };
     let old: String = (0..fill).map(|i| format!("old {i}\r\n")).collect();
     t.pty.feed(format!("{old}$ {line}\r\n").as_bytes());
-    t.spans.started("cargo".into(), t.pty.lines_seen(), 0);
+    t.command_started("cargo".into(), 0);
     t.spans.set_line(Some(line.into()));
     let end = format!("{out}\x1b]133;D;{code}\x07$ ");
     t.pty.feed(end.as_bytes());
     for mark in t.pty.take_shell() {
         if let ShellMark::Done(c) = mark {
-            t.spans.finished(c, t.pty.lines_seen(), 1);
+            t.spans.finished(c, t.span_end(), 1);
         }
     }
     app.build_frame();
@@ -134,12 +133,12 @@ fn explain_keeps_the_screen_tail_when_nothing_failed() {
 
 #[test]
 fn a_failure_on_a_screen_that_has_not_scrolled_still_carries_its_output() {
-    // A fresh pane, or one just cleared: no line has scrolled, so the span
-    // counts no lines. The failure must not arrive empty.
+    // A fresh pane, or one just cleared. The screen's bottom is far below the
+    // cursor here, and the span was once counted from it: it held no lines.
     let mut app = bare_app();
     ran(&mut app, 0, ("cargo test", OUT, 101));
     let f = app.failure_of(0).expect("a failure");
-    assert!(f.output.contains("error[E0433]: nope"), "{f:?}");
+    assert_eq!(f.output, "running 1 test\nerror[E0433]: nope", "{f:?}");
 }
 
 #[test]

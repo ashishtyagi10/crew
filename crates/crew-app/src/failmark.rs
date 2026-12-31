@@ -12,8 +12,26 @@ use crate::pane::TermPane;
 /// the command — what the card draws in the alarm colour and what a click on
 /// the border answers.
 pub(crate) fn in_view(t: &TermPane, grid_rows: u16) -> Vec<(u16, &Span)> {
+    if full_screen(t) {
+        return Vec::new();
+    }
     let (now, off) = (t.pty.lines_seen(), t.pty.display_offset());
     t.spans.failed_in_view(now, usize::from(grid_rows), off)
+}
+
+/// The visible rows that begin a command, failed or not: the card's ticks.
+pub(crate) fn starts(t: &TermPane, grid_rows: u16) -> Vec<u16> {
+    if full_screen(t) {
+        return Vec::new();
+    }
+    let (now, off) = (t.pty.lines_seen(), t.pty.display_offset());
+    t.spans.start_rows(now, usize::from(grid_rows), off)
+}
+
+/// vim is up: its rows are not the buffer's lines, so none of them began a
+/// command, though the numbers would say so.
+fn full_screen(t: &TermPane) -> bool {
+    t.pty.input_modes().alt_screen
 }
 
 /// [`in_view`]'s rows alone, for the drawing.

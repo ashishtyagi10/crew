@@ -96,6 +96,29 @@ impl Marks {
         self.epoch += 1;
     }
 
+    /// Whether `m`'s line still names a line of the primary buffer.
+    fn holds(&self, m: &Placed) -> bool {
+        !m.alt && m.exact && m.epoch == self.epoch
+    }
+
+    /// The `C` of the command running now: the newest mark, with nothing to
+    /// close it yet.
+    pub fn running(&self) -> Option<&Placed> {
+        let last = self.list.back().filter(|m| m.cut == Cut::Output)?;
+        self.holds(last).then_some(last)
+    }
+
+    /// The mark that ended the output which began on line `from`: the first
+    /// `D` or `A` at or below it. More can follow in the same read (the
+    /// prompt, a quick command after it), so the newest is not the one.
+    pub fn closing(&self, from: u64) -> Option<&Placed> {
+        let ends = self.list.iter().rev();
+        let mut ends = ends.filter(|m| matches!(m.cut, Cut::Done | Cut::Prompt));
+        let below = |m: &&Placed| m.line >= from;
+        let first = ends.by_ref().take_while(below).last()?;
+        self.holds(first).then_some(first)
+    }
+
     /// Every command with a `C` that something closed, oldest first. A new
     /// `C` before any close abandons the one before it (the shell lost it).
     fn pairs(&self) -> Vec<Pair<'_>> {

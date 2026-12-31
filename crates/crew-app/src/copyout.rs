@@ -20,8 +20,9 @@
 //! Likewise when a full-screen program was up, the width changed since, or
 //! the output was scrolled away: a notice, never wrong text.
 //!
-//! Not yet switched over: fix-with-smith ([`crate::failctx`]) still cuts by
-//! the poll's spans.
+//! `/out`, `/copy out` and fix-with-smith ([`crate::failctx`]) go by the
+//! poll's spans, which name the command; those take their lines from the same
+//! marks (`PtyTerm::output_start`), and from the cursor where there are none.
 use crate::app::CrewApp;
 use crate::pane::PaneContent;
 use crew_term::OutputErr;

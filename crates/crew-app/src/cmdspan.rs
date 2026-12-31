@@ -1,10 +1,10 @@
 //! Where each command's output starts and ends in a pane's buffer.
 //!
 //! Crew watches each pane's foreground process once a second; the two edges
-//! it sees (idle to running, running to idle) bound a command's output, and
-//! the buffer's line count at each is the span. Second-granularity: a command
-//! faster than a poll leaves no span. It buys `/out` without asking anyone to
-//! change their shell. How a command *ended* polling cannot see: an OSC 133
+//! it sees (idle to running, running to idle) open and close a span, and the
+//! lines come from the shell's marks or the cursor (`PtyTerm::output_start`).
+//! A command faster than a poll leaves no span. It buys `/out` without asking
+//! anyone to change their shell. How a command *ended* polling cannot see: an OSC 133
 //! shell says so (`D;1`), [`Spans::finished`] records it, and the border marks
 //! that block's first row. A silent shell keeps what it had.
 
@@ -13,8 +13,8 @@
 pub(crate) struct Span {
     /// What was running.
     pub name: String,
-    /// `lines_seen` when it started and stopped (evicted lines count, so a
-    /// mark outlives a full scrollback). `to` is `None` while it is running.
+    /// Its output's first line and one past its last, evicted lines counted
+    /// too, so a mark outlives a full scrollback. `to` is `None` while it runs.
     pub from: usize,
     pub to: Option<usize>,
     /// The exit status the shell reported for it (OSC 133 `D`). `None` for
@@ -113,7 +113,7 @@ impl Spans {
         spans.filter_map(|s| Some((row(s)?, s))).collect()
     }
 
-    /// Whether this span has any output in a buffer of `now` lines.
+    /// Whether it has any output; `now` is the first line still unwritten.
     fn has_output(s: &Span, now: usize) -> bool {
         s.to.unwrap_or(now) > s.from
     }
@@ -121,7 +121,7 @@ impl Spans {
     /// The `n`th span with output, counting back from the most recent (`0` is
     /// the latest). Spans that printed nothing are skipped rather than
     /// counted, so `/out 1` means "the command before the one `/out` shows"
-    /// rather than "the one before whatever happens to be last".
+    /// rather than "the one before whatever happens to be last". `now` as in `has_output`.
     pub(crate) fn nth_back(&self, n: usize, now: usize) -> Option<&Span> {
         self.0
             .iter()

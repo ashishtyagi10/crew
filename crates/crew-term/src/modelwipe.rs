@@ -12,6 +12,9 @@ pub(super) struct Wipes {
     scan: WipeScan,
     pending: Vec<ImageWipe>,
     pub(crate) kitty: modelkitty::KittyStacks,
+    /// The primary's cursor line when a full-screen program covered it: out
+    /// of reach until it is back (`modelspan`).
+    pub(super) shell_line: u64,
     /// How many titles crew holds on the pushed stack (`modeltitle`).
     title_depth: u8,
 }
@@ -55,6 +58,9 @@ impl TermCore {
                 _ => {}
             }
             let alt = self.term.mode().contains(TermMode::ALT_SCREEN);
+            if matches!(hit, Hit::AltScreen(true)) {
+                self.wipes.shell_line = self.cursor_line();
+            }
             match hit {
                 Hit::EraseScreen => self.wipe(ImageWipe::Screen {
                     line: self.screen_line(),
