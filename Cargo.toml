@@ -122,6 +122,10 @@ self_update = { version = "0.42", default-features = false, features = ["archive
 #    the field, its reset in reset_state, set_modify_other_keys and
 #    report_modify_other_keys in the Handler impl, and a getter in the block of
 #    1). Guarded by modelotherkeys_tests.rs in crew-term.
+# 4) src/term/cluster.rs is Unicode mode 2027, an emoji kept in one cell:
+#    `input` calls it before the zero-width branch, set/unset/report_private_mode
+#    match `cluster::MODE`, and TermMode has GRAPHEME_CLUSTERS. Guarded by
+#    modelcluster_tests in crew-term.
 [patch.crates-io]
 glyphon = { path = "vendor/glyphon" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }

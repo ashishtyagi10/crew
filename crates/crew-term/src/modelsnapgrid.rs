@@ -103,9 +103,14 @@ fn rows(o: &mut String, g: &Grid<Cell>, from: i32, to: i32) {
             if c.c == '\t' {
                 o.push_str(&format!("\x1b[{}G", j + 2));
             }
-            for z in c.zerowidth().unwrap_or(&[]) {
-                o.push(*z);
-            }
+            // The rows are written with mode 2027 off, so characters laid out one by one stay so.
+            // What a two-column cell holds past its character may be an emoji of its own, or be
+            // what made it two: those go in with the mode on (`term/cluster.rs`).
+            let marks = c.zerowidth().unwrap_or(&[]);
+            let whole = !marks.is_empty() && c.flags.contains(Flags::WIDE_CHAR);
+            o.push_str(if whole { "\x1b[?2027h" } else { "" });
+            o.extend(marks);
+            o.push_str(if whole { "\x1b[?2027l" } else { "" });
         }
         if l < bottom && !wraps {
             pen(o, &cur, &plain());

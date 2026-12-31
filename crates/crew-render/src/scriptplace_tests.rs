@@ -99,6 +99,7 @@ fn a_run_wider_than_its_room_is_shaped_smaller_to_fit() {
         light: false,
         gamma: 0,
         spare: 0,
+        emoji: false,
     };
     let (buf, _) = shaped(&mut fs, &spec, &p, spec.room(p.cell_w));
     let w = width(&buf);
@@ -131,6 +132,7 @@ fn bold_is_taken_from_the_family_that_draws_the_body() {
             light: false,
             gamma: 0,
             spare: 0,
+            emoji: false,
         };
         let (buf, _) = shaped(fs, &spec, &p, f32::INFINITY);
         let g = buf.layout_runs().next().unwrap().glyphs[0].clone();

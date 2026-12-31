@@ -423,7 +423,9 @@ pub(crate) fn fill_rich_text(
                     let w = if cell.bold { bold.0 } else { base.0 };
                     let light = crate::textgamma::light_ink(cell.fg, cell.bg);
                     let gamma = crate::textgamma::amount_for(params.gamma, cell.fg, cell.bg);
-                    if joined.take(cell, w, light, gamma) {
+                    let after = c + usize::from(crate::cellcols::cell_cols(cell.c, &cell.marks));
+                    let next = (after < cols).then(|| grid[row_i * cols + after]).flatten();
+                    if joined.take(cell, next.map(|n| n.c), w, light, gamma) {
                         (' ', Marks::default(), RunKey::Default)
                     } else {
                         if cell.c == ' ' && cell.marks.is_empty() {
@@ -450,7 +452,7 @@ pub(crate) fn fill_rich_text(
                     (' ', Marks::default(), RunKey::Default)
                 }
             };
-            in_wide_tail = UnicodeWidthChar::width(ch) == Some(2);
+            in_wide_tail = crate::cellcols::cell_cols(ch, &marks) == 2;
             let start = text.len();
             text.push(ch);
             text.extend(marks.chars());

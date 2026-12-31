@@ -51,9 +51,10 @@ use super::PtyTerm;
 /// and focus reporting: every one of them the parser tracks, all reset; and
 /// 2031 and 2048 (in-band resize: a killed neovim left `ESC [ 48 ; … t` for
 /// the shell on every resize), which only crew's scheme scanner tracks (same
-/// feed); and 1016 (SGR-Pixels, `pixelmouse`, likewise scanner-only);
+/// feed); and 1016 (SGR-Pixels, `pixelmouse`, likewise scanner-only); and
+/// 2027 (a killed opencode's: an emoji is two columns, the shell counts more);
 /// then the cursor shown (DECTCEM).
-const RESET: &[u8] = b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2031;2048l\x1b[?25h";
+const RESET: &[u8] = b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2027;2031;2048l\x1b[?25h";
 
 /// OSC 22 with an empty name: the default pointer.
 const CLEAR_SHAPE: &[u8] = b"\x1b]22;\x1b\\";
@@ -61,7 +62,7 @@ const CLEAR_SHAPE: &[u8] = b"\x1b]22;\x1b\\";
 /// [`RESET`], then every kitty keyboard push popped and modifyOtherKeys off
 /// (`modelkitty::POP_ALL`).
 const RESET_KITTY: &[u8] =
-    b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2031;2048l\x1b[?25h\x1b[<65535u\x1b[>4m";
+    b"\x1b[?1000;1002;1003;1005;1006;1004;1016;2027;2031;2048l\x1b[?25h\x1b[<65535u\x1b[>4m";
 
 /// The bytes that clear what a dead program left in `m`, or `None` when
 /// there is nothing to clear or a full-screen program may still own it.
@@ -108,8 +109,9 @@ impl PtyTerm {
     }
 
     fn release(&mut self, marked: bool) -> bool {
-        // 2048 rides the scheme flag: both are scanner-only modes with one reset.
-        let scheme = self.core.scheme_notify_enabled() || self.core.inband_enabled();
+        // 2048 and 2027 ride the scheme flag: modes no input is routed by, with one reset.
+        let scheme =
+            self.core.scheme_notify_enabled() || self.core.inband_enabled() || self.core.clusters();
         let hidden = self.core.cursor_hidden();
         let modes = self.core.input_modes();
         // A killed lazygit must not leave its hand over the prompt: the shape

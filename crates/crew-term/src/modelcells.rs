@@ -199,7 +199,9 @@ impl TermCore {
                         true => crew_theme::marks::Marks::default(),
                         false => crew_theme::marks::Marks::of(
                             ind.zerowidth().unwrap_or_default().iter().copied(),
-                        ),
+                        )
+                        // `⚠️` under mode 2027: one column by its character, two in the grid.
+                        .wide(ind.flags.contains(Flags::WIDE_CHAR)),
                     },
                     ..Default::default()
                 })

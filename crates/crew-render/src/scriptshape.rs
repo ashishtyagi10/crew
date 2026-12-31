@@ -82,6 +82,12 @@ pub(crate) fn width(buf: &Buffer) -> f32 {
 /// Kohinoor Devanagari and 700 Devanagari Sangam MN, so a bold headline
 /// came out in another typeface and hardly heavier than the text under it.
 fn shape_at(font_system: &mut FontSystem, s: &RunSpec, p: &FontParams, size: f32) -> Buffer {
+    if let Some(name) = (s.emoji && s.cols > 1)
+        .then(|| emoji_family(font_system))
+        .flatten()
+    {
+        return shape_in(font_system, s, p, size, Family::Name(name), 400);
+    }
     let body = shape_in(font_system, s, p, size, family_from(&p.family), p.weight);
     if s.weight == p.weight {
         return body;
@@ -104,6 +110,17 @@ fn shape_at(font_system: &mut FontSystem, s: &RunSpec, p: &FontParams, size: f32
         }
         None => shape_in(font_system, s, p, size, family_from(&p.family), s.weight),
     }
+}
+
+/// The colour emoji font this machine has. Asked for by name: a coding font
+/// with an outline `⚠` of its own would answer for `⚠️` first.
+fn emoji_family(font_system: &FontSystem) -> Option<&'static str> {
+    const NAMES: [&str; 3] = ["Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"];
+    let has = |name: &str| {
+        let mut faces = font_system.db().faces();
+        faces.any(|f| f.families.iter().any(|(n, _)| n == name))
+    };
+    NAMES.into_iter().find(|n| has(n))
 }
 
 fn shape_in(

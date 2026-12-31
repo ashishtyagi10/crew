@@ -3,8 +3,7 @@
 //! unchanged (see [`crate::scenecache`]).
 use glyphon::Buffer;
 
-use unicode_width::UnicodeWidthChar;
-
+use crate::cellcols::cell_cols;
 use crate::cellgrid::{default_bg, CellView};
 use crate::celltext::{build_pane_text, FontParams};
 use crate::glass::GlassCard;
@@ -21,16 +20,6 @@ use crate::scriptrun::RunArea;
 pub(crate) type PaneBuffer = (Buffer, f32, f32, f32, f32, Vec<RunArea>, f32);
 
 /// One pane to be rendered: its cell data, pixel rect, and focus state.
-/// Columns a cell's character occupies — the same one-or-two the layout
-/// advances it by (see `celltext::cells_for`), as a multiplier for the marks
-/// drawn under it.
-fn cell_cols(c: char) -> f32 {
-    match UnicodeWidthChar::width(c) {
-        Some(2) => 2.0,
-        _ => 1.0,
-    }
-}
-
 #[derive(Clone)]
 pub struct PaneScene {
     pub cells: Vec<CellView>,
@@ -507,7 +496,7 @@ fn emit_cells(
     // Cell backgrounds, as runs: one quad per horizontal run of a colour,
     // its corners rounded wherever they sit on bare page (`bgruns`).
     let (gcols, grows) = pane.cells.iter().fold((cols, rows), |(c, r), cell| {
-        let end = usize::from(cell.col) + cell_cols(cell.c) as usize;
+        let end = usize::from(cell.col) + usize::from(cell_cols(cell.c, &cell.marks));
         (c.max(end), r.max(usize::from(cell.row) + 1))
     });
     let rad = crate::bgruns::radius(cell_w, cell_h);
@@ -551,7 +540,7 @@ fn emit_cells(
         // other: a selection over Japanese was a row of stripes, an
         // underline broke under every wide glyph, and a TUI's painted
         // status bar came out perforated.
-        let w = cell_cols(cell.c) * cell_w;
+        let w = f32::from(cell_cols(cell.c, &cell.marks)) * cell_w;
         if !cell.deco.is_blank() {
             let rgb = crate::deco::color(&cell.deco, cell.fg);
             let color = crate::color::target_rgba(rgb, 1.0, srgb);

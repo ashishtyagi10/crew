@@ -1,0 +1,88 @@
+//! An emoji of several characters keeps to the cells it was given: whatever
+//! comes after it on the row is drawn at its own column.
+use super::*;
+use crate::cellgrid::CellView;
+use crate::celltext::build_pane_text;
+use crate::scriptrun::tests::{cells, params};
+
+/// The column `z` is drawn at, in the snapped buffer of `row`.
+fn column_of_z(row: &[CellView]) -> f32 {
+    let (p, mut fs) = (params(), crate::embedfont::font_system());
+    let (buf, _) = build_pane_text(&mut fs, row, 24, 1, 400.0, 30.0, &p);
+    let run = buf.layout_runs().next().unwrap();
+    let z = run.glyphs.iter().find(|g| &run.text[g.start..g.end] == "z");
+    z.unwrap().x / p.cell_w
+}
+
+/// Laid out one character at a time, as a shell's output and a chat reply
+/// are: the font would join the pieces into one picture and pull the row in,
+/// or draw a one-cell keycap two cells wide and push it out.
+#[test]
+fn an_emoji_in_pieces_moves_nothing_after_it() {
+    for s in [
+        "👍🏽",
+        "1\u{fe0f}\u{20e3}",
+        "👨\u{200d}👩\u{200d}👧",
+        "🏳\u{fe0f}\u{200d}🌈",
+        "⚠\u{fe0f}",
+        "🇮🇳",
+        "🇮🇳🇯🇵🇮",
+        "👍",
+    ] {
+        let row = cells(&format!("{s}z"), 0);
+        let want = f32::from(row.last().unwrap().col);
+        assert!(
+            (column_of_z(&row) - want).abs() < 0.1,
+            "{s}: at {} not {want}",
+            column_of_z(&row)
+        );
+    }
+}
+
+/// Held as one two-column cell, as the terminal does under mode 2027.
+#[test]
+fn an_emoji_in_one_cell_takes_two_columns() {
+    for s in ["⚠\u{fe0f}", "👍🏽", "👨\u{200d}👩\u{200d}👧", "▶\u{fe0f}"] {
+        let mut z = cells("z", 0);
+        z[0].col = 2;
+        let mut row = cells(&s[..s.chars().next().unwrap().len_utf8()], 0);
+        row[0].marks = Marks::of(s.chars().skip(1)).wide(true);
+        row.extend(z);
+        assert!(
+            (column_of_z(&row) - 2.0).abs() < 0.1,
+            "{s}: at {}",
+            column_of_z(&row)
+        );
+    }
+}
+
+/// The pieces of one emoji are one run, over all the cells they were given,
+/// and what only stands beside it is not in it.
+#[test]
+fn pieces_that_touch_are_one_run() {
+    let runs = |s: &str| {
+        let (p, mut fs) = (params(), crate::embedfont::font_system());
+        let (_, specs) = build_pane_text(&mut fs, &cells(s, 0), 24, 1, 400.0, 30.0, &p);
+        let runs = specs.into_iter().map(|r| (r.col, r.cols, r.text));
+        runs.collect::<Vec<_>>()
+    };
+    assert_eq!(runs("a👍🏽b"), [(1, 4, "👍🏽".to_string())]);
+    let family = "👨\u{200d}👩\u{200d}👧";
+    assert_eq!(runs(family), [(0, 6, family.to_string())]);
+    let shrug = "🤷🏽\u{200d}♀\u{fe0f}";
+    assert_eq!(runs(shrug), [(0, 5, shrug.to_string())]);
+    assert_eq!(
+        runs("🇮🇳🇯🇵🇮"),
+        [
+            (0, 2, "🇮🇳".to_string()),
+            (2, 2, "🇯🇵".into()),
+            (4, 1, "🇮".into())
+        ]
+    );
+    // Two in a row, with or without a gap, a comma after one, plain ones.
+    assert_eq!(runs("👍🏽👍🏽").len(), 2);
+    assert_eq!(runs("👍🏽, x"), [(0, 4, "👍🏽".to_string())]);
+    assert_eq!(runs("👍👍 漢 é ▶\u{fe0f}"), []);
+    // Hindi beside one stays Hindi's own run, joiner and all.
+    assert_eq!(runs("क\u{94d}\u{200d}ष👍🏽").len(), 2);
+}

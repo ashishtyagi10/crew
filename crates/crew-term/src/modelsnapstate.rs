@@ -13,7 +13,7 @@ fn push_kitty(o: &mut String, stack: &[KeyboardModes]) {
 
 /// DECSET/DECRST pairs crew reproduces (mouse modes are exclusive in
 /// alacritty, so every reset goes out before any set).
-const PRIVATE: [(TermMode, u16); 12] = [
+const PRIVATE: [(TermMode, u16); 13] = [
     (TermMode::SHOW_CURSOR, 25),
     (TermMode::APP_CURSOR, 1),
     (TermMode::LINE_WRAP, 7),
@@ -26,6 +26,7 @@ const PRIVATE: [(TermMode, u16); 12] = [
     (TermMode::MOUSE_MOTION, 1003),
     (TermMode::UTF8_MOUSE, 1005),
     (TermMode::SGR_MOUSE, 1006),
+    (TermMode::GRAPHEME_CLUSTERS, 2027),
 ];
 
 impl TermCore {

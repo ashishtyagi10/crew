@@ -12,7 +12,7 @@
 //! A word's ink stays within a cell or two of its cells, so the cursor, a
 //! selection and a search hit still sit on it. Only a phrase too tight for
 //! [`GAP_MIN`] between its words falls back to each word in its own cells,
-//! shrunk if it must be.
+//! shrunk if it must be. An emoji is no word: it is drawn at its first cell.
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -49,8 +49,9 @@ pub(crate) fn place(
         let at = crate::gridbase::line_y(&run, grid) - run.line_top;
         rows[run.line_i] = Some((run.line_top, at));
     }
-    let phrases =
-        specs.chunk_by(|a, b| a.row == b.row && a.spare > 0 && a.col + a.cols + 1 == b.col);
+    let phrases = specs.chunk_by(|a, b| {
+        !a.emoji && !b.emoji && a.row == b.row && a.spare > 0 && a.col + a.cols + 1 == b.col
+    });
     let mut out = Vec::with_capacity(specs.len());
     for phrase in phrases {
         for (s, (buf, base, x)) in phrase.iter().zip(lay(font_system, phrase, params)) {
