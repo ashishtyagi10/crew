@@ -211,7 +211,7 @@ fn a_cancelled_run_makes_no_closing_call() {
 }
 
 #[test]
-fn a_keyless_run_emits_exactly_what_it_did_before() {
+fn a_keyless_run_says_no_line_and_its_parts_are_the_answer() {
     let _env = testenv::mock("unused");
     let evs = run(diamond(), false, None);
     assert!(smith_lines(&evs).is_empty(), "no call, no line: {evs:?}");

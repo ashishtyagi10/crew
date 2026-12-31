@@ -63,7 +63,7 @@ pub(crate) fn run_task_on(
     super::sessionlog::append("user", task);
     let (planner, factory, budget, model, replan) = backend_at(swarmconf::tools_of(session), tier);
     // The lead's closing call and the judge run on routing's gates: keyless
-    // and mock runs get neither, and the pane sees exactly what it saw before.
+    // and mock runs get neither, and the pane draws exactly what it drew before.
     let synth = swarmanswer::live();
     let judge = swarmverify::live(verify);
     // Agent smith is visibly at work while the planner decides — a blocking
@@ -292,6 +292,9 @@ pub(crate) fn run_with_synth(
         }
         unmerged = swarmturn::unmerged(answer.as_deref(), &graph, &results, &gap);
         reply = swarmturn::reply(answer, &graph, &results, &gap);
+    } else if !cancelled {
+        // Nothing finished. In a revision the pass before it did, and its cards are no answer now.
+        unmerged = swarmturn::unmerged(None, &graph, &[], &gap);
     }
     let summary = swarmanswer::closing_line(&outcome, cancelled);
     // One aggregate Stats for the whole run (empty `agent` = turn-total, per

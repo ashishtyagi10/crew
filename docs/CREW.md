@@ -234,12 +234,14 @@ seconds (exit 1), so a cron job never hangs on a stuck provider; there is no lim
 The run honours your `task_budget_usd` spend cap, as a pane's broker does.
 
 When several agents answer and nobody merges what they said (every agent takes a crack at it, or
-a swarm whose closing call failed), stdout holds every part, each under a `## name` heading.
+a swarm whose closing call failed), stdout holds every part, each under a `## name` heading; one
+part alone is printed as it is. An agent of the first kind that got no answer is left out, and
+stderr says why.
 
 | exit | meaning |
 | --- | --- |
 | 0 | the task finished ok |
-| 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer (every model hitting its token limit before a word is none), lost a part of it (a worker failed and no closing answer says so; stderr has what finished), timed out, or the broker died |
+| 1 | the task failed, was stopped or errored (neither a refused API call nor what the agent had said before one is printed as the answer; stderr has it), ended with no answer (every model hitting its token limit before a word is none), lost a part of it (a worker failed or was cut short, and no closing answer says so; stderr has what finished), timed out, or the broker died |
 | 2 | usage error (no prompt) |
 | 3 | the run needed an approval that was refused (re-run with `--yes`) |
 | 4 | the task finished and its answer is on stdout, but the project's own check fails. The check runs only after a task that changed files. If it failed before the task too, the code is still 4: crew does not know whose failure it is, so a script that expects one accepts 4. A check that did not finish (its limit is 120 s, `CREW_SYS_TIMEOUT_MS` raises it) does not count; `CREW_CHECK=0` runs none |

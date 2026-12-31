@@ -107,7 +107,8 @@ fn the_brokers_own_answer_stands_in_for_the_last_card() {
     let both = "## api\n3 calls\n\n## docs\n2 calls";
     let mut run = Run::new(false);
     run.absorb(task(1, true));
-    run.absorb(msg("docs-reader", "2 calls", "task:1"));
+    // A round before it that ended on an error is over.
+    run.absorb(msg("smith \u{2192} user", "[error] 429", "task:1"));
     let r = run.absorb(answer(both, true, "task:1"));
     assert!(r.log.is_empty(), "stdout has it: {r:?}");
     assert_eq!((run.answer.as_deref(), run.exit_code()), (Some(both), 0));

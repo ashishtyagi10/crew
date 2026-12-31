@@ -186,6 +186,9 @@ fn a_run_where_every_task_failed_has_no_answer_only_the_status_line() {
     assert!(briefs.lock().unwrap().is_empty(), "nothing to answer from");
     assert_eq!(smith_lines(&evs), ["swarm finished with 2 failed tasks"]);
     assert_eq!(reply, None);
+    // A revision can end like this, after a pass whose cards read as an answer.
+    let none = |e: &PluginEvent| matches!(e, PluginEvent::Answer { whole: false, text, .. } if text.is_empty());
+    assert!(evs.iter().any(none), "{evs:?}");
 }
 
 #[test]
