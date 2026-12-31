@@ -25,6 +25,26 @@ impl Anchor {
     }
 }
 
+/// A selection from cell `from` to cell `to`, both inclusive, whichever way it
+/// runs: a drag's and copy mode's.
+///
+/// The sides cannot be fixed: `to_range` swaps the ends of a backward one, KEEPS
+/// their sides, then trims the last cell if `end.side == Left` and the first if
+/// `start.side == Right`: right-to-left across "hello" copied "ell". With whole
+/// cells the side comes from the direction. A block swaps its ends by COLUMN, so
+/// there up-right and down-left run against the reading order.
+pub(super) fn span(ty: SelectionType, from: Point, to: Point) -> Selection {
+    let back = match ty {
+        SelectionType::Block => (to.column, to.line) < (from.column, from.line),
+        _ => to < from,
+    };
+    let mut ends = [Side::Left, Side::Right];
+    ends.rotate_left(usize::from(back));
+    let mut sel = Selection::new(ty, from, ends[0]);
+    sel.update(to, ends[1]);
+    sel
+}
+
 impl TermCore {
     /// Map a viewport cell (0-based from the top-left of the visible area) to a
     /// grid `Point`, inverting the display offset that `cells()` applies — so a
@@ -40,12 +60,9 @@ impl TermCore {
         )
     }
 
-    /// Begin a selection at viewport cell (col, row). `block` selects a
-    /// rectangular column range rather than a linear character range.
-    ///
-    /// Until something extends it this is a MARK: an empty selection, which
-    /// has no range (nothing is drawn, nothing is text) but which alacritty
-    /// moves with output and drops with its text, like any other.
+    /// Begin a selection at viewport cell (col, row); `block`: a rectangle.
+    /// Until something extends it this is a MARK: an empty selection, with no
+    /// range (nothing drawn, no text), which alacritty still moves with output.
     pub(crate) fn sel_start(&mut self, col: u16, row: u16, block: bool) {
         let point = self.viewport_point(col, row);
         let ty = if block {
@@ -81,31 +98,14 @@ impl TermCore {
     }
 
     /// Extend the active selection's end to viewport cell (col, row), keeping
-    /// both end cells inclusive whichever way the drag runs.
-    ///
-    /// The sides cannot be fixed: `to_range` swaps the anchors when the drag
-    /// runs backwards but KEEPS their sides, then trims the last cell if
-    /// `end.side == Left` and the first if `start.side == Right`. With a
-    /// hard-coded (Left, Right) pair a backward drag swapped to (Right, Left)
-    /// and lost a character off EACH end — dragging right-to-left across
-    /// "hello" copied "ell". Alacritty itself avoids this by deriving the side
-    /// from where in the cell the pointer sits; we only have whole cells, so
-    /// derive it from the direction instead: the pair must come out (Left,
-    /// Right) *after* any swap.
+    /// both end cells inclusive whichever way the drag runs ([`span`]).
     pub(crate) fn sel_update(&mut self, col: u16, row: u16) {
         let point = self.viewport_point(col, row);
         let Some(mut a) = self.anchor_now() else {
             return;
         };
         let anchor = a.point;
-        let (anchor_side, cursor_side) = if point < anchor {
-            (Side::Right, Side::Left)
-        } else {
-            (Side::Left, Side::Right)
-        };
-        let mut sel = Selection::new(a.ty, anchor, anchor_side);
-        sel.update(point, cursor_side);
-        self.term.selection = Some(sel);
+        self.term.selection = Some(span(a.ty, anchor, point));
         a.upper = point >= anchor;
         a.seen = self.sel_end(a.upper);
         self.sel_anchor = Some(a);
@@ -115,7 +115,8 @@ impl TermCore {
     fn sel_end(&self, upper: bool) -> Option<Line> {
         let mut sel = self.term.selection.clone()?;
         if sel.is_empty() {
-            // A mark has no range to ask: send its far end to the grid's corner.
+            // A mark has no range to ask (nor has a drag whose two ends a scroll
+            // region brought together): send its far end to the grid's corner.
             let grid = self.term.grid();
             let (point, side) = match upper {
                 true => ((grid.bottommost_line(), grid.last_column()), Side::Right),
@@ -167,8 +168,7 @@ impl TermCore {
         self.sel_at(col, row, SelectionType::Lines);
     }
 
-    /// A selection that is decided by where it starts, not by a drag: anchor
-    /// and end are the same point, and the *type* does the widening.
+    /// Decided by where it starts, not by a drag: the *type* does the widening.
     fn sel_at(&mut self, col: u16, row: u16, ty: SelectionType) {
         let point = self.viewport_point(col, row);
         let mut sel = Selection::new(ty, point, Side::Left);

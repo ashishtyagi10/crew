@@ -745,6 +745,9 @@ In any other pane (an agent's transcript, Far, the inbox) it holds while that te
 stays where it was on screen: a scroll, a new reply or a fold that moves it forgets it. A
 click that extends does not open the fold it lands on, and an inbox keeps to one card. A click a
 pane acts on (a button, a list row) does what it always does.
+**Option+drag** (Alt+drag) in a terminal selects a rectangle: the columns between the press
+and the pointer, on every row between them, from any corner. It is how one column of `ls -l` is copied.
+In a program that takes the mouse, add Shift.
 Shift+**drag** starts a new selection. A document being edited has a selection of its
 own, below.
 

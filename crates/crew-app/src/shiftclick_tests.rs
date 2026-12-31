@@ -191,3 +191,6 @@ fn shift_reported_to_the_program_leaves_the_mark_and_the_view() {
     app.write_key(&Key::Named(NamedKey::Shift), b"", |_| None);
     assert_eq!(off(&app), 5);
 }
+
+#[path = "blockdrag_tests.rs"]
+mod block;

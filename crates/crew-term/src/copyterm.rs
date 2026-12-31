@@ -66,11 +66,8 @@ impl TermCore {
         (p.line.0, p.column.0 as u16)
     }
 
-    /// Select from `from` to `to`, both inclusive, whichever end is first.
-    ///
-    /// The sides follow the direction for the reason `sel_update` gives:
-    /// `to_range` keeps the sides when it swaps a backward selection, so a
-    /// fixed pair would drop a character off each end.
+    /// Select from `from` to `to`, both inclusive, whichever end is first
+    /// (`modelsel::span`, the mouse's rule).
     pub(crate) fn copy_select(&mut self, kind: CopySel, from: (i32, u16), to: (i32, u16)) {
         let pt = |(l, c): (i32, u16)| Point::new(Line(l), Column(c as usize));
         let (a, b) = (pt(from), pt(to));
@@ -79,14 +76,7 @@ impl TermCore {
             CopySel::Line => SelectionType::Lines,
             CopySel::Block => SelectionType::Block,
         };
-        let (first, last) = if b < a {
-            (Side::Right, Side::Left)
-        } else {
-            (Side::Left, Side::Right)
-        };
-        let mut sel = Selection::new(ty, a, first);
-        sel.update(b, last);
-        self.term.selection = Some(sel);
+        self.term.selection = Some(modelsel::span(ty, a, b));
         self.sel_anchor = Some(modelsel::Anchor::new(a, ty));
     }
 }
