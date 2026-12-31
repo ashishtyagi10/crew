@@ -9,7 +9,7 @@ use crew_term::{GridSize, PtyTerm};
 
 const CELL: (f32, f32) = (8.0, 17.0);
 
-fn term_pane() -> Pane {
+pub(super) fn term_pane() -> Pane {
     let grid = GridSize { cols: 40, rows: 8 };
     let pty = PtyTerm::spawn_in(grid, "/bin/cat", &[], Some(&std::env::temp_dir())).unwrap();
     let input = pty.writer();

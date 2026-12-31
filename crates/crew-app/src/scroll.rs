@@ -53,7 +53,7 @@ pub(crate) fn scroll_pane(pane: &mut Pane, lines: i32) {
             // scrolling THROUGH the new lines is what you are doing when the
             // mark is still useful.
             if t.pty.display_offset() == 0 {
-                t.read_at = t.pty.lines_seen();
+                t.read_at = t.pty.shell_lines();
             }
         }
         PaneContent::Chat(c) => c.scroll(lines, pane.grid.cols, pane.grid.rows),

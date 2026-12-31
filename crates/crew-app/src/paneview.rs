@@ -140,7 +140,7 @@ pub(crate) fn push_pane_scenes(
         _ => None,
     };
     let unread = match &p.content {
-        PaneContent::Terminal(t) => crate::unread::count(t.pty.lines_seen(), t.read_at),
+        PaneContent::Terminal(t) => crate::unread::count(t.pty.shell_lines(), t.read_at),
         _ => 0,
     };
     // An agent cites files in prose as often as a compiler does, and a chat

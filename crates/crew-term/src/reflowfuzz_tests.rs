@@ -1,7 +1,7 @@
 //! Random text through a narrower pane and back (see `reflowroom_tests`).
 use super::*;
 
-fn dice(mut seed: u64) -> impl FnMut(u64) -> u64 {
+pub(super) fn dice(mut seed: u64) -> impl FnMut(u64) -> u64 {
     move |n| {
         seed = seed
             .wrapping_mul(6364136223846793005)

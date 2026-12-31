@@ -87,6 +87,16 @@ impl TermCore {
         self.screen_line() + self.term.grid().screen_lines() as u64
     }
 
+    /// [`Self::lines_seen`] of the shell's screen, whichever screen is up: a
+    /// full-screen program has no history, so its own count is far lower.
+    pub(crate) fn shell_lines(&self) -> u64 {
+        let shell = match self.alt() {
+            true => self.term.inactive_grid(),
+            false => self.term.grid(),
+        };
+        self.evicted + shell.total_lines() as u64
+    }
+
     /// Resize the grid without losing count of the lines it throws away.
     /// A shorter screen pushes lines into the history, and a full history
     /// evicts them where `parse` cannot see (it is the only place with the

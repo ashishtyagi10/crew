@@ -95,6 +95,14 @@ impl Gist {
         }
     }
 
+    /// A resize took the pane from `was` lines to `now`; output not yet
+    /// [`touch`](Self::touch)ed still counts as such.
+    pub(crate) fn resized(&mut self, was: usize, now: usize) {
+        if self.seen == was {
+            self.seen = now;
+        }
+    }
+
     /// The tail moved within [`MOVING_MS`]: output arriving, a timer ticking.
     pub(crate) fn moving(&self, now: u64) -> bool {
         self.moved_ms

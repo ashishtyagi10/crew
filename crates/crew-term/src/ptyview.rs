@@ -48,11 +48,16 @@ impl PtyTerm {
     }
 
     /// Every line this pane's buffer has ever held — `scrollable_lines` plus
-    /// what the scrollback has thrown away. Command marks and the unread
-    /// count are kept in these numbers: `scrollable_lines` stops growing once
+    /// what the scrollback has thrown away. Command marks are kept in these
+    /// numbers, the unread count in [`Self::shell_lines`]: `scrollable_lines` stops growing once
     /// the scrollback is full, which froze both.
     pub fn lines_seen(&self) -> usize {
         self.core.lines_seen() as usize
+    }
+
+    /// The same for the shell's screen while a full-screen program covers it.
+    pub fn shell_lines(&self) -> usize {
+        self.core.shell_lines() as usize
     }
 
     /// Lines currently scrolled back from the live bottom (0 = at the bottom).

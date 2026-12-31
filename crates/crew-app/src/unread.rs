@@ -53,6 +53,13 @@ pub(crate) fn count(total: usize, read_at: usize) -> usize {
     total.saturating_sub(read_at)
 }
 
+/// The read mark after a resize took the buffer from `was` lines to `now`: what
+/// was unread before it is what is unread after it. A pane made taller by a
+/// neighbour closing gains blank rows, and they are not output.
+pub(crate) fn resized(read_at: usize, was: usize, now: usize) -> usize {
+    now.saturating_sub(count(was, read_at))
+}
+
 /// The count as it rides the card's top border. Capped, because a pane that
 /// produced four thousand lines while you were away is saying "a lot" and
 /// four digits of border says it no better than three.
