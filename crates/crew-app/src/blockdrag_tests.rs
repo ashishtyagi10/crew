@@ -20,3 +20,18 @@ fn an_option_drag_copies_the_same_block_from_any_corner() {
         assert_eq!(washed(&mut app), "alphasecon", "{from:?} to {to:?}");
     }
 }
+
+/// Where a program has the mouse, Option+drag is the program's and Shift
+/// gives it back to crew, block and all.
+#[test]
+fn under_a_mouse_program_shift_option_drag_takes_the_block() {
+    let _g = crate::app::theme_test_guard();
+    let _h = crate::linkhover::test_guard();
+    let mut app = setup();
+    feed(&mut app, 0, b"\x1b[?1000h\x1b[?1006h");
+    drag(&mut app, (1, 6), (2, 2), ModifiersState::ALT);
+    assert_eq!(copied(), "untouched");
+    let mods = ModifiersState::ALT | ModifiersState::SHIFT;
+    drag(&mut app, (1, 6), (2, 2), mods);
+    assert_eq!(copied(), "alpha\nsecon");
+}

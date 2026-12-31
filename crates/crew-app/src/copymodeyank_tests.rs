@@ -84,3 +84,18 @@ fn copy_mode_ends_when_the_pane_loses_the_keys() {
     assert!(!press(&mut app, "j"), "the input bar has the key");
     assert!(term(&app).copy.is_none());
 }
+
+/// A block pulled up and to the right took a column too few at each side.
+#[test]
+fn a_block_yanked_up_and_to_the_right_keeps_its_edge_columns() {
+    let (mut app, _) = app_with("abcde\r\nABCDE");
+    app.copy_mode_toggle();
+    keys(&mut app, "0l");
+    key(
+        &mut app,
+        &Key::Character("v".into()),
+        ModifiersState::CONTROL,
+    );
+    keys(&mut app, "kll");
+    assert_eq!(yank(&mut app).as_deref(), Some("bcd\nBCD"));
+}
