@@ -87,9 +87,9 @@ pub(super) async fn run(
         };
         // Looked at before EACH start: in a batch run in turn, a stop pressed
         // during the edit keeps the build after it from starting. A call
-        // already running is NOT killed, and is waited for: `Tools::call`
-        // takes no stop, and `sys:run` kills its child only at its own
-        // deadline. Reaching into that process is work for another day.
+        // already running is waited for: `Tools::call` takes no stop. The
+        // host's `sys:run` watches the task's flag itself and kills its
+        // command, so that wait is short; an MCP call's is its own limit.
         let missed = seen.missed(call).map(|(r, why)| (r, why.to_string()));
         let pending = match (first, missed) {
             (Some(round), _) => Pending::Pointer(round),

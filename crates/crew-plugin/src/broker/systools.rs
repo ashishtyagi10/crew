@@ -4,6 +4,8 @@
 //! `CREW_SYS_TOOLS=0` disables; so does the mock provider, keeping scripted
 //! broker tests deterministic. Relative paths resolve against the broker cwd
 //! — a convention by default; `CREW_SYS_MODE=workspace` confines built-in file tools.
+use std::sync::atomic::AtomicBool;
+
 use crate::mcp::McpTool;
 
 /// Capture cap per `sys:run` stream. File reads page instead (`sysread::PAGE`).
@@ -305,8 +307,14 @@ pub(crate) fn tools() -> Vec<McpTool> {
     all
 }
 
-/// Dispatch one `sys` call. Errors return to the agent as `ERROR: …`.
+/// [`call_until`] for a caller with no task to stop.
 pub(crate) fn call(tool: &str, args: &str) -> Result<String, String> {
+    call_until(tool, args, &AtomicBool::new(false))
+}
+
+/// Dispatch one `sys` call. Errors return to the agent as `ERROR: …`. `stop` is the task's flag: a
+/// `run` still going when it is set is killed.
+pub(crate) fn call_until(tool: &str, args: &str, stop: &AtomicBool) -> Result<String, String> {
     if let Some(blocked) = read_only_block(tool, read_only()) {
         return Err(blocked);
     }
@@ -317,7 +325,7 @@ pub(crate) fn call(tool: &str, args: &str) -> Result<String, String> {
         serde_json::from_str(args).map_err(|e| format!("arguments are not valid JSON: {e}"))?
     };
     match tool {
-        "run" => super::sysrun::run(str_arg(&v, "cmd")?),
+        "run" => super::sysrun::run_until(str_arg(&v, "cmd")?, stop),
         "read_file" => {
             let path = super::sysworkspace::checked(str_arg(&v, "path")?, tool)?;
             if let Some(shot) = super::sysimage::read(&path) {

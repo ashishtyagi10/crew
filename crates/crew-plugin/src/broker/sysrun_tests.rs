@@ -4,6 +4,11 @@ use super::*;
 
 const T: Duration = Duration::from_secs(10);
 
+/// A run nobody stops.
+fn run_with(cmd: &str, limit: Duration) -> Result<String, String> {
+    super::run_with(cmd, limit, &AtomicBool::new(false))
+}
+
 #[test]
 fn run_reports_exit_and_stdout() {
     let r = run_with("echo hi", T).unwrap();

@@ -170,3 +170,21 @@ fn a_run_killed_after_a_green_suite_counts_no_failed_tests() {
         "\u{2717} failing: `cargo test` failed after the last edit"
     );
 }
+
+/// A stop ends the turn and the test run in it: the run has no result, and a red one is not claimed.
+#[test]
+fn a_run_the_stop_ended_is_not_called_failing() {
+    let mut stopped = result("sys:run", false);
+    if let PluginEvent::Hive {
+        event: HiveEvent::ToolResult { text, .. },
+    } = &mut stopped
+    {
+        *text = "stopped by you; command killed; it had printed nothing".into();
+    }
+    let edit = call("sys:edit", r#"{"path":"a.rs"}"#);
+    let said = settled(&[edit, call("sys:run", r#"{"cmd":"cargo test"}"#), stopped]);
+    assert_eq!(
+        said.as_deref(),
+        Some("? `cargo test` was still running when the turn ended")
+    );
+}

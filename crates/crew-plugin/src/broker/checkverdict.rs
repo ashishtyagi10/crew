@@ -10,15 +10,24 @@ const PASSED_AFTER: &str = " \u{2014} passed after one pass";
 const FAILED: &str = " \u{2014} FAILED";
 /// No verdict: the command outlived its time limit, or could not be started.
 const UNFINISHED: &str = " \u{2014} did not finish";
+/// No verdict either: the task was stopped while it ran.
+const STOPPED: &str = " \u{2014} stopped";
 
 /// The verdict's first line for `cmd`.
 pub(super) fn head(cmd: &str, o: &Outcome) -> String {
     let end = match (o.ok, o.ran) {
         (true, _) => PASSED,
         (false, true) => FAILED,
+        (false, false) if stopped(o) => STOPPED,
         (false, false) => UNFINISHED,
     };
     format!("{HEAD}{cmd}{end}")
+}
+
+/// Whether a stop ended the check. Its head says all there is to say: whoever pressed Esc knows why,
+/// and an interrupted run's last lines are no news.
+pub(super) fn stopped(o: &Outcome) -> bool {
+    !o.ran && super::runlate::was_stopped(&o.text)
 }
 
 /// Lines of a failing command's output shown. Enough to name the first
@@ -41,7 +50,7 @@ pub(super) fn repaired(cmd: &str) -> String {
 }
 
 /// Whether `note`, one of smith's, says the project's check passed. `None` when it is no verdict,
-/// a check that did not finish included. Read off the END of its first line: the command stands
+/// a check that did not finish or was stopped included. Read off the END of its first line: the command stands
 /// before it, and may hold any of these words itself.
 pub fn check_verdict(note: &str) -> Option<bool> {
     let said = note.lines().next()?.strip_prefix(HEAD)?;

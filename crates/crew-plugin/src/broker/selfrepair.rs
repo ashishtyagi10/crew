@@ -89,7 +89,7 @@ pub(crate) fn take_one_pass(
         return asked;
     }
     let cmd = f.cmd;
-    let after = outcome(run(cmd));
+    let after = outcome(run(session, cmd));
     if after.ok {
         // The graph's last word was the failure, so the next one could not be told "this passed
         // before your change". Still failing is not written: one breakage would count as two.

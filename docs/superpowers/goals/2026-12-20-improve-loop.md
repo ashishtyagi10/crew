@@ -262,6 +262,13 @@ The flags a review uses do not do it (measured: opencode's `plan` agent ran a sh
 Crew's own tools, hidden from a CLI that has its own (`ownhands`), are offered to it then, so "fix this" still works, through the gate, `trustpath` and the ledger. A manifest's own command is not started at all. `opencode.json` and `.opencode/` join the files a remote task may not write.
 Measured: the real broker and the real CLIs, main and this build, as pane, channel and trigger: what ran, what was written, what was said. Rows on screen: none. Cut line: three red gates, then the locks alone, without the edits.
 
+**Round 55 (smith 7, taken with what a reading of it turned up): a stop ends the command that is running, not only the turn around it.** Esc sends `/stop`, and the task's flag is seen by model calls, approvals and CLI agents. A shell command never looked at it (`sysrun.rs`): the project's own check, the check after a repair pass and an agent's `sys:run`
+all ran on to their limit, 120 s, with the pane busy and nothing said. Driven on main with a limit of 25 s: 24.6 s from `/stop` to the end of the task in all three, then `did not finish` with advice to raise the limit.
+Now the runner is handed the flag, looks at it every 20 ms, and kills the command's whole process group as the limit does. The check says `stopped`, on one line: no verdict, nothing in the graph, no pass. A command not yet started when the stop comes is not started.
+Not in it: `!cmd` (a thread of its own, no task, no flag), and what is typed while a check runs, which waits for its end (its own row: a task let through would edit the tree the check is judging).
+Measured: the real broker on a stub, three cases, main and this build: seconds from the stop to the end, whether the process is alive, what is said. Rows on screen: the verdict's three go to one. Cut line: three red gates, then the check alone.
+Taken over row 3 (little left in it) and row 5 (needs a live model to measure).
+
 ## Log
 
 | Round | Lane | Merge | Title | Before → after |

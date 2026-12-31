@@ -1,4 +1,4 @@
-//! What is said of a command killed at its time limit, and read back from it.
+//! What is said of a command killed at its time limit or by a stop, and read back from it.
 //!
 //! Everything it had printed was read and thrown away, and "timed out after 120s" alone cannot tell
 //! a slow suite from one hung test. The last lines can: they are where it was. One message serves
@@ -11,6 +11,10 @@ use std::time::Duration;
 use crew_hive::failexcerpt;
 
 const OPENS: &str = "timed out after ";
+/// The same words as a model call's that was stopped (`cancelscope::STOPPED`).
+const STOPPED: &str = super::cancelscope::STOPPED;
+/// A command whose task was stopped before it ran.
+pub(super) const NOT_STARTED: &str = "stopped by you; the command was not started";
 const STDERR: &str = "--- stderr ---";
 
 /// Bytes kept of the end of each stream. Both fit what the thread keeps of a `!cmd`
@@ -23,12 +27,25 @@ const SHOWN: usize = 3;
 /// The two streams as `sysrun::drain` read them, each with whether it was cut at 64 KB.
 pub(super) type Printed = ((String, bool), (String, bool));
 
-/// The message: the limit, the knob that raises it (a limit that only says no leaves the user to
-/// guess that it is adjustable at all), and what the command had `printed`. `None` when something
-/// it left running still holds the pipes: then nothing is claimed about the output.
-pub(super) fn said(limit: Duration, printed: Option<Printed>) -> String {
-    let head =
-        format!("{OPENS}{limit:?}; command killed \u{2014} raise it with CREW_SYS_TIMEOUT_MS");
+/// Why a running command was killed.
+#[derive(Clone, Copy)]
+pub(super) enum Killed {
+    /// Still running at this limit.
+    Late(Duration),
+    /// Its task was stopped.
+    Stopped,
+}
+
+/// The message: why it was killed, the knob that raises a limit (one that only says no leaves the
+/// user to guess that it is adjustable at all), and what the command had `printed`. `None` when
+/// something it left running still holds the pipes: then nothing is claimed about the output.
+pub(super) fn said(why: Killed, printed: Option<Printed>) -> String {
+    let head = match why {
+        Killed::Late(limit) => {
+            format!("{OPENS}{limit:?}; command killed \u{2014} raise it with CREW_SYS_TIMEOUT_MS")
+        }
+        Killed::Stopped => format!("{STOPPED}; command killed"),
+    };
     let Some(((out, out_cut), (err, err_cut))) = printed else {
         return head;
     };
@@ -54,6 +71,14 @@ pub(super) fn said(limit: Duration, printed: Option<Printed>) -> String {
 /// Whether `why` is a command that ran and was killed, not one that never started.
 pub(super) fn is_late(why: &str) -> bool {
     why.starts_with(OPENS)
+}
+
+/// Whether `why` is a command its task's stop ended, or kept from starting: as the runner said it,
+/// or as an agent that takes its results as text was told (`ERROR: …`).
+pub fn was_stopped(why: &str) -> bool {
+    why.strip_prefix("ERROR: ")
+        .unwrap_or(why)
+        .starts_with(STOPPED)
 }
 
 /// `why` a check has no verdict, for the pane: its first line, then the few lines of the output
