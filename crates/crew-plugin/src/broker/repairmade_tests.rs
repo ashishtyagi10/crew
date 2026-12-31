@@ -95,7 +95,10 @@ fn a_pass_cut_short_says_what_it_left_and_how_to_undo_it() {
     });
     let head = "task #7 repair pass failed \u{b7} 1 file changed";
     assert!(said[1].starts_with(head), "{said:?}");
-    assert!(said[1].contains("undo that"), "{said:?}");
+    assert!(
+        said[1].contains("puts back the task's edits too"),
+        "{said:?}"
+    );
     assert!(said[2].starts_with("check: true"), "{said:?}");
     let b = broken("stop");
     let said = b.pass("true", |d| {
@@ -104,7 +107,10 @@ fn a_pass_cut_short_says_what_it_left_and_how_to_undo_it() {
     });
     let head = "task #7 repair pass stopped \u{b7} 1 file changed";
     assert!(said[1].starts_with(head), "{said:?}");
-    assert!(said[1].contains("undo that"), "{said:?}");
+    assert!(
+        said[1].contains("puts back the task's edits too"),
+        "{said:?}"
+    );
     assert_eq!(said.len(), 2, "a stop starts no check: {said:?}");
 }
 
@@ -124,19 +130,38 @@ fn a_pass_that_changed_nothing_says_so_under_the_verdict() {
     );
 }
 
+/// It died or was stopped before an edit: that is said, and the check is not blamed for it.
+#[test]
+fn a_pass_cut_short_before_an_edit_says_that_and_not_that_the_check_is_flaky() {
+    let said = broken("dead").pass("true", |_| anyhow::bail!("no planner"));
+    assert_eq!(said[1], "the repair pass failed before it changed a file");
+    assert_eq!(said[2], "check: true \u{2014} passed after one pass");
+    let b = broken("halt");
+    let said = b.pass("true", |_| {
+        b.session.cancel.store(true, Ordering::Relaxed);
+        Ok(())
+    });
+    assert_eq!(said[1], "the repair pass stopped before it changed a file");
+    assert_eq!(said.len(), 2, "{said:?}");
+}
+
 #[test]
 fn outside_git_nothing_is_claimed_either_way() {
-    let mut never = |_: PluginEvent| -> anyhow::Result<()> { panic!("said something") };
-    let told = tell((1, None), None, Ended::Done, &mut never).unwrap();
-    assert_eq!(told, None);
+    let b = broken("nogit");
+    std::fs::remove_dir_all(b.dir.join(".git")).unwrap();
+    let said = b.pass("true", |_| Ok(()));
+    assert_eq!(said[1], "check: true \u{2014} passed after one pass");
+    let said = b.pass("false", |_| Ok(()));
+    assert!(said[1].ends_with("\n(one pass was not enough)"), "{said:?}");
 }
 
 #[test]
 fn the_graph_ends_on_the_pass_that_worked_and_never_counts_one_breakage_twice() {
     let b = broken("graph");
+    super::super::recall::record(&b.session.recall, "check: true", Some("failed: broken"));
     b.pass("true", fix);
     assert!(b.passed_last("true"), "its last word is still the failure");
     b.pass("false", fix);
     let turns = super::super::recall::lock(&b.session.recall).stats()[0];
-    assert_eq!(turns, 1, "a second failure was written");
+    assert_eq!(turns, 2, "a second failure was written");
 }

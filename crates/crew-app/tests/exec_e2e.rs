@@ -146,8 +146,8 @@ fn a_repair_pass_whose_model_died_says_so() {
             (true, true) => "{}".into(),
         }
     });
-    let head = "task #1 repair pass failed \u{b7} 1 file changed";
-    assert!(err.contains(head), "{err}");
+    let head = "task #1 repair pass failed \u{b7} 1 file changed (+1 \u{2212}0): + fixed.txt\n";
+    assert!(err.contains(head), "no hint in a log: {err}");
     assert_eq!(code, Some(0), "the project is green: {err}");
 }
 

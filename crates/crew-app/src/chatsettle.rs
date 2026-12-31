@@ -72,7 +72,7 @@ impl crate::chat::ChatPane {
         // A receipt carries where the turn's time went (`chatstrip`) — not
         // while tasks overlap: the pane's one clock would mix their time.
         let own = self.running_tasks.len() <= 1;
-        let meta = match (own && sender == "agent smith" && text.starts_with("task #"))
+        let meta = match (own && sender == "agent smith" && crate::chatreceipt::wears_time(&text))
             .then(|| self.watch.strip.snapshot(crate::anim::now_ms()))
             .flatten()
         {

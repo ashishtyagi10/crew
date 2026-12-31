@@ -124,15 +124,16 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    `crew exec` with a one-line `#…` prompt from a pipe keeps a note for every later task, and `/logout <name>` removes a sign-in, both without `--yes` (as `!` did). S.
    ~~`crew exec` never sees smith's end-of-task words~~ DONE round 35. ~~a check that still FAILS after the
    repair pass exits 0~~ DONE round 39 (exit 4). ~~`crew exec /help` never ends~~ DONE round 43. Left: a prompt whose first word is a
-   path (`/Users/me/x.rs is wrong`) is taken for a command, in the pane too: "unknown construct" (driven, round 43; a command never holds a second `/`). S. The receipt goes out before the repair pass,
-   so files only the pass touched are named nowhere, pane included (review, read in the code). S. The verdict after a repair pass is
-   not written to the recall graph, so after a pass that worked the graph's last word is still `failed` and the next failure's brief does not say
-   "passed before this change" (`selfrepair.rs`, read in the code, round 39). S. A check that did not finish still starts a repair pass, which is told it "failed": a model call
+   path (`/Users/me/x.rs is wrong`) is taken for a command, in the pane too: "unknown construct" (driven, round 43; a command never holds a second `/`). S. ~~The receipt goes out before the repair pass,
+   so files only the pass touched are named nowhere~~ and ~~the verdict after a repair pass is not written to the recall graph~~ DONE round 47. Left by it: the files a pass had to touch are not
+   cross-linked in the graph with the task's (`record_changes` runs before the check), though "changing A breaks B" is the thing worth keeping. S. Two tasks that break the check at once: only one gets a pass, and nothing says so (`Session::repairing` is shared), and a receipt holds the other
+   task's writes, as every receipt does (review, read). S. The second verdict drops the `(from AGENTS.md)` the first one has, and says "one pass was not enough" of a check that did not finish (review, read). S. A check that did not finish still starts a repair pass, which is told it "failed": a model call
    for a check that may only be slow (driven, round 39). S. A repair pass that errors before it does anything still runs the check a second time, up to 120 s (review, read). S. A check or repair still running when the
    10 s grace after `--timeout` ends is left behind when the broker is killed: its own process group (review, read); so is `exec --yes --timeout 5 '!sleep 60'` (review, read, round 43). S.
    Found in round 31: when the last word of a CLI agent (`claude`, `codex`) fails, the card gives the CLI's own words alone and
    not that the budget was spent (`hopreply.rs`, `tally.said`; read in the code). S. A swarm worker with no last word loses the text it
    had written, as any failed worker does; its reason alone reaches the closing answer. S.
+   The test `crew_hook_is_a_quiet_cli_word_not_a_gui_launch` reads the REAL stdin to its end: a gate started with a stdin nobody closes hangs for good (round 47, 10 min lost). Run gates with `</dev/null` until it has a seam. S.
 8. "Find out why and fix it" was answered with what now works, no cause and no file (1 live run on the
    free model). Measure more runs before touching the prompt. S.
 
@@ -232,7 +233,7 @@ URL hover, scroll thumb, undercurl, minimum contrast, OSC 52, kitty keyboard.
 **Round 47 (smith 7, left by rounds 23 and 39): what the repair pass changed is said, and what it achieved is remembered.** When the project's check fails after a task, crew edits files again, unasked, to
 fix it. The receipt has gone out by then, so a file only the pass touched is named nowhere, in the pane or by `crew exec`, and its diff is never shown: the edits least asked for are the ones not told. Now the
 pass gets a receipt of its own, `task #1 repair pass · 1 file changed (+1 −1): ~ src/lib.rs` over its diff, measured from the tree as the pass found it (not the task's: that would say the task's edits twice), and the second
-verdict is filed into it. A pass that was stopped or failed half-way says so, with the undo hint. A pass that changed nothing says that: a check that then passes may be flaky. And a check the pass turned green is written to
+verdict is filed into it. A pass that was stopped or failed half-way says so, and what "undo that" takes back. A pass that changed nothing says that: a check that then passes may be flaky. And a check the pass turned green is written to
 the recall graph as passed (its last word stayed `failed`, so the next failure's brief could not say "passed before this change"); a second failure is not, or one breakage would count as two.
 Measured: real binary on a stub, stderr and graph, before → after; a shot. Rows on screen: only after a pass that changed something, three (whose edit, the file, the folded diff) in the card the verdict had to itself.
 Taken over row 3 (opening diet): this one is about edits the user cannot see.
@@ -246,6 +247,11 @@ Taken over row 3 (opening diet): this one is about edits the user cannot see.
 
 (Rounds since v0.30.53. The harness writes the CHANGELOG from `git log`; these paragraphs are the
 house-voice draft for it.)
+
+- When crew repairs its own breakage, you see what it touched. A task that leaves your project's check failing gets one pass at a fix, but its list of changed files was already out by then: a file only the
+  pass edited was named nowhere, in the pane or by `crew exec`. Now the pass has a card of its own, `repair pass · 1 file changed`, with its diff folded and the second verdict in it. Stopped or failed half-way, it says so, and
+  that "undo that" takes the task's edits back too. If the pass changed nothing and the check went green anyway, crew says the check may be flaky. And a repair that worked is remembered as a pass, so the next time that check breaks, the agent is told
+  "it passed before this change". No extra model call; nothing new on screen unless a pass changed something.
 
 ## Archive
 

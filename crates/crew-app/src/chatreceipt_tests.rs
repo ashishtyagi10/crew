@@ -1,4 +1,4 @@
-use super::{filed, is_receipt};
+use super::{filed, is_receipt, wears_time};
 
 const RECEIPT: &str = "task #1: 1 file changed (+1 \u{2212}1): ~ lib.rs\n```diff\n-old\n+new\n```";
 
@@ -173,4 +173,15 @@ fn the_repair_pass_has_a_receipt_of_its_own_with_the_second_verdict_in_it() {
     let head = at("repair pass \u{b7} 1 file changed");
     assert_eq!(at("+ fixture.txt  +1 \u{2212}0"), head + 1, "{all}");
     assert!(at("passed after one pass") > head, "{all}");
+}
+
+#[test]
+fn only_the_tasks_own_receipt_wears_the_turns_time() {
+    assert!(wears_time("task #1: 1 file changed: ~ repair pass.rs"));
+    assert!(wears_time("task #1 stopped \u{b7} 1 file changed: ~ a.rs"));
+    assert!(!wears_time("check: make \u{2014} passed"));
+    for how in ["", " failed", " stopped"] {
+        let head = format!("task #1 repair pass{how} \u{b7} 1 file changed: ~ a.rs\ntext");
+        assert!(!wears_time(&head), "{head}");
+    }
 }

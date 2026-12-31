@@ -3640,7 +3640,8 @@ and a typo gets a **did-you-mean** suggestion):
   yourself” to turn it back on.
   What the pass changed has a receipt of its own, `repair pass · 1 file changed`, with its diff and the second
   verdict in it: the task's receipt was out before the pass began. A pass that was stopped or
-  failed half-way says so there. One that changed nothing says that, and if the check then passes, it may be the check that is flaky.
+  failed half-way says so there. “Undo that” then puts back the task's edits too.
+  A pass that ran to its end and changed nothing says that, and if the check then passes, it may be the check that is flaky.
   The command is DECLARED rather than guessed, because it spends your CPU and
   can take minutes; when crew can see what it would probably be (a
   `Cargo.toml`, a `package.json`, a `Makefile`) it says so once and leaves the

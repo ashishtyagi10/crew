@@ -37,7 +37,8 @@ pub(super) fn tree(dir: Option<&Path>) -> Option<String> {
 
 /// Emit the pass's receipt: head and diff in one note, as the task's own is, so the pane folds
 /// the diff and files the second verdict into it. Answers whether the pass changed a file, or
-/// `None` when git cannot say. A pass cut short leaves half a repair, so it says how to undo it.
+/// `None` when git cannot say or the pass was cut short before it could. One cut short after an
+/// edit leaves half a repair, so it says what undoing takes back.
 pub(super) fn tell(
     (task, dir): (u64, Option<&Path>),
     before: Option<&str>,
@@ -50,9 +51,18 @@ pub(super) fn tell(
     let Ok(changes) = changed::since(dir, before) else {
         return Ok(None);
     };
-    let Some(files) = changed::summary(&changes, ended != Ended::Done) else {
-        return Ok(Some(false));
+    let Some(mut files) = changed::summary(&changes, false) else {
+        if ended == Ended::Done {
+            return Ok(Some(false));
+        }
+        // It never got to an edit, which says nothing about the check: no `changed` to go by.
+        let said = format!("the {} before it changed a file", ended.words());
+        emit(msg("agent smith", said))?;
+        return Ok(None);
     };
+    if ended != Ended::Done {
+        files.push_str(super::lognote::PASS_UNDO_HINT);
+    }
     let patch = changed::patch(dir, before).unwrap_or_default();
     let totals = super::receipt::totals(&patch);
     let mut note = super::receipt::head(task, Some(ended.words()), &files, totals);
@@ -82,6 +92,7 @@ pub(super) fn verdict(cmd: &str, after: &Outcome, changed: Option<bool>) -> Stri
     said + more
 }
 
-#[cfg(test)]
+// The check is a shell command, which `sys:run` has on unix alone.
+#[cfg(all(test, unix))]
 #[path = "repairmade_tests.rs"]
 mod tests;

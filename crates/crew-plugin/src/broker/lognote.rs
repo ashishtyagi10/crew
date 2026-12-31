@@ -8,6 +8,10 @@
 /// Ends the receipt's file list, once a session and on every stop or failure (`changed::summary`).
 pub(super) const UNDO_HINT: &str =
     " \u{2014} /diff shows them; \u{201c}undo that\u{201d} puts them back";
+/// Ends the receipt of a repair pass that was cut short (`repairmade`). The newest checkpoint is
+/// the task's own, so undoing half a repair undoes the task with it.
+pub(super) const PASS_UNDO_HINT: &str =
+    " \u{2014} \u{201c}undo that\u{201d} puts back the task's edits too";
 /// Ends the line that announces the repair pass (`selfrepair`).
 pub(super) const PASS_HINT: &str =
     " \u{2014} say \u{201c}don't fix it yourself\u{201d} to stop this";
@@ -25,7 +29,8 @@ pub fn log_note(note: &str) -> Option<String> {
         true => note.split("\n```").next().unwrap_or(note),
         false => note,
     };
-    Some(kept.replace(UNDO_HINT, "").replace(PASS_HINT, ""))
+    let hints = [UNDO_HINT, PASS_UNDO_HINT, PASS_HINT];
+    Some(hints.iter().fold(kept.to_string(), |s, h| s.replace(h, "")))
 }
 
 #[cfg(test)]
