@@ -110,6 +110,7 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    **Take first next** (review, round 43, read in the code, not driven): a message to the DAEMON that starts with `!` (an allowed Telegram chat, a trigger's text)
    runs in a shell with no approval question (`daemon/task.rs` sends the text raw, `bang.rs` asks nobody). In the pane a person typed it; there it should ask, or be refused. S. And a
    message that starts with a picture, `![shot](x.png) …`, is taken for a shell command, in the pane too (read). S.
+   `crew exec` with a one-line `#…` prompt from a pipe keeps a note for every later task, and `/logout <name>` removes a sign-in, both without `--yes` (as `!` did). S.
    ~~`crew exec` never sees smith's end-of-task words~~ DONE round 35. ~~a check that still FAILS after the
    repair pass exits 0~~ DONE round 39 (exit 4). ~~`crew exec /help` never ends~~ DONE round 43. Left: a prompt whose first word is a
    path (`/Users/me/x.rs is wrong`) is taken for a command, in the pane too: "unknown construct" (driven, round 43; a command never holds a second `/`). S. The receipt goes out before the repair pass,
@@ -117,7 +118,7 @@ levels (`reviewlevel.rs`), proposed corrections (`recall/proposed.rs`), effort p
    not written to the recall graph, so after a pass that worked the graph's last word is still `failed` and the next failure's brief does not say
    "passed before this change" (`selfrepair.rs`, read in the code, round 39). S. A check that did not finish still starts a repair pass, which is told it "failed": a model call
    for a check that may only be slow (driven, round 39). S. A repair pass that errors before it does anything still runs the check a second time, up to 120 s (review, read). S. A check or repair still running when the
-   10 s grace after `--timeout` ends is left behind when the broker is killed: its own process group (review, read). S.
+   10 s grace after `--timeout` ends is left behind when the broker is killed: its own process group (review, read); so is `exec --yes --timeout 5 '!sleep 60'` (review, read, round 43). S.
    Found in round 31: when the last word of a CLI agent (`claude`, `codex`) fails, the card gives the CLI's own words alone and
    not that the budget was spent (`hopreply.rs`, `tally.said`; read in the code). S. A swarm worker with no last word loses the text it
    had written, as any failed worker does; its reason alone reaches the closing answer. S.
@@ -243,7 +244,7 @@ house-voice draft for it.)
   crew and never handed back: the script hung, for good if it had no `--timeout`. Now the words are on stdout and the exit code is 0, or 1 with the
   reason on stderr when nothing was done (a command crew does not have, `/diff` outside a git repository). Two things that hang had hidden are closed. A markdown prompt that starts with
   `# Title` was kept whole as a note for every later task, and never run: now it is the task, in the pane too, and a note is one line. A prompt that starts with `!` is
-  a shell command, and it ran without asking: now it takes `--yes`. Costs nothing, and the pane looks as it did.
+  a shell command, and it ran without asking: now it takes `--yes`. Costs no model call; the pane looks as it did, and is sent such an answer's words twice.
 
 ## Archive
 

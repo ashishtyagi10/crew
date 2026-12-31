@@ -19,6 +19,8 @@ fn crew(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
         .current_dir(dir)
         .env("CREW_BROKER_MOCK_REPLY", "hello from the mock")
         .env("CREW_PROJECT_DIR", dir)
+        // The scratch folder is no repository, also when the temp dir is inside one.
+        .env("GIT_CEILING_DIRECTORIES", dir.parent().unwrap())
         // Hermetic, as `crew-plugin/tests/common`: no login-shell probe, no real ~/.crew.
         .env("CREW_SHELL_ENV", "0")
         .env("HOME", dir)
