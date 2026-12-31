@@ -40,20 +40,27 @@ fn wait_for(app: &mut CrewApp, marker: &str) -> String {
 
 /// Poll until the focused pane is a shell at its prompt — what routing reads
 /// to type a bare line into it (`focused_target`) — draining its pty so the
-/// shell never blocks on a full buffer.
+/// shell never blocks on a full buffer. Idle has to HOLD for half a second:
+/// the shell owns the tty for some milliseconds after a command, then its
+/// prompt hooks run a child in the foreground (idle, busy 2–7 ms later, idle
+/// again, in 5 runs of 25), and a line sent in between opens a second pane.
 #[cfg(unix)]
 fn wait_idle(app: &mut CrewApp) {
     use crate::pane::PaneContent;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    while !matches!(app.focused_target(), crate::route::Target::IdleShell(_)) {
+    use std::time::{Duration, Instant};
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut since = None;
+    loop {
         if let Some(PaneContent::Terminal(t)) = app.panes.get_mut(0).map(|p| &mut p.content) {
             t.pty.try_read();
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the shell never went idle"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(20));
+        let idle = matches!(app.focused_target(), crate::route::Target::IdleShell(_));
+        since = idle.then(|| since.unwrap_or_else(Instant::now));
+        if since.is_some_and(|t| t.elapsed() >= Duration::from_millis(500)) {
+            return;
+        }
+        assert!(Instant::now() < deadline, "the shell never went idle");
+        std::thread::sleep(Duration::from_millis(2));
     }
 }
 
